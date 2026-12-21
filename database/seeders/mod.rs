@@ -15,3 +15,5 @@ pub async fn database() -> laravel::Result<()> {
 
     Ok(())
 }
+
+pub mod pear;

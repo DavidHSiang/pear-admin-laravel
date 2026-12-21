@@ -1,0 +1,157 @@
+{
+  "batch": "20261212T204225Z-97eda740-001",
+  "browser": "148.0.7778.96",
+  "observationMs": 500,
+  "externalRequests": "blocked",
+  "flask": {
+    "groups": [
+      {
+        "title": "通知",
+        "clicked": [
+          "你收到了 14 份新周报",
+          "曲妮妮 已通过第三轮面试",
+          "可以区分多种通知类型",
+          "左侧图标用于区分不同的类型",
+          "内容不要超过两行字"
+        ],
+        "feedback": "面板内容保持不变，无弹层、跳转、新窗口或数据请求"
+      },
+      {
+        "title": "消息",
+        "clicked": [
+          "你收到了 14 份新周报",
+          "曲妮妮 已通过第三轮面试",
+          "可以区分多种通知类型",
+          "左侧图标用于区分不同的类型",
+          "内容不要超过两行字"
+        ],
+        "feedback": "面板内容保持不变，无弹层、跳转、新窗口或数据请求"
+      },
+      {
+        "title": "代办",
+        "clicked": [],
+        "feedback": "空列表"
+      }
+    ],
+    "theme": {
+      "configured": [
+        {
+          "title": "官方网站",
+          "href": "http://www.pearadmin.com"
+        },
+        {
+          "title": "开发文档",
+          "href": "http://www.pearadmin.com"
+        },
+        {
+          "title": "开源地址",
+          "href": "https://gitee.com/Jmysy/Pear-Admin-Layui"
+        }
+      ],
+      "styles": {
+        "menu": [
+          "dark-theme",
+          "light-theme"
+        ],
+        "header": [
+          "light-theme",
+          "dark-theme",
+          "auto-theme"
+        ]
+      },
+      "destinations": []
+    },
+    "footer": {
+      "initiallyVisible": false,
+      "destinations": [
+        {
+          "text": "www.pearadmin.com",
+          "href": "http://www.pearadmin.com/team.html",
+          "target": "_blank"
+        },
+        {
+          "text": "gitee.com/pear-admin",
+          "href": "https://gitee.com/pear-admin/Pear-Admin-Layui",
+          "target": "_blank"
+        }
+      ],
+      "action": "仅检查可点击性，未打开页面"
+    }
+  },
+  "rust": {
+    "groups": [
+      {
+        "title": "通知",
+        "clicked": [
+          "你收到了 14 份新周报",
+          "曲妮妮 已通过第三轮面试",
+          "可以区分多种通知类型",
+          "左侧图标用于区分不同的类型",
+          "内容不要超过两行字"
+        ],
+        "feedback": "面板内容保持不变，无弹层、跳转、新窗口或数据请求"
+      },
+      {
+        "title": "消息",
+        "clicked": [
+          "你收到了 14 份新周报",
+          "曲妮妮 已通过第三轮面试",
+          "可以区分多种通知类型",
+          "左侧图标用于区分不同的类型",
+          "内容不要超过两行字"
+        ],
+        "feedback": "面板内容保持不变，无弹层、跳转、新窗口或数据请求"
+      },
+      {
+        "title": "代办",
+        "clicked": [],
+        "feedback": "空列表"
+      }
+    ],
+    "theme": {
+      "configured": [
+        {
+          "title": "官方网站",
+          "href": "http://www.pearadmin.com"
+        },
+        {
+          "title": "开发文档",
+          "href": "http://www.pearadmin.com"
+        },
+        {
+          "title": "开源地址",
+          "href": "https://gitee.com/Jmysy/Pear-Admin-Layui"
+        }
+      ],
+      "styles": {
+        "menu": [
+          "dark-theme",
+          "light-theme"
+        ],
+        "header": [
+          "light-theme",
+          "dark-theme",
+          "auto-theme"
+        ]
+      },
+      "destinations": []
+    },
+    "footer": {
+      "initiallyVisible": false,
+      "destinations": [
+        {
+          "text": "www.pearadmin.com",
+          "href": "http://www.pearadmin.com/team.html",
+          "target": "_blank"
+        },
+        {
+          "text": "gitee.com/pear-admin",
+          "href": "https://gitee.com/pear-admin/Pear-Admin-Layui",
+          "target": "_blank"
+        }
+      ],
+      "action": "仅检查可点击性，未打开页面"
+    }
+  },
+  "commit": "97eda740fee635740f145757a6ced9488f9e6174"
+}

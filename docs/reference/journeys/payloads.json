@@ -1,0 +1,92 @@
+[
+  {
+    "path": "/system/rights/configs",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/rights/message",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/rights/menu",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/user/data",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/user/data?username=test",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/user/data?page=2&limit=2",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/role/data",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/role/getRolePower/1",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/role/getRolePower/2",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/power/selectParent",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/dept/tree",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/dict/dictType/data",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/dict/dictData/data?typeCode=local",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/log/loginLog",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/log/operateLog",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/file/table",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/mail/data",
+    "match": true,
+    "diff": []
+  },
+  {
+    "path": "/system/monitor/kill",
+    "match": true,
+    "diff": []
+  }
+]

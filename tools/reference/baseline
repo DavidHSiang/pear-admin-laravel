@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""Run the two reference fixtures and retain batch-addressed evidence."""
+
+import argparse
+import errno
+import fcntl
+import json
+import os
+import platform
+import re
+import secrets
+import smtplib
+import socket
+import sqlite3
+import stat
+import subprocess
+import sys
+import time
+from contextlib import ExitStack
+from datetime import datetime, timezone
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.error import URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, ProxyHandler, build_opener
+
+import flask_fixture as flask
+from flask_fixture import check, digest, write_json
+
+TOOLS = Path(__file__).resolve().parent
+ROOT = TOOLS.parent.parent
+BATCH = re.compile(r"\d{8}T\d{6}Z-97eda740-\d{3,}")
+DEFAULT_PORTS = {"flask": 15050, "rust": 18081, "postgres": 15432, "smtp": 11025}
+
+
+def owned_directory(path, identity, create=False):
+    check(path.resolve() == path, f"Unsafe directory: {path}")
+    marker = path / ".pear-owner.json"
+    if create:
+        try:
+            path.mkdir(mode=0o700, parents=True)
+        except FileExistsError:
+            pass
+        else:
+            write_json(marker, identity)
+    info = path.stat()
+    check(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid() and (info.st_mode & 0o077) == 0,
+          f"Expected a private directory owned by this user: {path}")
+    check(not marker.is_symlink() and marker.is_file() and json.loads(marker.read_text()) == identity,
+          f"Directory owner marker mismatch: {path}")
+
+
+def storage(create):
+    default = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "pear-admin-reference/archive"
+    raw = os.environ.get("REF_ARCHIVE_ROOT", str(default))
+    path = Path(raw)
+    check(raw and path.is_absolute() and path.resolve() == path, "REF_ARCHIVE_ROOT must be canonical and absolute")
+    runs = path.parent / "runs"
+    external = path != ROOT and ROOT not in path.parents
+    private_local = TOOLS / ".local" in path.parents
+    check(path != runs and path != Path.home() and (external or private_local),
+          "Choose a dedicated archive outside the checkout or below tools/reference/.local")
+    for directory in [path, runs]:
+        check(directory.parent != Path("/") and directory not in ROOT.parents, "Invalid archive or runtime root")
+        owned_directory(directory, {"schema": 1, "archive": str(path), "kind": "archive" if directory == path else "runs"},
+                        create=create)
+    return path, runs
+
+
+def batch_marker(batch, kind):
+    return {"batch": batch, "commit": flask.COMMIT, "kind": kind}
+
+
+def new_batch(archive, runs):
+    start = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    for index in range(1, 1_000_000):
+        batch = f"{start}-97eda740-{index:03d}"
+        path = archive / batch
+        try:
+            path.mkdir(mode=0o700)
+        except FileExistsError:
+            continue
+        write_json(path / ".pear-owner.json", batch_marker(batch, "evidence"))
+        owned_directory(runs / batch, batch_marker(batch, "runtime"), create=True)
+        return batch
+    raise ValueError("Cannot allocate batch")
+
+
+def acquire(ctx, stack):
+    path = ctx.run_dir / "lifecycle.lock"
+    check(path.resolve() == path, "Unsafe lock location")
+    lock = stack.enter_context(path.open("a"))
+    fcntl.flock(lock, fcntl.LOCK_EX)
+
+
+def ports(ctx):
+    path = ctx.run_dir / "ports.json"
+    check(path.resolve() == path, "Unsafe port registry")
+    if not path.exists():
+        selected = {}
+        with ExitStack() as stack:
+            for name, default in DEFAULT_PORTS.items():
+                sock = stack.enter_context(socket.socket())
+                try:
+                    sock.bind(("127.0.0.1", default))
+                except OSError as error:
+                    if error.errno != errno.EADDRINUSE:
+                        raise
+                    sock.bind(("127.0.0.1", 0))
+                selected[name] = sock.getsockname()[1]
+        write_json(path, {"batch": ctx.batch, "ports": selected})
+    registry = json.loads(path.read_text())
+    selected = registry["ports"]
+    check(registry["batch"] == ctx.batch and set(selected) == set(DEFAULT_PORTS)
+          and len(set(selected.values())) == 4
+          and all(type(port) is int and 1024 <= port <= 65535 for port in selected.values()), "Invalid port registry")
+    for name, port in selected.items():
+        setattr(ctx, name + "_port", port)
+    ctx.urls = {"flask": f"http://127.0.0.1:{ctx.flask_port}", "rust": f"http://localhost:{ctx.rust_port}"}
+
+
+class LocalRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, url):
+        check(urlsplit(url).netloc == urlsplit(req.full_url).netloc and urlsplit(url).scheme == "http",
+              "Unexpected cross-origin redirect")
+        return super().redirect_request(req, fp, code, msg, headers, url)
+
+
+def page(ctx, name):
+    opener = build_opener(ProxyHandler({}), LocalRedirect())
+    with opener.open(ctx.urls[name] + "/", timeout=4) as response:
+        html = response.read()
+        path = urlsplit(response.url).path
+    if name == "flask":
+        fields = re.findall(rb'<input\b[^>]*?name="(username|password|captcha)"', html, re.I)
+        check(set(fields) == {b"username", b"password", b"captcha"} and path == "/system/passport/login",
+              "Unexpected guest page")
+        return {"path": path, "controls_sha256": digest(b"\n".join(fields)), "status": response.status}
+    check(b"Welcome" in html and path == "/", "Missing Rust Welcome")
+    with opener.open(ctx.urls[name] + "/api/version", timeout=4) as response:
+        version = json.load(response)
+    check(version == {"laravel": "0.3.0"}, "Unexpected framework version")
+    return {"path": path, "component": "Welcome", "version": version, "version_sha256": digest(json.dumps(version).encode())}
+
+
+def ready(ctx, name):
+    for _ in range(50):
+        try:
+            if name == "flask":
+                fixture = flask.generation(ctx)
+                check(all(flask.is_running(fixture, service) for service in ["smtp", "flask"]),
+                      "Flask or SMTP exited; inspect the private generation logs")
+                with smtplib.SMTP("127.0.0.1", ctx.smtp_port, timeout=3) as client:
+                    check(client.noop()[0] == 250, "SMTP did not acknowledge NOOP")
+            return page(ctx, name)
+        except (URLError, ConnectionError, TimeoutError, smtplib.SMTPServerDisconnected):
+            time.sleep(.2)
+    raise ValueError(f"{name} failed readiness at {ctx.urls[name]}")
+
+
+def up(ctx, rust):
+    flask.up(ctx)
+    ready(ctx, "flask")
+    rust.up(ctx)
+    ready(ctx, "rust")
+    deps = json.loads((flask.generation(ctx) / "dependencies.json").read_text())
+    environment = {
+        "source": {"remote": flask.SOURCE, "commit": flask.COMMIT, "seed_sha256": flask.SEED_HASH},
+        "dependencies": {**deps, "npm_lock_sha256": digest((ROOT / "package-lock.json").read_bytes()),
+                         "cargo_lock_sha256": digest((ROOT / "Cargo.lock").read_bytes()),
+                         "playwright_lock_sha256": digest((TOOLS / "package-lock.json").read_bytes())},
+        "platform": {"system": platform.system(), "release": platform.release(), "machine": platform.machine()},
+        "database": {"flask": {"type": "SQLite", "purpose": "reference application"},
+                     "rust": rust.environment(ctx)}, "urls": ctx.urls,
+        "ports": {name: getattr(ctx, name + "_port") for name in DEFAULT_PORTS}}
+    write_json(ctx.archive_dir / "environment.json", environment)
+
+
+def reset_one(ctx, rust, target):
+    # Validate both owners before writing even the peer sentinel.
+    flask.generation(ctx)
+    rust.environment(ctx)
+    if target == "flask":
+        peer, marker, fingerprint, reset = "rust", rust.sentinel, rust.data_digest, flask.reset
+    else:
+        peer, marker, fingerprint, reset = "flask", flask.sentinel, flask.data_digest, rust.reset
+    token = ctx.batch + "-" + secrets.token_hex(12)
+    first_page = ready(ctx, peer)
+    marker(ctx, token)
+    check(marker(ctx) == token, "Could not read back peer sentinel")
+    first_digest = fingerprint(ctx)
+    reset(ctx)
+    ready(ctx, target)
+    second_page = ready(ctx, peer)
+    second_digest = fingerprint(ctx)
+    check(marker(ctx) == token and first_page == second_page and first_digest == second_digest,
+          f"{peer} changed during {target} reset")
+    result = {"batch_id": ctx.batch, "target": target, "peer": peer, "sentinel_sha256": digest(token.encode()),
+              "before": first_page, "after": second_page,
+              "data_before_sha256": first_digest, "data_after_sha256": second_digest, "preserved": True}
+    name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    write_json(ctx.archive_dir / f"reset-{target}-{name}.json", result)
+    return result
+
+
+def prove(ctx, rust):
+    up(ctx, rust)
+    before = flask.seed(flask.generation(ctx))
+    flask_proof = reset_one(ctx, rust, "flask")
+    after = flask.seed(flask.generation(ctx))
+    check(before == after, "Independent Flask seed snapshots differ")
+    rust_proof = reset_one(ctx, rust, "rust")
+    result = {"batch_id": ctx.batch, "first_seed": before, "second_seed": after,
+              "resets": {"flask": flask_proof, "rust": rust_proof},
+              "rust_tests": rust.tests(ctx)}
+    write_json(ctx.archive_dir / "reset-proof.json", result)
+    print(json.dumps(result, ensure_ascii=False))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["new-batch", "up", "stop", "reset-flask", "reset-rust",
+                                          "check-seed", "test-rust", "tracer", "prove-resets"])
+    parser.add_argument("batch", nargs="?")
+    args = parser.parse_args()
+    os.umask(0o077)
+    if args.action == "new-batch":
+        check(not args.batch, "new-batch takes no batch ID")
+        print(new_batch(*storage(create=True)))
+        return
+    check(args.batch and BATCH.fullmatch(args.batch), "Provide an explicit valid batch ID")
+    archive, runs = storage(create=False)
+    ctx = SimpleNamespace(batch=args.batch, root=ROOT, run_dir=runs / args.batch, archive_dir=archive / args.batch)
+    owned_directory(ctx.run_dir, batch_marker(ctx.batch, "runtime"))
+    owned_directory(ctx.archive_dir, batch_marker(ctx.batch, "evidence"))
+    with ExitStack() as stack:
+        acquire(ctx, stack)
+        if args.action in {"reset-rust", "reset-flask", "prove-resets", "test-rust"}:
+            repo = ctx.run_dir / "upstream.git"
+            check(repo.resolve() == repo, "Unsafe Git cache path")
+            flask.verify_source(repo)
+        ports(ctx)
+        if args.action == "check-seed":
+            flask.prepare_source(ctx)
+            print(json.dumps(flask.seed(flask.generation(ctx)), ensure_ascii=False))
+            return
+        import rust_fixture as rust
+        if args.action in {"up", "tracer"}:
+            up(ctx, rust)
+            if args.action == "tracer":
+                subprocess.run(["node", TOOLS / "capture.mjs", ctx.batch, ctx.archive_dir, ctx.urls["flask"],
+                                ctx.urls["rust"], ctx.archive_dir / "environment.json"], check=True)
+            else:
+                print(json.dumps(ctx.urls))
+        elif args.action == "stop":
+            flask.stop(ctx)
+            rust.stop(ctx)
+        elif args.action in {"reset-flask", "reset-rust"}:
+            print(json.dumps(reset_one(ctx, rust, args.action.removeprefix("reset-"))))
+        elif args.action == "test-rust":
+            print(json.dumps(rust.tests(ctx)))
+        elif args.action == "prove-resets":
+            prove(ctx, rust)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, RuntimeError, sqlite3.Error, subprocess.CalledProcessError) as error:
+        if isinstance(error, subprocess.CalledProcessError):
+            print(f"baseline: {Path(str(error.cmd[0])).name} exited {error.returncode}; see private fixture logs",
+                  file=sys.stderr)
+        else:
+            print(f"baseline: {error}", file=sys.stderr)
+        sys.exit(1)

@@ -4,3 +4,6 @@
 *.html diff=html
 *.md diff=markdown
 *.rs diff=rust
+
+# Preserve the exact bytes of the fixed Pear distribution.
+/public/static/** -text

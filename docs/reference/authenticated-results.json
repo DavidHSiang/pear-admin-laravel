@@ -1,0 +1,1949 @@
+{
+  "source_commit": "97eda740fee635740f145757a6ced9488f9e6174",
+  "browser": "148.0.7778.96",
+  "captured_at": "2026-12-12T21:21:20.826Z",
+  "raw": "tools/reference/.local/archive/20261212T204225Z-97eda740-001/authenticated-final/default/observations.json",
+  "cases": [
+    {
+      "viewport": "desktop",
+      "case": "guest-login",
+      "role": "guest",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/passport/login",
+      "rust_url": "/system/passport/login",
+      "different_dom_fields": [],
+      "http_only_in_original": [
+        [
+          "GET",
+          "/system/passport/getCaptcha",
+          200
+        ]
+      ],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 6982,
+        "changed_over_16": 5889
+      },
+      "original_image": "desktop-guest-login-flask.png",
+      "rust_image": "desktop-guest-login-rust.png",
+      "original_sha256": "201b218d88a757ad063d941f05b094a4e8b60eea7ce259199878ae140a75696f",
+      "rust_sha256": "543d9675f1d1a744c60617b7df02076f868b6de77a80bd1886d2a9645f999429",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "admin-shell",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/",
+      "rust_url": "/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-admin-shell-flask.png",
+      "rust_image": "desktop-admin-shell-rust.png",
+      "original_sha256": "80ef161966e38897d4a7faf02983ad43f6093c38d4ac944b93d8530c09974fbf",
+      "rust_sha256": "80ef161966e38897d4a7faf02983ad43f6093c38d4ac944b93d8530c09974fbf",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "welcome",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/rights/welcome",
+      "rust_url": "/system/rights/welcome",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [],
+      "original_errors": [
+        "layui is not defined"
+      ],
+      "rust_errors": [
+        "layui is not defined"
+      ],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-welcome-flask.png",
+      "rust_image": "desktop-welcome-rust.png",
+      "original_sha256": "e69b01639f2b8b42c3dba9f3a8f5ddefe19620960568db8dd66e5afbf8b9e32c",
+      "rust_sha256": "e69b01639f2b8b42c3dba9f3a8f5ddefe19620960568db8dd66e5afbf8b9e32c",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "user",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/",
+      "rust_url": "/system/user/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 1236,
+        "changed_over_16": 942
+      },
+      "original_image": "desktop-user-flask.png",
+      "rust_image": "desktop-user-rust.png",
+      "original_sha256": "fd7f0fc934233383061945d161922c31d86a08bc7792e80d8b8583bb3cf6c1a1",
+      "rust_sha256": "9c51904638164cee9c808a485966558f1f25362f478556a2f5f418545edc37eb",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "power",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/power/",
+      "rust_url": "/system/power/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-power-flask.png",
+      "rust_image": "desktop-power-rust.png",
+      "original_sha256": "cbb91d632e4c8bf894617b7fdcffc32baa21eea77d376ce7e9d2c6b2cecf77ce",
+      "rust_sha256": "cbb91d632e4c8bf894617b7fdcffc32baa21eea77d376ce7e9d2c6b2cecf77ce",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "role",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/role/",
+      "rust_url": "/system/role/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-role-flask.png",
+      "rust_image": "desktop-role-rust.png",
+      "original_sha256": "2951c5432f955cd9e42719517fdad7458e0ec67dcb6d2ebb10eed44edd8f4425",
+      "rust_sha256": "2951c5432f955cd9e42719517fdad7458e0ec67dcb6d2ebb10eed44edd8f4425",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "dept",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/dept/",
+      "rust_url": "/system/dept/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-dept-flask.png",
+      "rust_image": "desktop-dept-rust.png",
+      "original_sha256": "e834af77385640c30d9c72d1bf4cff9fe9135eb99675d987a23dea4c50fb125a",
+      "rust_sha256": "e834af77385640c30d9c72d1bf4cff9fe9135eb99675d987a23dea4c50fb125a",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "dict",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/dict/",
+      "rust_url": "/system/dict/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-dict-flask.png",
+      "rust_image": "desktop-dict-rust.png",
+      "original_sha256": "6f25e1b0bb44cfef6758f39e38e5ceada3d626417b55a3e297007f433d2b774a",
+      "rust_sha256": "6f25e1b0bb44cfef6758f39e38e5ceada3d626417b55a3e297007f433d2b774a",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "monitor",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/monitor/",
+      "rust_url": "/system/monitor/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 19487,
+        "changed_over_16": 16752
+      },
+      "original_image": "desktop-monitor-flask.png",
+      "rust_image": "desktop-monitor-rust.png",
+      "original_sha256": "a9ca147414de365934deb058e64357ee78bcd1c465b3fa07fc73987192fbc6b6",
+      "rust_sha256": "fa8ff71fe751b6669a3d80934a89814a0a53b3fd92187189c00b7f2f4eaf244a",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "log",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/log/",
+      "rust_url": "/system/log/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 3,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-log-flask.png",
+      "rust_image": "desktop-log-rust.png",
+      "original_sha256": "3ac63494f0a7b52a095045c0e3efff3b880c323fd344ba81e96fa43b47a896a5",
+      "rust_sha256": "ccb1ab71cde4f89bf55d60c21892012367975b5ca08b10feddd39665947c7917",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "mail",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/mail/",
+      "rust_url": "/system/mail/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-mail-flask.png",
+      "rust_image": "desktop-mail-rust.png",
+      "original_sha256": "1f43ddd5e2fa6e9d6f901977b0f530647a114712314a1dc63799ed61161b7a48",
+      "rust_sha256": "1f43ddd5e2fa6e9d6f901977b0f530647a114712314a1dc63799ed61161b7a48",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "file",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/file/",
+      "rust_url": "/system/file/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-file-flask.png",
+      "rust_image": "desktop-file-rust.png",
+      "original_sha256": "4ce1a0bb01801094db063e719d5df52cd41bd4a0178fde0b5e10f4dd6801bcd2",
+      "rust_sha256": "4ce1a0bb01801094db063e719d5df52cd41bd4a0178fde0b5e10f4dd6801bcd2",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "user-add-modal",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/",
+      "rust_url": "/system/user/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 1236,
+        "changed_over_16": 918
+      },
+      "original_image": "desktop-user-add-modal-flask.png",
+      "rust_image": "desktop-user-add-modal-rust.png",
+      "original_sha256": "240820fafbaee1781dc68a2a0d02353eb7210a95937638e2724e675d99a2e907",
+      "rust_sha256": "0cd5c34c3ec4a377d94f89698f3755b27721c454d45c1d7d2334d2f6f19a7e64",
+      "original_actions": {
+        "modal": "新增"
+      },
+      "rust_actions": {
+        "modal": "新增"
+      }
+    },
+    {
+      "viewport": "desktop",
+      "case": "profile",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/center",
+      "rust_url": "/system/user/center",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [],
+      "original_errors": [
+        "layui is not defined"
+      ],
+      "rust_errors": [
+        "layui is not defined"
+      ],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 6181,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-profile-flask.png",
+      "rust_image": "desktop-profile-rust.png",
+      "original_sha256": "d3a1410ad32550d55efa51943f8b8f636a575c2135d744e9a730294a6e5ea9ef",
+      "rust_sha256": "78640adf6c1af4ea24a9a52e375fdc0e33fa9624ac5896b65927a7a0c3d84c18",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "change-password",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/editPassword",
+      "rust_url": "/system/user/editPassword",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-change-password-flask.png",
+      "rust_image": "desktop-change-password-rust.png",
+      "original_sha256": "d89c1148872887a29ba003c3455993022acce5eeda744b847746859ffc9441f4",
+      "rust_sha256": "d89c1148872887a29ba003c3455993022acce5eeda744b847746859ffc9441f4",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "role-shell",
+      "role": "test",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/",
+      "rust_url": "/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-role-shell-flask.png",
+      "rust_image": "desktop-role-shell-rust.png",
+      "original_sha256": "80ef161966e38897d4a7faf02983ad43f6093c38d4ac944b93d8530c09974fbf",
+      "rust_sha256": "80ef161966e38897d4a7faf02983ad43f6093c38d4ac944b93d8530c09974fbf",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "role-user-access",
+      "role": "test",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/",
+      "rust_url": "/system/user/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 1335,
+        "changed_over_16": 956
+      },
+      "original_image": "desktop-role-user-access-flask.png",
+      "rust_image": "desktop-role-user-access-rust.png",
+      "original_sha256": "65849280be60eb697d446d2761a3c18a85b2b0771de68cc1d5a56bb82427035f",
+      "rust_sha256": "4beb30df27ce7842f852c2a47558859621d6c30d14ba92c02d0b8fe8ba67300d",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "no-role-shell",
+      "role": "wind",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/",
+      "rust_url": "/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 5596,
+        "changed_over_16": 5108
+      },
+      "original_image": "desktop-no-role-shell-flask.png",
+      "rust_image": "desktop-no-role-shell-rust.png",
+      "original_sha256": "b4f2191f76b1b0626bb12452f2f945e763af318ebdba8b05cf26c62012f2616f",
+      "rust_sha256": "2a3119fc711a0f909fd6481479dab88b8e3fede28eddbd546362bebc244a3510",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "no-role-denied",
+      "role": "wind",
+      "original_status": 403,
+      "rust_status": 403,
+      "original_url": "/system/user/",
+      "rust_url": "/system/user/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-no-role-denied-flask.png",
+      "rust_image": "desktop-no-role-denied-rust.png",
+      "original_sha256": "081444a471c9af73c6292114071feff60fb78a162926ba4cf21e2e06df6fa4a5",
+      "rust_sha256": "081444a471c9af73c6292114071feff60fb78a162926ba4cf21e2e06df6fa4a5",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "shell-user-tab",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/",
+      "rust_url": "/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 9037,
+        "changed_over_16": 8869
+      },
+      "original_image": "desktop-shell-user-tab-flask.png",
+      "rust_image": "desktop-shell-user-tab-rust.png",
+      "original_sha256": "310a3685b30e084cd1b09bc1dd7f6a3e0445421177ea4398c4ab905a6608eba4",
+      "rust_sha256": "bfff2a86c012450370219e76776dfa2314277d773ce00522df80a113db4232c7",
+      "original_actions": {
+        "afterReload": [
+          "/",
+          "/system/user/"
+        ]
+      },
+      "rust_actions": {
+        "afterReload": [
+          "/",
+          "/system/user/"
+        ]
+      }
+    },
+    {
+      "viewport": "desktop",
+      "case": "user-filter",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/",
+      "rust_url": "/system/user/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 3767,
+        "changed_over_16": 3567
+      },
+      "original_image": "desktop-user-filter-flask.png",
+      "rust_image": "desktop-user-filter-rust.png",
+      "original_sha256": "4777e84a558d3ce5b016f9b702e4a91544ed23ce2331f835c2110b681b781fe2",
+      "rust_sha256": "e44d868d0553fa3667323792e03323d35564f5bf02e68fcf67dab66b4eaffcfb",
+      "original_actions": {
+        "before": 3,
+        "after": 1,
+        "account": "admin"
+      },
+      "rust_actions": {
+        "before": 3,
+        "after": 1,
+        "account": "admin"
+      }
+    },
+    {
+      "viewport": "desktop",
+      "case": "role-create-refresh-delete",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/role/",
+      "rust_url": "/system/role/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-role-create-refresh-delete-flask.png",
+      "rust_image": "desktop-role-create-refresh-delete-rust.png",
+      "original_sha256": "2951c5432f955cd9e42719517fdad7458e0ec67dcb6d2ebb10eed44edd8f4425",
+      "rust_sha256": "2951c5432f955cd9e42719517fdad7458e0ec67dcb6d2ebb10eed44edd8f4425",
+      "original_actions": {
+        "create": "添加角色成功",
+        "refreshScreenshot": "desktop-role-create-refresh-delete-refresh-flask.png",
+        "visibleAfterRefresh": true,
+        "remove": "角色删除成功",
+        "remaining": 0
+      },
+      "rust_actions": {
+        "create": "添加角色成功",
+        "refreshScreenshot": "desktop-role-create-refresh-delete-refresh-rust.png",
+        "visibleAfterRefresh": true,
+        "remove": "角色删除成功",
+        "remaining": 0
+      }
+    },
+    {
+      "viewport": "desktop",
+      "case": "monitor-two-polls",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/monitor/",
+      "rust_url": "/system/monitor/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 29285,
+        "changed_over_16": 21164
+      },
+      "original_image": "desktop-monitor-two-polls-flask.png",
+      "rust_image": "desktop-monitor-two-polls-rust.png",
+      "original_sha256": "29882ee7916e3a7ff1d426a42249a3d510fd9b7130a4619f1ef766215858c4a4",
+      "rust_sha256": "dcdc7ef2884ede6943d0620a1eaac62a63d9f91d09ac2e1250a06b666e86838e",
+      "original_actions": {
+        "polls": 2,
+        "status": 200,
+        "fields": [
+          "basic_info",
+          "cpu_count",
+          "cpu_idle_percent",
+          "cpu_percent_per_core",
+          "cpu_wait_percent",
+          "cpus_percent",
+          "disk_partitions_list",
+          "memory_free",
+          "memory_total",
+          "memory_usage",
+          "memory_used",
+          "time_now"
+        ],
+        "notice": "关闭命令已发送，请修改代码以生效。"
+      },
+      "rust_actions": {
+        "polls": 2,
+        "status": 200,
+        "fields": [
+          "basic_info",
+          "cpu_count",
+          "cpu_idle_percent",
+          "cpu_percent_per_core",
+          "cpu_wait_percent",
+          "cpus_percent",
+          "disk_partitions_list",
+          "memory_free",
+          "memory_total",
+          "memory_usage",
+          "memory_used",
+          "time_now"
+        ],
+        "notice": "关闭命令已发送，请修改代码以生效。"
+      }
+    },
+    {
+      "viewport": "desktop",
+      "case": "plugin-default-root",
+      "role": "guest",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/passport/login",
+      "rust_url": "/system/passport/login",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 7026,
+        "changed_over_16": 5822
+      },
+      "original_image": "desktop-plugin-default-root-flask.png",
+      "rust_image": "desktop-plugin-default-root-rust.png",
+      "original_sha256": "b6c3db945b1def6bdcccc9747f46f517ff37a17780b28fed997e0688fc8b90f8",
+      "rust_sha256": "4082f44d88763c4038cde9270ad6503a20abebc896e9f2bcca025c55c595f33e",
+      "original_actions": {
+        "login": true
+      },
+      "rust_actions": {
+        "login": true
+      }
+    },
+    {
+      "viewport": "desktop",
+      "case": "plugin-default-hello",
+      "role": "guest",
+      "original_status": 404,
+      "rust_status": 404,
+      "original_url": "/hello_world/",
+      "rust_url": "/hello_world/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-plugin-default-hello-flask.png",
+      "rust_image": "desktop-plugin-default-hello-rust.png",
+      "original_sha256": "7bc20381846079059c8a710ec59bae49611f8cfb3d1e637122c46a3b4a0ea4f6",
+      "rust_sha256": "7bc20381846079059c8a710ec59bae49611f8cfb3d1e637122c46a3b4a0ea4f6",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "plugin-default-gift",
+      "role": "guest",
+      "original_status": 404,
+      "rust_status": 404,
+      "original_url": "/system/gift/",
+      "rust_url": "/system/gift/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-plugin-default-gift-flask.png",
+      "rust_image": "desktop-plugin-default-gift-rust.png",
+      "original_sha256": "7bc20381846079059c8a710ec59bae49611f8cfb3d1e637122c46a3b4a0ea4f6",
+      "rust_sha256": "7bc20381846079059c8a710ec59bae49611f8cfb3d1e637122c46a3b4a0ea4f6",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "desktop",
+      "case": "plugin-default-menu",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/",
+      "rust_url": "/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 1969,
+        "changed_over_16": 0
+      },
+      "original_image": "desktop-plugin-default-menu-flask.png",
+      "rust_image": "desktop-plugin-default-menu-rust.png",
+      "original_sha256": "a58b5b96821ed115fef15f97299a042f0b19ccb54d6f3e8342af6c8f1bf916cd",
+      "rust_sha256": "80ef161966e38897d4a7faf02983ad43f6093c38d4ac944b93d8530c09974fbf",
+      "original_actions": {
+        "urls": [
+          "/system/user/",
+          "/system/role/",
+          "/system/power/",
+          "/system/dept/",
+          "/system/log/",
+          "/system/monitor/",
+          "/system/dict/",
+          "/system/mail/",
+          "/system/file/"
+        ]
+      },
+      "rust_actions": {
+        "urls": [
+          "/system/user/",
+          "/system/role/",
+          "/system/power/",
+          "/system/dept/",
+          "/system/log/",
+          "/system/monitor/",
+          "/system/dict/",
+          "/system/mail/",
+          "/system/file/"
+        ]
+      }
+    },
+    {
+      "viewport": "desktop",
+      "case": "plugin-default-source",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/log/",
+      "rust_url": "/system/log/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 1296000,
+        "changed": 1399,
+        "changed_over_16": 1022
+      },
+      "original_image": "desktop-plugin-default-source-flask.png",
+      "rust_image": "desktop-plugin-default-source-rust.png",
+      "original_sha256": "4680c334eb7f2ce5358a3330ab6633212469bf7e59778a98bad62caafa207834",
+      "rust_sha256": "f30b8bc660712d4f2123aee08bd73bbdb91312a1c739d2c567959bb2382fb495",
+      "original_actions": {
+        "forwarded": 200,
+        "status": true,
+        "method": "GET",
+        "path": "/system/dept/",
+        "observedSource": "127.0.0.1"
+      },
+      "rust_actions": {
+        "forwarded": 200,
+        "status": true,
+        "method": "GET",
+        "path": "/system/dept/",
+        "observedSource": "127.0.0.1"
+      }
+    },
+    {
+      "viewport": "narrow",
+      "case": "guest-login",
+      "role": "guest",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/passport/login",
+      "rust_url": "/system/passport/login",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 4307,
+        "changed_over_16": 4030
+      },
+      "original_image": "narrow-guest-login-flask.png",
+      "rust_image": "narrow-guest-login-rust.png",
+      "original_sha256": "3c6f034ee83b379a186b0bb17dea41cf806a173ce32ff3a54b539d783568fb2a",
+      "rust_sha256": "ff97c5f0e08b5c5dd7353303119f797e6a392c6da3c9ab60cf52f73ce8f15755",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "admin-shell",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/",
+      "rust_url": "/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-admin-shell-flask.png",
+      "rust_image": "narrow-admin-shell-rust.png",
+      "original_sha256": "48dafc81ecead50652bcf376db94cde449fa75285ffc6451b2bd169c123385db",
+      "rust_sha256": "48dafc81ecead50652bcf376db94cde449fa75285ffc6451b2bd169c123385db",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "welcome",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/rights/welcome",
+      "rust_url": "/system/rights/welcome",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [],
+      "original_errors": [
+        "layui is not defined"
+      ],
+      "rust_errors": [
+        "layui is not defined"
+      ],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-welcome-flask.png",
+      "rust_image": "narrow-welcome-rust.png",
+      "original_sha256": "618d952a681a677762865b07e91b717be0d9f906b3eab2907964fa38b9f18947",
+      "rust_sha256": "618d952a681a677762865b07e91b717be0d9f906b3eab2907964fa38b9f18947",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "user",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/",
+      "rust_url": "/system/user/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 1,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-user-flask.png",
+      "rust_image": "narrow-user-rust.png",
+      "original_sha256": "4d7d79567454bb66c4271cc8e8a3921a4b206e69d99e280e646080fde00d5dcc",
+      "rust_sha256": "d875a52eb1713e75bd5403191bd9aa34b891cc6cd8b9e25094c54727d3488cb1",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "power",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/power/",
+      "rust_url": "/system/power/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-power-flask.png",
+      "rust_image": "narrow-power-rust.png",
+      "original_sha256": "ce399b19280fe26fb5ddcd55f61e177fb4ac4c5c3b09db1f446359512e645baa",
+      "rust_sha256": "ce399b19280fe26fb5ddcd55f61e177fb4ac4c5c3b09db1f446359512e645baa",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "role",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/role/",
+      "rust_url": "/system/role/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-role-flask.png",
+      "rust_image": "narrow-role-rust.png",
+      "original_sha256": "8c8c61ae927a44edd04af999eee5ef2c226bc125a42652bfa12b3be9572bcef8",
+      "rust_sha256": "8c8c61ae927a44edd04af999eee5ef2c226bc125a42652bfa12b3be9572bcef8",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "dept",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/dept/",
+      "rust_url": "/system/dept/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-dept-flask.png",
+      "rust_image": "narrow-dept-rust.png",
+      "original_sha256": "e639bdc14df12b09d1c19b92d9a0cfed9f8474bdaeb8e349bb08f6cef5e765bb",
+      "rust_sha256": "e639bdc14df12b09d1c19b92d9a0cfed9f8474bdaeb8e349bb08f6cef5e765bb",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "dict",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/dict/",
+      "rust_url": "/system/dict/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 22,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-dict-flask.png",
+      "rust_image": "narrow-dict-rust.png",
+      "original_sha256": "c042a7e5792d352a7885094c450948ace92310ed62b2b6bb593de7679ce74c77",
+      "rust_sha256": "2a4304bfb8c60a36dac59c5e581e71da6d2b2ab4b251119a034891367f2f3243",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "monitor",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/monitor/",
+      "rust_url": "/system/monitor/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 6423,
+        "changed_over_16": 5918
+      },
+      "original_image": "narrow-monitor-flask.png",
+      "rust_image": "narrow-monitor-rust.png",
+      "original_sha256": "1bc6d52d32557e07ce40202fc5222c8705f7875e3ea840235d0998fe0cf00cb6",
+      "rust_sha256": "11c1d014d96f4b06da3bae9379eeaf7f38be101430d9bbbf6146701074a86823",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "log",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/log/",
+      "rust_url": "/system/log/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-log-flask.png",
+      "rust_image": "narrow-log-rust.png",
+      "original_sha256": "919464ef856f51fb7f86cd9dc25ab74056640f5401baae7ff8825bd28d3bb136",
+      "rust_sha256": "919464ef856f51fb7f86cd9dc25ab74056640f5401baae7ff8825bd28d3bb136",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "mail",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/mail/",
+      "rust_url": "/system/mail/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-mail-flask.png",
+      "rust_image": "narrow-mail-rust.png",
+      "original_sha256": "c493f7126986a8a0b0cd874415d7bf25dfa0b79cc4e3bde72aba3a66606466f5",
+      "rust_sha256": "c493f7126986a8a0b0cd874415d7bf25dfa0b79cc4e3bde72aba3a66606466f5",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "file",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/file/",
+      "rust_url": "/system/file/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-file-flask.png",
+      "rust_image": "narrow-file-rust.png",
+      "original_sha256": "0f76cfa1c3e168abc2d5f26dfdcde2497eb23d20b401f1ec713e38ce780e1f44",
+      "rust_sha256": "0f76cfa1c3e168abc2d5f26dfdcde2497eb23d20b401f1ec713e38ce780e1f44",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "user-add-modal",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/",
+      "rust_url": "/system/user/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-user-add-modal-flask.png",
+      "rust_image": "narrow-user-add-modal-rust.png",
+      "original_sha256": "9ebd9f96f591bf8e4cb1c3a02a6acf5e348d51464b369111af16cee85b36c93b",
+      "rust_sha256": "9ebd9f96f591bf8e4cb1c3a02a6acf5e348d51464b369111af16cee85b36c93b",
+      "original_actions": {
+        "modal": "新增"
+      },
+      "rust_actions": {
+        "modal": "新增"
+      }
+    },
+    {
+      "viewport": "narrow",
+      "case": "profile",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/center",
+      "rust_url": "/system/user/center",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [],
+      "original_errors": [
+        "layui is not defined"
+      ],
+      "rust_errors": [
+        "layui is not defined"
+      ],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-profile-flask.png",
+      "rust_image": "narrow-profile-rust.png",
+      "original_sha256": "7dbaa3d286dbebd1d1e0a71f38cb65fc47b425a4ee38bc96a972aa5bb805a1a9",
+      "rust_sha256": "7dbaa3d286dbebd1d1e0a71f38cb65fc47b425a4ee38bc96a972aa5bb805a1a9",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "change-password",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/editPassword",
+      "rust_url": "/system/user/editPassword",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-change-password-flask.png",
+      "rust_image": "narrow-change-password-rust.png",
+      "original_sha256": "76a8593b9349718aa2e92616bb73b176cc7dbd471eeedb5f3ffcab5c5bc6f9b7",
+      "rust_sha256": "76a8593b9349718aa2e92616bb73b176cc7dbd471eeedb5f3ffcab5c5bc6f9b7",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "role-shell",
+      "role": "test",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/",
+      "rust_url": "/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-role-shell-flask.png",
+      "rust_image": "narrow-role-shell-rust.png",
+      "original_sha256": "48dafc81ecead50652bcf376db94cde449fa75285ffc6451b2bd169c123385db",
+      "rust_sha256": "48dafc81ecead50652bcf376db94cde449fa75285ffc6451b2bd169c123385db",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "role-user-access",
+      "role": "test",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/",
+      "rust_url": "/system/user/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 1,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-role-user-access-flask.png",
+      "rust_image": "narrow-role-user-access-rust.png",
+      "original_sha256": "fe52ebcc1ad78cb480397549caebc68d1626f78e844b1d4eadf111e577e36943",
+      "rust_sha256": "004621447dd660ec69992082b72189352b0a2cf15ba9781c0e84c0519856e2c3",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "no-role-shell",
+      "role": "wind",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/",
+      "rust_url": "/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 570,
+        "changed_over_16": 548
+      },
+      "original_image": "narrow-no-role-shell-flask.png",
+      "rust_image": "narrow-no-role-shell-rust.png",
+      "original_sha256": "cf24318bd3310ba34cea2649f2480331489943cdc3d7706f4da25542c1b8f681",
+      "rust_sha256": "5c499b6d9d64b4c54468db4fad9dbeeeca68003d6e6e8a853c6b37d0b9f54297",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "no-role-denied",
+      "role": "wind",
+      "original_status": 403,
+      "rust_status": 403,
+      "original_url": "/system/user/",
+      "rust_url": "/system/user/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 99,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-no-role-denied-flask.png",
+      "rust_image": "narrow-no-role-denied-rust.png",
+      "original_sha256": "8269768dc1135554bb38c361beedd9f9a97a571727bde4be4d5783f15e1b5af3",
+      "rust_sha256": "27a4288d0e08f5972136e03fb57f9f939b335a5068b71b811e0901a08d759c07",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "shell-user-tab",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/",
+      "rust_url": "/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-shell-user-tab-flask.png",
+      "rust_image": "narrow-shell-user-tab-rust.png",
+      "original_sha256": "45dee3affca77c59c2556b1db007580256c2a487ef35dd2c7b8b782046f4ca87",
+      "rust_sha256": "45dee3affca77c59c2556b1db007580256c2a487ef35dd2c7b8b782046f4ca87",
+      "original_actions": {
+        "afterReload": [
+          "/",
+          "/system/user/"
+        ]
+      },
+      "rust_actions": {
+        "afterReload": [
+          "/",
+          "/system/user/"
+        ]
+      }
+    },
+    {
+      "viewport": "narrow",
+      "case": "user-filter",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/user/",
+      "rust_url": "/system/user/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-user-filter-flask.png",
+      "rust_image": "narrow-user-filter-rust.png",
+      "original_sha256": "0442aeb62bdba6885c22c1f3a0d97b8d5a4c5d2e5e13d51124a2ad2028b8779b",
+      "rust_sha256": "0442aeb62bdba6885c22c1f3a0d97b8d5a4c5d2e5e13d51124a2ad2028b8779b",
+      "original_actions": {
+        "before": 3,
+        "after": 1,
+        "account": "admin"
+      },
+      "rust_actions": {
+        "before": 3,
+        "after": 1,
+        "account": "admin"
+      }
+    },
+    {
+      "viewport": "narrow",
+      "case": "role-create-refresh-delete",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/role/",
+      "rust_url": "/system/role/",
+      "different_dom_fields": [],
+      "http_only_in_original": [
+        [
+          "DELETE",
+          "/system/role/remove/3",
+          200
+        ]
+      ],
+      "http_only_in_rust": [
+        [
+          "DELETE",
+          "/system/role/remove/4",
+          200
+        ],
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-role-create-refresh-delete-flask.png",
+      "rust_image": "narrow-role-create-refresh-delete-rust.png",
+      "original_sha256": "8c8c61ae927a44edd04af999eee5ef2c226bc125a42652bfa12b3be9572bcef8",
+      "rust_sha256": "8c8c61ae927a44edd04af999eee5ef2c226bc125a42652bfa12b3be9572bcef8",
+      "original_actions": {
+        "create": "添加角色成功",
+        "refreshScreenshot": "narrow-role-create-refresh-delete-refresh-flask.png",
+        "visibleAfterRefresh": true,
+        "remove": "角色删除成功",
+        "remaining": 0
+      },
+      "rust_actions": {
+        "create": "添加角色成功",
+        "refreshScreenshot": "narrow-role-create-refresh-delete-refresh-rust.png",
+        "visibleAfterRefresh": true,
+        "remove": "角色删除成功",
+        "remaining": 0
+      }
+    },
+    {
+      "viewport": "narrow",
+      "case": "monitor-two-polls",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/monitor/",
+      "rust_url": "/system/monitor/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 24870,
+        "changed_over_16": 17873
+      },
+      "original_image": "narrow-monitor-two-polls-flask.png",
+      "rust_image": "narrow-monitor-two-polls-rust.png",
+      "original_sha256": "f0d8e2fbcd5b53416110aa3914c2edfc812c866d8d4d56fc20636e05f4b143c4",
+      "rust_sha256": "94d14ef04bcc099cf1fa6f78ca47e6b4f3c2448690164e6899ebbe2159d7288d",
+      "original_actions": {
+        "polls": 2,
+        "status": 200,
+        "fields": [
+          "basic_info",
+          "cpu_count",
+          "cpu_idle_percent",
+          "cpu_percent_per_core",
+          "cpu_wait_percent",
+          "cpus_percent",
+          "disk_partitions_list",
+          "memory_free",
+          "memory_total",
+          "memory_usage",
+          "memory_used",
+          "time_now"
+        ],
+        "notice": "关闭命令已发送，请修改代码以生效。"
+      },
+      "rust_actions": {
+        "polls": 2,
+        "status": 200,
+        "fields": [
+          "basic_info",
+          "cpu_count",
+          "cpu_idle_percent",
+          "cpu_percent_per_core",
+          "cpu_wait_percent",
+          "cpus_percent",
+          "disk_partitions_list",
+          "memory_free",
+          "memory_total",
+          "memory_usage",
+          "memory_used",
+          "time_now"
+        ],
+        "notice": "关闭命令已发送，请修改代码以生效。"
+      }
+    },
+    {
+      "viewport": "narrow",
+      "case": "plugin-default-root",
+      "role": "guest",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/passport/login",
+      "rust_url": "/system/passport/login",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 4830,
+        "changed_over_16": 4310
+      },
+      "original_image": "narrow-plugin-default-root-flask.png",
+      "rust_image": "narrow-plugin-default-root-rust.png",
+      "original_sha256": "234f3cbb87023b1e152008d5de48be984b38e8db0299f368aafaba21230ad0fb",
+      "rust_sha256": "d03e3d9d872c393f2e7271a37f3056e3e97287353ce80a9447cb6bdc73399877",
+      "original_actions": {
+        "login": true
+      },
+      "rust_actions": {
+        "login": true
+      }
+    },
+    {
+      "viewport": "narrow",
+      "case": "plugin-default-hello",
+      "role": "guest",
+      "original_status": 404,
+      "rust_status": 404,
+      "original_url": "/hello_world/",
+      "rust_url": "/hello_world/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 94,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-plugin-default-hello-flask.png",
+      "rust_image": "narrow-plugin-default-hello-rust.png",
+      "original_sha256": "04cbe421cf83e63885ae19ca7d8c42c210e487d3a08f10d8056ffb5934f71e3f",
+      "rust_sha256": "68e2daa2b587b4ab716c495a10d8233a6d0e33704b58c5f42821e31d90f558f1",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "plugin-default-gift",
+      "role": "guest",
+      "original_status": 404,
+      "rust_status": 404,
+      "original_url": "/system/gift/",
+      "rust_url": "/system/gift/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 94,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-plugin-default-gift-flask.png",
+      "rust_image": "narrow-plugin-default-gift-rust.png",
+      "original_sha256": "04cbe421cf83e63885ae19ca7d8c42c210e487d3a08f10d8056ffb5934f71e3f",
+      "rust_sha256": "68e2daa2b587b4ab716c495a10d8233a6d0e33704b58c5f42821e31d90f558f1",
+      "original_actions": {},
+      "rust_actions": {}
+    },
+    {
+      "viewport": "narrow",
+      "case": "plugin-default-menu",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/",
+      "rust_url": "/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-plugin-default-menu-flask.png",
+      "rust_image": "narrow-plugin-default-menu-rust.png",
+      "original_sha256": "48dafc81ecead50652bcf376db94cde449fa75285ffc6451b2bd169c123385db",
+      "rust_sha256": "48dafc81ecead50652bcf376db94cde449fa75285ffc6451b2bd169c123385db",
+      "original_actions": {
+        "urls": [
+          "/system/user/",
+          "/system/role/",
+          "/system/power/",
+          "/system/dept/",
+          "/system/log/",
+          "/system/monitor/",
+          "/system/dict/",
+          "/system/mail/",
+          "/system/file/"
+        ]
+      },
+      "rust_actions": {
+        "urls": [
+          "/system/user/",
+          "/system/role/",
+          "/system/power/",
+          "/system/dept/",
+          "/system/log/",
+          "/system/monitor/",
+          "/system/dict/",
+          "/system/mail/",
+          "/system/file/"
+        ]
+      }
+    },
+    {
+      "viewport": "narrow",
+      "case": "plugin-default-source",
+      "role": "admin",
+      "original_status": 200,
+      "rust_status": 200,
+      "original_url": "/system/log/",
+      "rust_url": "/system/log/",
+      "different_dom_fields": [],
+      "http_only_in_original": [],
+      "http_only_in_rust": [
+        [
+          "GET",
+          "/pear-csrf.js",
+          200
+        ]
+      ],
+      "original_errors": [],
+      "rust_errors": [],
+      "pixel_difference": {
+        "total": 329160,
+        "changed": 0,
+        "changed_over_16": 0
+      },
+      "original_image": "narrow-plugin-default-source-flask.png",
+      "rust_image": "narrow-plugin-default-source-rust.png",
+      "original_sha256": "9560ed0c4b741bd56881b6eac493bc0dce345bd29afbc8802d2aa10ed9dbb8f9",
+      "rust_sha256": "9560ed0c4b741bd56881b6eac493bc0dce345bd29afbc8802d2aa10ed9dbb8f9",
+      "original_actions": {
+        "forwarded": 200,
+        "status": true,
+        "method": "GET",
+        "path": "/system/dept/",
+        "observedSource": "127.0.0.1"
+      },
+      "rust_actions": {
+        "forwarded": 200,
+        "status": true,
+        "method": "GET",
+        "path": "/system/dept/",
+        "observedSource": "127.0.0.1"
+      }
+    }
+  ]
+}

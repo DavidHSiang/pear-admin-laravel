@@ -1,9 +1,14 @@
 *.log
 .DS_Store
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
+*.bundle
 /.cargo/config.local.toml
+/.planning
+/.gsd
+/.impeccable
+/.claude
 /.codex
 /.cursor/
 /.idea
@@ -18,3 +23,4 @@
 /storage/framework/sessions/
 /target
 Thumbs.db
+/storage/pear-local/

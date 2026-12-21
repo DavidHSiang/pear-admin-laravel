@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Run the native Pear application and its isolated PostgreSQL cluster on this machine."""
+import argparse
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import signal
+import smtplib
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+from urllib.request import ProxyHandler, build_opener
+
+ROOT = Path(__file__).resolve().parents[1]
+PRIVATE = ROOT / 'storage' / 'pear-local'
+PGPORT = 15433
+SMTPPORT = 11026
+HTTPPORT = int(os.environ.get('PEAR_PORT', '18082'))
+
+
+def run(args, **kwargs):
+    return subprocess.run(args, check=True, cwd=ROOT, **kwargs)
+
+
+def postgres():
+    os.umask(0o077)
+    PRIVATE.mkdir(mode=0o700, exist_ok=True)
+    if PRIVATE.resolve() != PRIVATE or PRIVATE.stat().st_mode & 0o077:
+        sys.exit('storage/pear-local must be a private directory owned by this checkout')
+    bindir = os.environ.get('PEAR_PG_BIN')
+    if not bindir:
+        local = sorted((ROOT / 'target/reference-tools').glob('postgresql-18*/bin'))
+        bindir = local[-1] if local else Path(shutil.which('pg_ctl') or '/missing/pg_ctl').parent
+    binpath = Path(bindir).resolve()
+    if not (binpath/'initdb').is_file():
+        sys.exit('Set PEAR_PG_BIN to the bin directory of your PostgreSQL installation')
+    marker = PRIVATE/'instance.json'
+    if not marker.exists():
+        with marker.open('x') as f:
+            json.dump(dict(key='base64:'+base64.b64encode(secrets.token_bytes(32)).decode(),
+                           db_secret=secrets.token_hex(24)),f)
+    config = json.loads(marker.read_text())
+    data = PRIVATE/'pgdata'
+    if not data.exists():
+        run([binpath/'initdb','-D',data,'-U','pear_local','--pwfile=/dev/stdin','--auth=scram-sha-256',
+             '--locale=C','--encoding=UTF8'],input=config['db_secret']+'\n',text=True,stdout=subprocess.DEVNULL)
+    if subprocess.run([binpath/'pg_ctl','-D',data,'status'],stdout=subprocess.DEVNULL).returncode:
+        run([binpath/'pg_ctl','-D',data,'-l',PRIVATE/'database.log','-o',
+             f"-h 127.0.0.1 -p {PGPORT} -c unix_socket_directories=''","-w","start"])
+    return binpath,config
+
+
+def environment(database):
+    bindir,config=postgres()
+    env={**os.environ,'PGPASSWORD':config['db_secret']}
+    connect=['-h','127.0.0.1','-p',str(PGPORT),'-U','pear_local']
+    found=run([bindir/'psql',*connect,'-d','postgres','-qAtc',
+               f"SELECT 1 FROM pg_database WHERE datname='{database}'"],env=env,capture_output=True,text=True)
+    if found.stdout.strip()!='1':
+        run([bindir/'createdb',*connect,database],env=env)
+    env.update(DATABASE_URL=f"postgres://pear_local:{config['db_secret']}@127.0.0.1:{PGPORT}/{database}",
+               DB_CONNECTION='postgres', APP_KEY=config['key'],APP_ENV='local',APP_DEBUG='false',
+               APP_URL=f'http://localhost:{HTTPPORT}',SERVER_HOST='127.0.0.1',SERVER_PORT=str(HTTPPORT),
+               SESSION_DRIVER='database',SESSION_LIFETIME='10080',SESSION_ENCRYPT='true',SESSION_EXPIRE_ON_CLOSE='true',INERTIA_SSR='false')
+    if not os.environ.get('MAIL_HOST'):
+        env.update(MAIL_HOST='127.0.0.1', MAIL_PORT=str(SMTPPORT),
+                   MAIL_ENCRYPTION='none', MAIL_FROM_ADDRESS='pear@localhost.invalid')
+    return env
+
+
+def managed_pid(name):
+    path = PRIVATE / (name + '.json')
+    if path.exists():
+        owned = json.loads(path.read_text())
+        pid = str(owned['pid'])
+        command = subprocess.run(['ps', '-ww', '-p', pid, '-o', 'command='], capture_output=True, text=True)
+        born = subprocess.run(['ps', '-p', pid, '-o', 'lstart='], capture_output=True, text=True)
+        if command.returncode == 0 and born.stdout.strip() == owned['started']:
+            if command.stdout.strip() != owned['command']:
+                sys.exit(f'{name}: process identity changed; check the private instance')
+            return int(pid)
+    return None
+
+
+def launch(name, argv, env):
+    with (PRIVATE / (name + '.log')).open('ab') as log:
+        proc = subprocess.Popen(argv, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=log,
+                                stderr=log, start_new_session=True)
+    pid = str(proc.pid)
+    meta = {'pid': proc.pid, 'started': run(['ps', '-p', pid, '-o', 'lstart='], capture_output=True,
+                                             text=True).stdout.strip(),
+            'command': run(['ps', '-ww', '-p', pid, '-o', 'command='], capture_output=True,
+                           text=True).stdout.strip()}
+    (PRIVATE / (name + '.json')).write_text(json.dumps(meta))
+    return proc
+
+
+def stop(name):
+    pid = managed_pid(name)
+    if pid is not None:
+        os.kill(pid, signal.SIGTERM)
+        for _ in range(80):
+            if managed_pid(name) is None:
+                return
+            time.sleep(.1)
+        sys.exit(f'{name} did not stop; see its local log')
+
+
+def mailbox(env):
+    if os.environ.get('MAIL_HOST') or managed_pid('smtp'):
+        return
+    python = shutil.which('python3.11') or sys.executable
+    if subprocess.run([python, '-Wignore', '-c', 'import smtpd'], capture_output=True).returncode:
+        sys.exit('Install Python 3.11 for the development mailbox, or set MAIL_HOST to an SMTP server')
+    proc = launch('smtp', [python, '-Wignore', str(ROOT/'tools/pear-mailbox'), str(SMTPPORT),
+                           str(PRIVATE/'mailbox')], env)
+    for _ in range(50):
+        if proc.poll() is not None:
+            sys.exit('SMTP listener exited; see storage/pear-local/smtp.log')
+        try:
+            with smtplib.SMTP('127.0.0.1', SMTPPORT, timeout=1) as client:
+                client.noop()
+            return
+        except OSError:
+            time.sleep(.1)
+    sys.exit('Local SMTP readiness timed out')
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('command',choices=['db','start','stop','test','artisan'])
+    args = parser.parse_args(sys.argv[1:2])
+    extra = sys.argv[2:]
+    if args.command == 'stop':
+        stop('application')
+        stop('smtp')
+        return
+    suite=extra[0] if args.command=='test' and extra else 'full'
+    database='pear_app' if args.command!='test' else 'pear_test_'+hashlib.sha256(suite.encode()).hexdigest()[:12]
+    env=environment(database)
+    if args.command=='db':
+        print(f'PostgreSQL on 127.0.0.1:{PGPORT}, database {database}')
+        return
+    if args.command=='test':
+        opts=['--test',*extra] if extra and not extra[0].startswith('-') else extra
+        run(['cargo','test','--locked',*opts],env=env)
+        return
+    if args.command=='artisan':
+        run(['cargo','run','--locked','--',*extra],env=env)
+        return
+    if not (ROOT/'node_modules').is_dir():
+        run(['npm','ci'])
+    run(['npm','run','build'])
+    run(['cargo','build','--locked'],env=env)
+    binary=ROOT/'target/debug/pear-admin-laravel'
+    run([binary,'migrate','--force'],env=env)
+    probe=build_opener(ProxyHandler({}))
+    def is_live():
+        try:
+            with probe.open(f'http://localhost:{HTTPPORT}/api/version',timeout=2) as res:
+                return json.load(res).get('laravel') is not None
+        except (OSError,ValueError):
+            return False
+    mailbox(env)
+    stop('application')
+    if is_live():
+        sys.exit(f'Port {HTTPPORT} is already serving. Stop that process before starting a new build.')
+    proc = launch('application', [str(binary),'serve'], env)
+    for _ in range(100):
+        if proc.poll() is not None:
+            sys.exit('Serve exited; see storage/pear-local/application.log')
+        if is_live():
+            print(f'Pear Admin http://localhost:{HTTPPORT}/')
+            return
+        time.sleep(.2)
+    sys.exit('Serve readiness timed out; see storage/pear-local/application.log')
+
+
+if __name__=='__main__':
+    main()

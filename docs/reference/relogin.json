@@ -1,0 +1,524 @@
+{
+  "commit": "97eda740fee635740f145757a6ced9488f9e6174",
+  "initial": [
+    1
+  ],
+  "before": {
+    "menu": 200,
+    "roots": [
+      {
+        "id": 1,
+        "children": []
+      }
+    ],
+    "page": 403,
+    "listing": 403,
+    "add": null,
+    "save": 200,
+    "success": false,
+    "message": "权限不足!",
+    "writes": 0
+  },
+  "steps": [
+    {
+      "change": "grant-page",
+      "checked": [
+        1,
+        9
+      ],
+      "current": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 403,
+        "listing": 403,
+        "add": null,
+        "save": 200,
+        "success": false,
+        "message": "权限不足!",
+        "writes": 0
+      },
+      "fresh": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": false,
+        "save": 200,
+        "success": false,
+        "message": "权限不足!",
+        "writes": 0
+      }
+    },
+    {
+      "change": "grant-add",
+      "checked": [
+        1,
+        9,
+        27
+      ],
+      "current": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": false,
+        "save": 200,
+        "success": false,
+        "message": "权限不足!",
+        "writes": 0
+      },
+      "fresh": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": true,
+        "save": 200,
+        "success": true,
+        "message": "添加角色成功",
+        "writes": 1
+      }
+    },
+    {
+      "change": "revoke-add",
+      "checked": [
+        1,
+        9
+      ],
+      "current": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": true,
+        "save": 200,
+        "success": true,
+        "message": "添加角色成功",
+        "writes": 1
+      },
+      "fresh": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": false,
+        "save": 200,
+        "success": false,
+        "message": "权限不足!",
+        "writes": 0
+      }
+    },
+    {
+      "change": "revoke-page",
+      "checked": [
+        1
+      ],
+      "current": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": []
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": false,
+        "save": 200,
+        "success": false,
+        "message": "权限不足!",
+        "writes": 0
+      },
+      "fresh": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": []
+          }
+        ],
+        "page": 403,
+        "listing": 403,
+        "add": null,
+        "save": 200,
+        "success": false,
+        "message": "权限不足!",
+        "writes": 0
+      }
+    },
+    {
+      "change": "restore",
+      "checked": [
+        1,
+        9,
+        27
+      ],
+      "current": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 403,
+        "listing": 403,
+        "add": null,
+        "save": 200,
+        "success": false,
+        "message": "权限不足!",
+        "writes": 0
+      },
+      "fresh": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": true,
+        "save": 200,
+        "success": true,
+        "message": "添加角色成功",
+        "writes": 1
+      }
+    },
+    {
+      "change": "disable-role",
+      "checked": [
+        1,
+        9,
+        27
+      ],
+      "current": {
+        "menu": 500,
+        "roots": null,
+        "page": 200,
+        "listing": 200,
+        "add": true,
+        "save": 200,
+        "success": true,
+        "message": "添加角色成功",
+        "writes": 1
+      },
+      "fresh": {
+        "menu": 500,
+        "roots": null,
+        "page": 403,
+        "listing": 403,
+        "add": null,
+        "save": 200,
+        "success": false,
+        "message": "权限不足!",
+        "writes": 0
+      }
+    },
+    {
+      "change": "enable-role",
+      "checked": [
+        1,
+        9,
+        27
+      ],
+      "current": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 403,
+        "listing": 403,
+        "add": null,
+        "save": 200,
+        "success": false,
+        "message": "权限不足!",
+        "writes": 0
+      },
+      "fresh": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": true,
+        "save": 200,
+        "success": true,
+        "message": "添加角色成功",
+        "writes": 1
+      }
+    },
+    {
+      "change": "disable-add",
+      "checked": [
+        1,
+        9,
+        27
+      ],
+      "current": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": true,
+        "save": 200,
+        "success": true,
+        "message": "添加角色成功",
+        "writes": 1
+      },
+      "fresh": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": false,
+        "save": 200,
+        "success": false,
+        "message": "权限不足!",
+        "writes": 0
+      }
+    },
+    {
+      "change": "enable-add",
+      "checked": [
+        1,
+        9,
+        27
+      ],
+      "current": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": false,
+        "save": 200,
+        "success": false,
+        "message": "权限不足!",
+        "writes": 0
+      },
+      "fresh": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": true,
+        "save": 200,
+        "success": true,
+        "message": "添加角色成功",
+        "writes": 1
+      }
+    },
+    {
+      "change": "disable-page",
+      "checked": [
+        1,
+        9,
+        27
+      ],
+      "current": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": []
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": true,
+        "save": 200,
+        "success": true,
+        "message": "添加角色成功",
+        "writes": 1
+      },
+      "fresh": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": []
+          }
+        ],
+        "page": 403,
+        "listing": 403,
+        "add": null,
+        "save": 200,
+        "success": true,
+        "message": "添加角色成功",
+        "writes": 1
+      }
+    },
+    {
+      "change": "enable-page",
+      "checked": [
+        1,
+        9,
+        27
+      ],
+      "current": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 403,
+        "listing": 403,
+        "add": null,
+        "save": 200,
+        "success": true,
+        "message": "添加角色成功",
+        "writes": 1
+      },
+      "fresh": {
+        "menu": 200,
+        "roots": [
+          {
+            "id": 1,
+            "children": [
+              9
+            ]
+          }
+        ],
+        "page": 200,
+        "listing": 200,
+        "add": true,
+        "save": 200,
+        "success": true,
+        "message": "添加角色成功",
+        "writes": 1
+      }
+    }
+  ],
+  "admin": {
+    "menu": 200,
+    "roots": [
+      {
+        "id": 1,
+        "children": [
+          3,
+          9,
+          4,
+          48,
+          13,
+          12,
+          44,
+          57
+        ]
+      },
+      {
+        "id": 17,
+        "children": [
+          18
+        ]
+      }
+    ],
+    "page": 200,
+    "listing": 200,
+    "add": true,
+    "save": 200,
+    "success": true,
+    "message": "添加角色成功",
+    "writes": 1
+  },
+  "unassigned": {
+    "menu": 500,
+    "roots": null,
+    "page": 403,
+    "listing": 403,
+    "add": null,
+    "save": 200,
+    "success": false,
+    "message": "权限不足!",
+    "writes": 0
+  }
+}

@@ -1,0 +1,48 @@
+<meta charset="utf-8">
+<meta name="renderer" content="webkit">
+<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="stylesheet" href="/static/system/component/pear/css/pear.css"/>
+<link rel="stylesheet" href="/static/system/admin/css/variables.css"/>
+<link rel="stylesheet" href="/static/system/admin/css/reset.css"/>
+<link rel="stylesheet" href="/static/system/admin/css/admin.css"/>
+<link rel="stylesheet" href="/static/system/admin/css/admin.dark.css"/>
+
+<style>
+    .layui-form-checked:hover > div {
+        background-color: unset;
+    }
+
+    .layui-table-view:has(> .layui-table-page:not(.layui-hide)) .layui-table-cell:has(> .layui-btn-xs[lay-event]) {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .layui-table-view:has(> .layui-table-page:not(.layui-hide)) .layui-table-body .layui-btn-xs[lay-event] {
+        height: 28px;
+        line-height: 26px;
+        padding-inline: 8px;
+        margin-left: 0;
+    }
+</style>
+
+<script>
+    // 自动切换夜间模式
+    if (window.self != window.top) {
+        requestAnimationFrame(function () {
+            try {
+                const admin = window.parent.PearAdmin;
+                let checked = admin.isdrak;
+                if (checked === true || checked === "true") {
+                    document.querySelector("body").classList.add("pear-admin-dark");
+                }
+            } catch (error) {
+            }
+        })
+    }
+</script>
+{% if not routing_error %}<meta name="csrf-token" content="{{ csrf_token() }}">
+<script src="/pear-csrf.js"></script>
+{% endif %}

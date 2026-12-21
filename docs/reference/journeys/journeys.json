@@ -1,0 +1,61 @@
+{
+  "browser": "148.0.7778.96",
+  "cases": [
+    {
+      "name": "workbench",
+      "flask": {
+        "groups": [
+          "通知",
+          "消息",
+          "代办"
+        ],
+        "searchTab": true,
+        "refresh": true,
+        "collapse": true,
+        "fullScreen": true,
+        "dark": true,
+        "restoredTab": true,
+        "closedTab": true
+      },
+      "rust": {
+        "groups": [
+          "通知",
+          "消息",
+          "代办"
+        ],
+        "searchTab": true,
+        "refresh": true,
+        "collapse": true,
+        "fullScreen": true,
+        "dark": true,
+        "restoredTab": true,
+        "closedTab": true
+      }
+    },
+    {
+      "name": "personal",
+      "flask": {
+        "menuClicks": [
+          "pointer"
+        ],
+        "profileSaved": true,
+        "avatarCropped": true,
+        "uploadStatus": 200,
+        "updateStatus": 404,
+        "photoReadable": true,
+        "avatarUnchanged": true
+      },
+      "rust": {
+        "menuClicks": [
+          "pointer"
+        ],
+        "profileSaved": true,
+        "avatarCropped": true,
+        "uploadStatus": 200,
+        "updateStatus": 404,
+        "photoReadable": true,
+        "avatarUnchanged": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+{
+  "profiles": [
+    "default"
+  ],
+  "purpose": "Disposable framework test accounts and two independent loopback SMTP sinks",
+  "cases": [
+    {
+      "size": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "flask": {
+        "sent": {
+          "status": 200,
+          "feedback": {
+            "msg": "增加成功",
+            "success": true
+          }
+        },
+        "received": {
+          "envelope_to": [
+            "first@localhost.invalid",
+            "second@localhost.invalid"
+          ],
+          "sender": "reference@localhost.invalid",
+          "subject": "收件箱验收 desktop",
+          "html": "本地 SMTP 验收邮件"
+        },
+        "listed": 1,
+        "removed": {
+          "msg": "删除成功",
+          "success": true
+        },
+        "afterRemoval": 0,
+        "failure": {
+          "status": 200,
+          "feedback": {
+            "msg": "发送失败，请检查日志。",
+            "success": true
+          }
+        },
+        "failureDialogOpen": false,
+        "afterFailure": 0,
+        "failureLog": true,
+        "screenshots": {
+          "sent": {
+            "file": "desktop-flask-sent.png",
+            "sha256": "75dead67ee9c4f9df84dfe88fc4adabc7a8a929dbfd11e16f4a8e047a874889f"
+          },
+          "refusedMessage": {
+            "file": "desktop-flask-refusal-feedback.png",
+            "sha256": "08ef7de53885fe5dc2717bc5cd79d74c52f205279f07582337362bf37678716e"
+          },
+          "refused": {
+            "file": "desktop-flask-refused.png",
+            "sha256": "22df32740475de55e69d84d8526860813eb6e6360aeba3b69764055f93733d96"
+          }
+        }
+      },
+      "rust": {
+        "sent": {
+          "status": 200,
+          "feedback": {
+            "success": true,
+            "msg": "增加成功"
+          }
+        },
+        "received": {
+          "envelope_to": [
+            "first@localhost.invalid",
+            "second@localhost.invalid"
+          ],
+          "sender": "reference@localhost.invalid",
+          "subject": "收件箱验收 desktop",
+          "html": "本地 SMTP 验收邮件"
+        },
+        "listed": 1,
+        "removed": {
+          "success": true,
+          "msg": "删除成功"
+        },
+        "afterRemoval": 0,
+        "failure": {
+          "status": 200,
+          "feedback": {
+            "success": true,
+            "msg": "发送失败，请检查日志。"
+          }
+        },
+        "failureDialogOpen": false,
+        "afterFailure": 0,
+        "failureLog": true,
+        "screenshots": {
+          "sent": {
+            "file": "desktop-rust-sent.png",
+            "sha256": "0ce1e496e5051ec71bb20afd8b3270aa114aec2a6d2b816d10ee13e6429987c8"
+          },
+          "refusedMessage": {
+            "file": "desktop-rust-refusal-feedback.png",
+            "sha256": "08ef7de53885fe5dc2717bc5cd79d74c52f205279f07582337362bf37678716e"
+          },
+          "refused": {
+            "file": "desktop-rust-refused.png",
+            "sha256": "22df32740475de55e69d84d8526860813eb6e6360aeba3b69764055f93733d96"
+          }
+        }
+      },
+      "match": true
+    },
+    {
+      "size": "narrow",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "flask": {
+        "sent": {
+          "status": 200,
+          "feedback": {
+            "msg": "增加成功",
+            "success": true
+          }
+        },
+        "received": {
+          "envelope_to": [
+            "first@localhost.invalid",
+            "second@localhost.invalid"
+          ],
+          "sender": "reference@localhost.invalid",
+          "subject": "收件箱验收 narrow",
+          "html": "本地 SMTP 验收邮件"
+        },
+        "listed": 1,
+        "removed": {
+          "msg": "删除成功",
+          "success": true
+        },
+        "afterRemoval": 0,
+        "failure": {
+          "status": 200,
+          "feedback": {
+            "msg": "发送失败，请检查日志。",
+            "success": true
+          }
+        },
+        "failureDialogOpen": false,
+        "afterFailure": 0,
+        "failureLog": true,
+        "screenshots": {
+          "sent": {
+            "file": "narrow-flask-sent.png",
+            "sha256": "375aad36bf39c34b007574264cf92899f656c5af832042ed17c7dc783c471647"
+          },
+          "refusedMessage": {
+            "file": "narrow-flask-refusal-feedback.png",
+            "sha256": "c618e6393ab9a2220a09c0d25434a168d3eedb564deb81de5b656fc1785a7f95"
+          },
+          "refused": {
+            "file": "narrow-flask-refused.png",
+            "sha256": "5d6f07190234f41fdb15b9fafc84b02997fdf9d35c4f2d49470f7407ec935edb"
+          }
+        }
+      },
+      "rust": {
+        "sent": {
+          "status": 200,
+          "feedback": {
+            "success": true,
+            "msg": "增加成功"
+          }
+        },
+        "received": {
+          "envelope_to": [
+            "first@localhost.invalid",
+            "second@localhost.invalid"
+          ],
+          "sender": "reference@localhost.invalid",
+          "subject": "收件箱验收 narrow",
+          "html": "本地 SMTP 验收邮件"
+        },
+        "listed": 1,
+        "removed": {
+          "success": true,
+          "msg": "删除成功"
+        },
+        "afterRemoval": 0,
+        "failure": {
+          "status": 200,
+          "feedback": {
+            "success": true,
+            "msg": "发送失败，请检查日志。"
+          }
+        },
+        "failureDialogOpen": false,
+        "afterFailure": 0,
+        "failureLog": true,
+        "screenshots": {
+          "sent": {
+            "file": "narrow-rust-sent.png",
+            "sha256": "c292cdc5cc0ca9df8ba82399597e6b0e19541da74c3281f48bc8fe9dcac60307"
+          },
+          "refusedMessage": {
+            "file": "narrow-rust-refusal-feedback.png",
+            "sha256": "c618e6393ab9a2220a09c0d25434a168d3eedb564deb81de5b656fc1785a7f95"
+          },
+          "refused": {
+            "file": "narrow-rust-refused.png",
+            "sha256": "5d6f07190234f41fdb15b9fafc84b02997fdf9d35c4f2d49470f7407ec935edb"
+          }
+        }
+      },
+      "match": true
+    }
+  ],
+  "browser": "148.0.7778.96"
+}

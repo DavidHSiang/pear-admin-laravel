@@ -1,4 +1,7 @@
 mod inspire;
+mod pear_admin;
+
+pub(crate) use pear_admin::register as pear_commands;
 
 use laravel::schedule::{self, Schedule};
 

@@ -1,0 +1,378 @@
+{
+  "flask": [
+    {
+      "method": "POST",
+      "route": "/system/dept/save",
+      "status": 200,
+      "message": "添加部门成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/dept/tree",
+      "status": 200,
+      "message": null
+    },
+    {
+      "method": "POST",
+      "route": "/system/power/save",
+      "status": 200,
+      "message": "权限添加成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/power/selectParent",
+      "status": 200,
+      "message": null
+    },
+    {
+      "method": "POST",
+      "route": "/system/role/save",
+      "status": 200,
+      "message": "添加角色成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/role/data",
+      "status": 200,
+      "message": ""
+    },
+    {
+      "method": "POST",
+      "route": "/system/user/save",
+      "status": 200,
+      "message": "增加成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/user/data",
+      "status": 200,
+      "message": ""
+    },
+    {
+      "method": "PUT",
+      "route": "/system/role/saveRolePower",
+      "status": 200,
+      "message": "授权成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/role/getRolePower/{id}",
+      "status": 200,
+      "message": null
+    },
+    {
+      "method": "PUT",
+      "route": "/system/user/update",
+      "status": 200,
+      "message": "更新成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/user/disable",
+      "status": 200,
+      "message": "禁用成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/user/enable",
+      "status": 200,
+      "message": "启动成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/role/update",
+      "status": 200,
+      "message": "更新角色成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/role/disable",
+      "status": 200,
+      "message": "禁用成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/role/enable",
+      "status": 200,
+      "message": "启动成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/power/update",
+      "status": 200,
+      "message": "更新权限成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/power/disable",
+      "status": 200,
+      "message": "禁用成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/power/enable",
+      "status": 200,
+      "message": "启用成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/dept/update",
+      "status": 200,
+      "message": "更新部门成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/dept/disable",
+      "status": 200,
+      "message": "禁用部门成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/dept/enable",
+      "status": 200,
+      "message": "启用部门成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/user/data",
+      "status": 200,
+      "message": ""
+    },
+    {
+      "method": "GET",
+      "route": "/system/dept/tree",
+      "status": 200,
+      "message": null
+    },
+    {
+      "method": "GET",
+      "route": "/system/role/data",
+      "status": 200,
+      "message": ""
+    },
+    {
+      "method": "GET",
+      "route": "/system/power/selectParent",
+      "status": 200,
+      "message": null
+    },
+    {
+      "method": "DELETE",
+      "route": "/system/user/remove/{id}",
+      "status": 200,
+      "message": "删除成功"
+    },
+    {
+      "method": "DELETE",
+      "route": "/system/role/remove/{id}",
+      "status": 200,
+      "message": "角色删除成功"
+    },
+    {
+      "method": "DELETE",
+      "route": "/system/power/remove/{id}",
+      "status": 200,
+      "message": "删除成功"
+    },
+    {
+      "method": "DELETE",
+      "route": "/system/dept/remove/{id}",
+      "status": 200,
+      "message": "删除部门成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/user/data",
+      "status": 200,
+      "message": ""
+    }
+  ],
+  "rust": [
+    {
+      "method": "POST",
+      "route": "/system/dept/save",
+      "status": 200,
+      "message": "添加部门成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/dept/tree",
+      "status": 200,
+      "message": null
+    },
+    {
+      "method": "POST",
+      "route": "/system/power/save",
+      "status": 200,
+      "message": "权限添加成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/power/selectParent",
+      "status": 200,
+      "message": null
+    },
+    {
+      "method": "POST",
+      "route": "/system/role/save",
+      "status": 200,
+      "message": "添加角色成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/role/data",
+      "status": 200,
+      "message": ""
+    },
+    {
+      "method": "POST",
+      "route": "/system/user/save",
+      "status": 200,
+      "message": "增加成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/user/data",
+      "status": 200,
+      "message": ""
+    },
+    {
+      "method": "PUT",
+      "route": "/system/role/saveRolePower",
+      "status": 200,
+      "message": "授权成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/role/getRolePower/{id}",
+      "status": 200,
+      "message": null
+    },
+    {
+      "method": "PUT",
+      "route": "/system/user/update",
+      "status": 200,
+      "message": "更新成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/user/disable",
+      "status": 200,
+      "message": "禁用成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/user/enable",
+      "status": 200,
+      "message": "启动成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/role/update",
+      "status": 200,
+      "message": "更新角色成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/role/disable",
+      "status": 200,
+      "message": "禁用成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/role/enable",
+      "status": 200,
+      "message": "启动成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/power/update",
+      "status": 200,
+      "message": "更新权限成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/power/disable",
+      "status": 200,
+      "message": "禁用成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/power/enable",
+      "status": 200,
+      "message": "启用成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/dept/update",
+      "status": 200,
+      "message": "更新部门成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/dept/disable",
+      "status": 200,
+      "message": "禁用部门成功"
+    },
+    {
+      "method": "PUT",
+      "route": "/system/dept/enable",
+      "status": 200,
+      "message": "启用部门成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/user/data",
+      "status": 200,
+      "message": ""
+    },
+    {
+      "method": "GET",
+      "route": "/system/dept/tree",
+      "status": 200,
+      "message": null
+    },
+    {
+      "method": "GET",
+      "route": "/system/role/data",
+      "status": 200,
+      "message": ""
+    },
+    {
+      "method": "GET",
+      "route": "/system/power/selectParent",
+      "status": 200,
+      "message": null
+    },
+    {
+      "method": "DELETE",
+      "route": "/system/user/remove/{id}",
+      "status": 200,
+      "message": "删除成功"
+    },
+    {
+      "method": "DELETE",
+      "route": "/system/role/remove/{id}",
+      "status": 200,
+      "message": "角色删除成功"
+    },
+    {
+      "method": "DELETE",
+      "route": "/system/power/remove/{id}",
+      "status": 200,
+      "message": "删除成功"
+    },
+    {
+      "method": "DELETE",
+      "route": "/system/dept/remove/{id}",
+      "status": 200,
+      "message": "删除部门成功"
+    },
+    {
+      "method": "GET",
+      "route": "/system/user/data",
+      "status": 200,
+      "message": ""
+    }
+  ]
+}

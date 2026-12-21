@@ -1,0 +1,592 @@
+{
+  "at": "2026-12-12T21:31:43.789Z",
+  "browser": "148.0.7778.96",
+  "profile": "default",
+  "viewports": {
+    "desktop": {
+      "width": 1440,
+      "height": 900
+    },
+    "narrow": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "comparisons": [
+    {
+      "size": "desktop",
+      "flask": {
+        "screenshots": {
+          "photo-after-refresh": {
+            "file": "photo-after-refresh-desktop-flask.png",
+            "sha256": "6227256e02b504b988daa920616e26cadc455733f44bf3f59f5df5e61ceae5b5"
+          },
+          "photo-preview": {
+            "file": "photo-preview-desktop-flask.png",
+            "sha256": "f52c7fcd9a1cecb45b6ec77e82055a0496b731d497e511cb9e763e958fd4b763"
+          },
+          "photo-after-delete": {
+            "file": "photo-after-delete-desktop-flask.png",
+            "sha256": "4ce1a0bb01801094db063e719d5df52cd41bd4a0178fde0b5e10f4dd6801bcd2"
+          },
+          "dictionary-after-refresh": {
+            "file": "dictionary-after-refresh-desktop-flask.png",
+            "sha256": "e34425732c4fcda1924569f6402bb222792933b98d83e3998dfc47d618c5dd07"
+          },
+          "dictionary-after-delete": {
+            "file": "dictionary-after-delete-desktop-flask.png",
+            "sha256": "6f25e1b0bb44cfef6758f39e38e5ceada3d626417b55a3e297007f433d2b774a"
+          },
+          "dictionary-after-value-delete": {
+            "file": "dictionary-after-value-delete-desktop-flask.png",
+            "sha256": "7297d07001721fd2d851df2e6968ad1ddaf3953934f2a779c4fcd5f0eaae6f6d"
+          }
+        },
+        "photo": {
+          "writes": [
+            {
+              "path": "/system/file/upload",
+              "method": "POST",
+              "status": 200,
+              "message": "上传成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/file/delete",
+              "method": "POST",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": null
+            }
+          ],
+          "afterUpload": {
+            "bytes": 395,
+            "mime": "image/png",
+            "sha256": "623ceb54996981b1f63ba73e9a1e82bae2e7973ea9e48a4848a24ac174594a51",
+            "readStatus": 200
+          },
+          "cancelRetainsFile": true,
+          "afterDelete": {
+            "rows": 0,
+            "readStatus": 404
+          }
+        },
+        "dictionary": {
+          "writes": [
+            {
+              "path": "/system/dict/dictType/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictType/update",
+              "method": "PUT",
+              "status": 200,
+              "message": "更新成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictType/enable",
+              "method": "PUT",
+              "status": 200,
+              "message": "启用成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictData/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictData/update",
+              "method": "PUT",
+              "status": 200,
+              "message": "更新成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictData/enable",
+              "method": "PUT",
+              "status": 200,
+              "message": "启动成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictType/remove/1",
+              "method": "DELETE",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictType/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictData/remove/1",
+              "method": "DELETE",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": null
+            }
+          ],
+          "afterRefresh": {
+            "typeCount": 1,
+            "valueCount": 1,
+            "typeName": "编辑后分类",
+            "value": "beta",
+            "label": "编辑标签",
+            "enabled": true
+          },
+          "categoryDeletePrompt": "确定要删除该字典分类？字典值会一并删除！",
+          "cancelRetainsChild": true,
+          "afterCategoryDelete": {
+            "types": 0,
+            "values": 1
+          },
+          "afterValueDelete": {
+            "types": 1,
+            "values": 0
+          }
+        }
+      },
+      "rust": {
+        "screenshots": {
+          "photo-after-refresh": {
+            "file": "photo-after-refresh-desktop-rust.png",
+            "sha256": "6a55c6638bfd600fa5626a296bef4cb4dc22f0a3e784920c4bec24b0e81d2f34"
+          },
+          "photo-preview": {
+            "file": "photo-preview-desktop-rust.png",
+            "sha256": "b20a82328e816cab4c964e5c0e5fc83043c8e05808acc941e31b011fd5dba663"
+          },
+          "photo-after-delete": {
+            "file": "photo-after-delete-desktop-rust.png",
+            "sha256": "4ce1a0bb01801094db063e719d5df52cd41bd4a0178fde0b5e10f4dd6801bcd2"
+          },
+          "dictionary-after-refresh": {
+            "file": "dictionary-after-refresh-desktop-rust.png",
+            "sha256": "e34425732c4fcda1924569f6402bb222792933b98d83e3998dfc47d618c5dd07"
+          },
+          "dictionary-after-delete": {
+            "file": "dictionary-after-delete-desktop-rust.png",
+            "sha256": "6f25e1b0bb44cfef6758f39e38e5ceada3d626417b55a3e297007f433d2b774a"
+          },
+          "dictionary-after-value-delete": {
+            "file": "dictionary-after-value-delete-desktop-rust.png",
+            "sha256": "7297d07001721fd2d851df2e6968ad1ddaf3953934f2a779c4fcd5f0eaae6f6d"
+          }
+        },
+        "photo": {
+          "writes": [
+            {
+              "path": "/system/file/upload",
+              "method": "POST",
+              "status": 200,
+              "message": "上传成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/file/delete",
+              "method": "POST",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": "x-csrf-token"
+            }
+          ],
+          "afterUpload": {
+            "bytes": 395,
+            "mime": "image/png",
+            "sha256": "623ceb54996981b1f63ba73e9a1e82bae2e7973ea9e48a4848a24ac174594a51",
+            "readStatus": 200
+          },
+          "cancelRetainsFile": true,
+          "afterDelete": {
+            "rows": 0,
+            "readStatus": 404
+          }
+        },
+        "dictionary": {
+          "writes": [
+            {
+              "path": "/system/dict/dictType/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictType/update",
+              "method": "PUT",
+              "status": 200,
+              "message": "更新成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictType/enable",
+              "method": "PUT",
+              "status": 200,
+              "message": "启用成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictData/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictData/update",
+              "method": "PUT",
+              "status": 200,
+              "message": "更新成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictData/enable",
+              "method": "PUT",
+              "status": 200,
+              "message": "启动成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictType/remove/1",
+              "method": "DELETE",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictType/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictData/remove/1",
+              "method": "DELETE",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": "x-csrf-token"
+            }
+          ],
+          "afterRefresh": {
+            "typeCount": 1,
+            "valueCount": 1,
+            "typeName": "编辑后分类",
+            "value": "beta",
+            "label": "编辑标签",
+            "enabled": true
+          },
+          "categoryDeletePrompt": "确定要删除该字典分类？字典值会一并删除！",
+          "cancelRetainsChild": true,
+          "afterCategoryDelete": {
+            "types": 0,
+            "values": 1
+          },
+          "afterValueDelete": {
+            "types": 1,
+            "values": 0
+          }
+        }
+      }
+    },
+    {
+      "size": "narrow",
+      "flask": {
+        "screenshots": {
+          "photo-after-refresh": {
+            "file": "photo-after-refresh-narrow-flask.png",
+            "sha256": "0b99884e580e99b4624f08be6a832b900c580d8641c6e8e4aef37999f1264e93"
+          },
+          "photo-preview": {
+            "file": "photo-preview-narrow-flask.png",
+            "sha256": "51d17dc1f50d57bdeacba476269662edafa34d360e662ae2653135ef840a9410"
+          },
+          "photo-after-delete": {
+            "file": "photo-after-delete-narrow-flask.png",
+            "sha256": "0f76cfa1c3e168abc2d5f26dfdcde2497eb23d20b401f1ec713e38ce780e1f44"
+          },
+          "dictionary-after-refresh": {
+            "file": "dictionary-after-refresh-narrow-flask.png",
+            "sha256": "4897b3ad984c8c143d583ee058c25be6b3047e30d97189644e77f2029f71fc3c"
+          },
+          "dictionary-after-delete": {
+            "file": "dictionary-after-delete-narrow-flask.png",
+            "sha256": "bd7e5fb0eae6e64d02a3d91d319e42232e8c52be26a914999f66dfe50c2d5538"
+          },
+          "dictionary-after-value-delete": {
+            "file": "dictionary-after-value-delete-narrow-flask.png",
+            "sha256": "69bd12d99f53fa57e17562925e952ca87e01c4fa913478527e1028934bcd176b"
+          }
+        },
+        "photo": {
+          "writes": [
+            {
+              "path": "/system/file/upload",
+              "method": "POST",
+              "status": 200,
+              "message": "上传成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/file/delete",
+              "method": "POST",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": null
+            }
+          ],
+          "afterUpload": {
+            "bytes": 395,
+            "mime": "image/png",
+            "sha256": "623ceb54996981b1f63ba73e9a1e82bae2e7973ea9e48a4848a24ac174594a51",
+            "readStatus": 200
+          },
+          "cancelRetainsFile": true,
+          "afterDelete": {
+            "rows": 0,
+            "readStatus": 404
+          }
+        },
+        "dictionary": {
+          "writes": [
+            {
+              "path": "/system/dict/dictType/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictType/update",
+              "method": "PUT",
+              "status": 200,
+              "message": "更新成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictType/enable",
+              "method": "PUT",
+              "status": 200,
+              "message": "启用成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictData/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictData/update",
+              "method": "PUT",
+              "status": 200,
+              "message": "更新成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictData/enable",
+              "method": "PUT",
+              "status": 200,
+              "message": "启动成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictType/remove/2",
+              "method": "DELETE",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictType/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": null
+            },
+            {
+              "path": "/system/dict/dictData/remove/1",
+              "method": "DELETE",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": null
+            }
+          ],
+          "afterRefresh": {
+            "typeCount": 1,
+            "valueCount": 1,
+            "typeName": "编辑后分类",
+            "value": "beta",
+            "label": "编辑标签",
+            "enabled": true
+          },
+          "categoryDeletePrompt": "确定要删除该字典分类？字典值会一并删除！",
+          "cancelRetainsChild": true,
+          "afterCategoryDelete": {
+            "types": 0,
+            "values": 1
+          },
+          "afterValueDelete": {
+            "types": 1,
+            "values": 0
+          }
+        }
+      },
+      "rust": {
+        "screenshots": {
+          "photo-after-refresh": {
+            "file": "photo-after-refresh-narrow-rust.png",
+            "sha256": "906a5028f3ff4052eca3afeac0e89f8bc7a530ae920fd6e48270a9975b6d773a"
+          },
+          "photo-preview": {
+            "file": "photo-preview-narrow-rust.png",
+            "sha256": "326c62230bb223d628bff5e2ee2e56e4230d19956cd69004d02b70a44c529e6a"
+          },
+          "photo-after-delete": {
+            "file": "photo-after-delete-narrow-rust.png",
+            "sha256": "0f76cfa1c3e168abc2d5f26dfdcde2497eb23d20b401f1ec713e38ce780e1f44"
+          },
+          "dictionary-after-refresh": {
+            "file": "dictionary-after-refresh-narrow-rust.png",
+            "sha256": "4897b3ad984c8c143d583ee058c25be6b3047e30d97189644e77f2029f71fc3c"
+          },
+          "dictionary-after-delete": {
+            "file": "dictionary-after-delete-narrow-rust.png",
+            "sha256": "bd7e5fb0eae6e64d02a3d91d319e42232e8c52be26a914999f66dfe50c2d5538"
+          },
+          "dictionary-after-value-delete": {
+            "file": "dictionary-after-value-delete-narrow-rust.png",
+            "sha256": "03a1cda761e753ab5b6194a7c4e1bfd6e20c6ca1b56f4d1f48fbf249746c9d60"
+          }
+        },
+        "photo": {
+          "writes": [
+            {
+              "path": "/system/file/upload",
+              "method": "POST",
+              "status": 200,
+              "message": "上传成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/file/delete",
+              "method": "POST",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": "x-csrf-token"
+            }
+          ],
+          "afterUpload": {
+            "bytes": 395,
+            "mime": "image/png",
+            "sha256": "623ceb54996981b1f63ba73e9a1e82bae2e7973ea9e48a4848a24ac174594a51",
+            "readStatus": 200
+          },
+          "cancelRetainsFile": true,
+          "afterDelete": {
+            "rows": 0,
+            "readStatus": 404
+          }
+        },
+        "dictionary": {
+          "writes": [
+            {
+              "path": "/system/dict/dictType/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictType/update",
+              "method": "PUT",
+              "status": 200,
+              "message": "更新成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictType/enable",
+              "method": "PUT",
+              "status": 200,
+              "message": "启用成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictData/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictData/update",
+              "method": "PUT",
+              "status": 200,
+              "message": "更新成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictData/enable",
+              "method": "PUT",
+              "status": 200,
+              "message": "启动成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictType/remove/2",
+              "method": "DELETE",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictType/save",
+              "method": "POST",
+              "status": 200,
+              "message": "增加成功",
+              "csrfHeader": "x-csrf-token"
+            },
+            {
+              "path": "/system/dict/dictData/remove/1",
+              "method": "DELETE",
+              "status": 200,
+              "message": "删除成功",
+              "csrfHeader": "x-csrf-token"
+            }
+          ],
+          "afterRefresh": {
+            "typeCount": 1,
+            "valueCount": 1,
+            "typeName": "编辑后分类",
+            "value": "beta",
+            "label": "编辑标签",
+            "enabled": true
+          },
+          "categoryDeletePrompt": "确定要删除该字典分类？字典值会一并删除！",
+          "cancelRetainsChild": true,
+          "afterCategoryDelete": {
+            "types": 0,
+            "values": 1
+          },
+          "afterValueDelete": {
+            "types": 1,
+            "values": 0
+          }
+        }
+      }
+    }
+  ],
+  "raw": "tools/reference/.local/archive/20261212T204225Z-97eda740-001/dictionary-photo-final/default/operations.json"
+}

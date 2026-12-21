@@ -1,0 +1,14 @@
+{
+  "baseline": "97eda740fee635740f145757a6ced9488f9e6174",
+  "viewports": {"desktop": [1440, 900], "narrow": [390, 844]},
+  "browsers": ["Flask", "Laravel for Rust"],
+  "profiles": [
+    {"id":"default","plugins":[],"guest":["/ 跳转登录","/hello_world/ 和 /system/gift/ 返回 404"],"admin":["九个内置菜单","受控转发产生的部门操作日志记录回环地址"]},
+    {"id":"helloworld","plugins":["helloworld"],"guest":["/hello_world/ 示例页、标题和导航链接","/ 仍跳转登录"],"startup":"登记两次相同蓝图时的异常和实际可用的路由"},
+    {"id":"replacePage","plugins":["replacePage"],"guest":["/ 替换首页、标题和导航链接","/hello_world/ 返回 404"],"startup":"初始化期间的异常和最终根路由绑定"},
+    {"id":"realip","plugins":["realip"],"admin":["经独立回环转发器发起部门访问","操作日志返回同一请求的固定测试来源 192.0.2.24"]},
+    {"id":"giftManager","plugins":["giftManager"],"admin":["gift init 导入示例和权限","菜单和新增按钮可见","示例码及启停状态","从弹窗新增并筛选","编辑内容、禁用、启用","刷新核对内容、删除、刷新再查"],"limited":["未获授权账号访问兑换码页面返回 403"],"startup":"登记两次相同蓝图时的异常和可用命令"},
+    {"id":"restored","plugins":[],"guest":["独立新进程默认根页","插件入口恢复 404"],"admin":["菜单恢复","受控转发产生的部门操作日志再次记录回环地址"]}
+  ],
+  "runtime": "每个配置使用新进程、私有 SQLite 和新 PostgreSQL 集群。登录后浏览器使用测试框架在独立实例预置的身份。"
+}
