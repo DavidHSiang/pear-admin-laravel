@@ -17,16 +17,25 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_routing(|routing, config| {
             let pear = config.section::<crate::config::services::Pear>().clone();
-            crate::http::handlers::pear_plugins::announce(&pear);
+            for plugin in &pear.active {
+                if let Some(announce) = plugin.hooks.announce {
+                    announce();
+                }
+            }
             routing
                 .web(move |route| routes::web::routes(route, &pear))
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .health("/up");
         })
-        .booted(|_| crate::http::handlers::pear_plugins::finish())
+        .booted(|_| crate::plugins::booted())
         .with_middleware(|middleware, config| {
-            if config.section::<crate::config::services::Pear>().enabled("realip") {
+            if config
+                .section::<crate::config::services::Pear>()
+                .active
+                .iter()
+                .any(|p| p.hooks.trust_loopback)
+            {
                 middleware.trust_proxies(["127.0.0.1", "::1"]);
             }
             middleware.prepend(crate::http::middleware::route_conventions);

@@ -1,0 +1,10 @@
+[plugin]
+id = "realip"
+name = "真实 IP"
+version = "2.0.0"
+description = "记录反向代理来源"
+category = "extension"
+default_enabled = false
+
+[dependencies]
+required = ["log"]

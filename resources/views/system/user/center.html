@@ -17,8 +17,8 @@
         <div class="layui-card">
             <div class="layui-card-body" style="padding: 25px;">
                 <div class="text-center layui-text">
-                    <div class="user-info-head" id="userInfoHead">
-                        <img id="avatar" src="{{ user_info.avatar }}" width="115px" height="115px" alt="">
+                    <div class="user-info-head"{% if can_upload_avatar %} id="userInfoHead"{% endif %}>
+                        <img{% if can_upload_avatar %} id="avatar"{% endif %} src="{{ user_info.avatar }}" onerror="this.onerror=null;this.src='/static/system/admin/images/avatar.jpg'" width="115px" height="115px" alt="">
                     </div>
                     <h2 style="padding-top: 20px;font-size: 20px;">{{ user_info.realname }}</h2>
                     <p style="padding-top: 8px;margin-top: 10px;font-size: 13.5px;">China ， 中国</p>
@@ -28,22 +28,7 @@
                 <span>{{ user_info.remark }}</span>
             </div>
         </div>
-        {# 登录信息卡片 #}
-        <div class="layui-card">
-            <div class="layui-card-header">
-                登录记录
-            </div>
-            <div class="layui-card-body">
-                <ul class="list">
-                    {% for log in user_logs %}
-                        <li class="list-item">
-                            <span class="title">{{ log.url }}</span>
-                            <span class="footer">{{ log.create_time }}</span>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </div>
-        </div>
+    {% for part in profile_panels %}{% include part %}{% endfor %}
     </div>
     {# 右侧栏 #}
     <div class="layui-col-md9">
@@ -186,21 +171,7 @@
       return false
     })
 
-    // 修改头像
-    $('#avatar').click(function () {
-      layer.open({
-        type: 2,
-        title: '更换图片',
-        shade: 0.1,
-        area: ['900px', '500px'],
-        content: '/system/user/profile',
-        btn: ['确定', '取消'],
-        yes: function (index, layero) {
-          window['layui-layer-iframe' + index].submitForm()
-        }
-      })
-    })
-
+    {% for part in profile_scripts %}{% include part %}{% endfor %}
     // 表单提交更改个人信息数据
     form.on('submit(user-update)', function (data) {
       $.ajax({

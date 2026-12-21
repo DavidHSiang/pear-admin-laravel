@@ -11,6 +11,9 @@ pub fn configure() -> ApplicationBuilder {
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
             ("APP_ENV", "testing"),
+            ("PEAR_TEST_DEFAULTS", "true"),
+            ("PEAR_PLUGINS", ""),
+            ("PEAR_DISABLED_PLUGINS", ""),
             ("APP_DEBUG", "true"),
             ("BCRYPT_ROUNDS", "4"),
             ("BROADCAST_CONNECTION", "discard"),

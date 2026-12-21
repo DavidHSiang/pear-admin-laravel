@@ -113,7 +113,9 @@ struct GrantsForm {
 async fn save_grants(request: Request) -> ApiResult {
     let form = request.parse::<GrantsForm>()?;
     let id = form.role_id.parse::<i64>().ok();
-    let ids = csv_ids(form.power_ids.as_deref().unwrap_or(""));
+    let hidden = crate::plugins::data::hidden_power_ids().await?;
+    let mut ids = csv_ids(form.power_ids.as_deref().unwrap_or(""));
+    ids.retain(|power| !hidden.contains(power));
     let mut tx = db::begin().await?;
     if db::query!(tx, "SELECT id FROM admin_role WHERE id={id} FOR UPDATE")
         .scalar::<i64>()
@@ -121,6 +123,17 @@ async fn save_grants(request: Request) -> ApiResult {
         .is_none()
     {
         return Ok(message(false, "角色不存在"));
+    }
+    if !hidden.is_empty() {
+        for row in db::query!(
+            tx,
+            "SELECT power_id FROM admin_role_power WHERE role_id={id} AND power_id IN ({...hidden})"
+        )
+        .select()
+        .await?
+        {
+            ids.push(row.try_get("power_id")?);
+        }
     }
     db::query!(tx, "DELETE FROM admin_role_power WHERE role_id={id}")
         .delete()

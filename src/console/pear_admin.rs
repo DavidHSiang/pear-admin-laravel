@@ -8,13 +8,12 @@ use laravel::db;
 use serde_json::Value;
 
 use crate::config::services::Pear;
-use crate::http::handlers::pear::ROUTES;
 use crate::seeders::pear;
 
 pub(crate) fn register(commands: &mut Commands, config: &laravel::config::Config) {
     commands.add::<Admin>().add::<Check>();
-    if config.section::<Pear>().enabled("giftManager") {
-        commands.add::<Gift>();
+    for register in config.section::<Pear>().active.iter().filter_map(|p| p.hooks.commands) {
+        register(commands);
     }
 }
 
@@ -62,7 +61,7 @@ fn data_dir() -> PathBuf {
 impl Admin {
     async fn handle(self, console: &mut Console) -> laravel::Result<()> {
         match self.action {
-            AdminAction::Init { force } => import(pear::INITIAL, force, console).await,
+            AdminAction::Init { force } => import(None, force, console).await,
             AdminAction::Export { name } => export(name, console).await,
             AdminAction::Import { file, force } => {
                 let path = if file.components().count() == 1 {
@@ -71,15 +70,18 @@ impl Admin {
                     file
                 };
                 console.line(format!("正在读取文件 {}", path.display()));
-                import(&fs::read_to_string(path)?, force, console).await
+                import(Some(&fs::read_to_string(path)?), force, console).await
             }
         }
     }
 }
 
-async fn import(source: &str, force: bool, console: &mut Console) -> laravel::Result<()> {
+async fn import(source: Option<&str>, force: bool, console: &mut Console) -> laravel::Result<()> {
     let mut tx = db::begin().await?;
-    let counts = pear::import_counts(&mut tx, source, force).await?;
+    let counts = match source {
+        Some(source) => pear::import_counts(&mut tx, source, force).await?,
+        None => crate::plugins::data::initialize(&mut tx, force).await?,
+    };
     tx.commit().await?;
     let [depts, powers, roles, users] = counts;
     console.line(format!(
@@ -102,6 +104,7 @@ async fn export(name: Option<String>, console: &mut Console) -> laravel::Result<
             .ok_or_else(|| invalid("无法生成文件名"))?,
     };
     let mut data = db::query!("SELECT jsonb_build_object(
+        'plugin_powers', coalesce((SELECT jsonb_agg(to_jsonb(pp) ORDER BY pp.power_id) FROM pear_plugin_powers pp WHERE pp.power_id IS NOT NULL),'[]'::jsonb),
         'depts', coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY d.id) FROM admin_dept d),'[]'::jsonb),
         'powers', coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM admin_power p),'[]'::jsonb),
         'roles', coalesce((SELECT jsonb_agg(to_jsonb(r) || jsonb_build_object('power_ids',
@@ -175,94 +178,14 @@ enum CheckAction {
 #[laravel::console::command]
 impl Check {
     async fn handle(self, console: &mut Console) {
-        let config = laravel::config();
-        let plugins = config.section::<Pear>();
         console.line("Pear Admin 路由鉴权检查报告");
         console.line("HTTP    URL Rule                                  @login_required    @authorize(...)");
-        for &(method, rule, policy) in ROUTES {
-            if (rule.starts_with("/system/gift/") && !plugins.enabled("giftManager"))
-                || (rule == "/hello_world/" && !plugins.enabled("helloworld"))
-            {
-                continue;
-            }
+        for &(method, rule, policy) in crate::plugins::routes() {
             let login = if policy.login { "Yes" } else { "No" };
             console.line(format!(
                 "{method:7} {rule:41} {login:18} {}",
                 policy.permission.unwrap_or("N/A")
             ));
         }
-        console.line("GET     /_uploads/photos/<name>                   No                 N/A");
-    }
-}
-
-/// 初始化兑换码管理插件
-#[derive(clap::Parser)]
-#[command(name = "gift")]
-struct Gift {
-    #[command(subcommand)]
-    action: GiftAction,
-}
-
-#[derive(clap::Subcommand)]
-enum GiftAction {
-    /// 安装兑换码菜单、权限以及两条示例数据
-    Init,
-}
-
-#[laravel::console::command]
-impl Gift {
-    async fn handle(self, console: &mut Console) -> laravel::Result<()> {
-        let mut tx = db::begin().await?;
-        tx.query("LOCK TABLE admin_power, admin_gift IN SHARE ROW EXCLUSIVE MODE")
-            .statement()
-            .await?;
-        let existing = tx
-            .query("SELECT id FROM admin_power WHERE code='system:gift:main' ORDER BY id LIMIT 1")
-            .scalar::<i64>()
-            .await?;
-        let menu = match existing {
-            Some(id) => id,
-            None => tx
-                .query(
-                    "INSERT INTO admin_power (name,type,code,url,open_type,parent_id,icon,sort,enable)
-                VALUES ('兑换码管理','1','system:gift:main','/system/gift/','_iframe',1,
-                'layui-icon layui-icon layui-icon layui-icon-diamond',8,1) RETURNING id",
-                )
-                .scalar::<i64>()
-                .await?
-                .ok_or_else(|| invalid("无法添加兑换码菜单"))?,
-        };
-        for (name, code) in [
-            ("兑换码添加", "system:gift:add"),
-            ("兑换码删除", "system:gift:remove"),
-            ("兑换码编辑", "system:gift:edit"),
-        ] {
-            db::query!(
-                tx,
-                "INSERT INTO admin_power (name,type,code,url,open_type,parent_id,icon,sort,enable)
-                SELECT {name}::text,'2',{code}::text,'','',{menu}::bigint,'',0,1
-                WHERE NOT EXISTS (SELECT 1 FROM admin_power WHERE code={code})"
-            )
-            .statement()
-            .await?;
-        }
-        tx.query(
-            "INSERT INTO admin_gift (id,key,content,enable,used)
-            VALUES (0,'myTestCode','8折优惠',1,0),(1,'DisableCode','1折优惠',0,0) ON CONFLICT(id) DO NOTHING",
-        )
-        .statement()
-        .await?;
-        tx.query(
-            "DO $$ DECLARE next_id BIGINT; BEGIN
-            SELECT COALESCE(MAX(id),0)+1 INTO next_id FROM admin_gift;
-            IF (SELECT last_value + is_called::int FROM admin_gift_id_seq) < next_id THEN
-                EXECUTE format('ALTER SEQUENCE admin_gift_id_seq RESTART WITH %s',next_id);
-            END IF; END $$",
-        )
-        .statement()
-        .await?;
-        tx.commit().await?;
-        console.line("存入兑换码管理页面数据");
-        Ok(())
     }
 }

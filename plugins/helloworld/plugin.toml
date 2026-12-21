@@ -1,0 +1,7 @@
+[plugin]
+id = "helloworld"
+name = "示例页面"
+version = "2.0.0"
+description = "添加 Hello World 页面"
+category = "example"
+default_enabled = false

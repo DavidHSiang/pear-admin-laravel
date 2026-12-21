@@ -1,0 +1,17 @@
+{
+  "manual": true,
+  "powers": [
+    {
+      "code": "system:gift:main"
+    },
+    {
+      "code": "system:gift:add"
+    },
+    {
+      "code": "system:gift:remove"
+    },
+    {
+      "code": "system:gift:edit"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+[plugin]
+id = "monitor"
+name = "系统监控"
+version = "2.0.0"
+description = "CPU、内存与磁盘监控"
+category = "business"
+default_enabled = true
+
+[cargo.dependencies]
+libc = "0.2"
+sysinfo = "0.37"

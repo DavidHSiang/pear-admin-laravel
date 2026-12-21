@@ -5,6 +5,7 @@
 <h1 align="center">Pear Admin · Laravel for Rust</h1>
 
 <p align="center">
+  <a href="#项目脚手架">项目脚手架</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#内置功能">内置功能</a> ·
   <a href="#界面预览">界面预览</a> ·
@@ -14,11 +15,92 @@
 
 ## 项目简介
 
-Pear Admin 是一套基于 Rust 和 PostgreSQL 的后台管理系统，内置用户、部门、角色和权限管理，支持按角色分配菜单与按钮权限。
+Pear Admin v2.0 是一套基于 Rust 和 PostgreSQL 的后台管理系统和项目脚手架。核心内置用户、部门、角色和权限管理，支持按角色分配菜单与按钮权限。
 
 后端使用 Laravel for Rust 0.3.0，登录页使用 Inertia、React 和 TypeScript，工作台沿用 Pear Admin Layui 的多页签、主题和弹窗交互。运行本项目无需安装 Flask。
 
-本仓库的主分支是 `main`。标签 `v1.0` 对应首个验收版本，功能和界面以 [Pear Admin Flask](https://gitee.com/lunarlanding/pear-admin-flask) 的 [`master@97eda740`](https://gitee.com/lunarlanding/pear-admin-flask/blob/97eda740fee635740f145757a6ced9488f9e6174/README.md) 为参照。
+本仓库的主分支是 `main`。v2.0 将九项功能拆分为独立的源码插件，支持在初始化时选配，也可在生成后增删。详见[插件开发与升级](docs/plugins.md)和[v2.0 实现计划与验收结果](docs/v2.0.md)。
+
+标签 `v1.0` 对应首个验收版本，功能和界面以 [Pear Admin Flask](https://gitee.com/lunarlanding/pear-admin-flask) 的 [`master@97eda740`](https://gitee.com/lunarlanding/pear-admin-flask/blob/97eda740fee635740f145757a6ced9488f9e6174/README.md) 为参照。
+
+## 项目脚手架
+
+用 `pear-admin-laravel init` 可以在浏览器中选择功能，生成一个独立的 Laravel for Rust 后台。要直接运行仓库里的完整后台，请看[快速开始](#快速开始)。
+
+### 安装与创建
+
+在 macOS 或 Linux 上准备 Python 3.11+ 和 Cargo。下载或克隆本仓库，进入根目录运行一次安装命令。
+
+```sh
+./pear-admin-laravel install
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+命令行工具、核心模板和插件源码会一起安装到 `~/.local/bin/pear-admin-laravel`。以后可在其他目录独立使用，无需保留原仓库或 Git 历史。已安装旧版时，执行 `./pear-admin-laravel install --upgrade`，终端会显示旧命令的备份位置。也可跳过安装，在仓库根目录执行 `./pear-admin-laravel init ../my-admin`。
+
+切换到存放新项目的父目录，运行以下命令。
+
+```sh
+pear-admin-laravel init
+```
+
+1. 在自动打开的本机页面填写项目名，默认是 `my-admin`。名称以小写字母开头，最多 64 个字符，支持小写字母、数字、短横线和下划线。
+2. 选择「仅基础功能」或「全部功能」，也可以逐一勾选插件。核对生成预览后点击「创建项目」。已有同名文件或目录时，请换一个名字。
+3. 按页面提示进入新目录，准备好[运行环境](#准备环境)后执行 `tools/pear-local start`。打开终端打印的地址，用 `admin`、初始密码 `123456` 和图片验证码登录。
+
+![在脚手架中选择数据字典、图片上传和邮件管理，右侧实时显示待生成的功能](docs/scaffold.png)
+
+选择页仅监听本机，15 分钟后或创建成功后自动关闭服务。浏览器未自动打开时可复制终端中的地址。使用 `--no-open` 可只打印地址。创建时 Cargo 会优先使用本机缓存，缺少依赖索引时需要联网。
+
+### 选择范围
+
+每个项目都保留 Laravel 的初始化结构、`.agents/skills/`、`AGENTS.md` 和 `CLAUDE.md`，以及登录、工作台、个人中心、用户、角色、权限和部门管理。
+
+| 可选内容 | 命令行名称 | 关联功能 |
+| --- | --- | --- |
+| 数据字典 | `dict` | 字典分类与字典项 |
+| 图片上传 | `photo` | 图片管理与个人头像裁剪 |
+| 邮件管理 | `mail` | 邮件发送、发送记录与本机测试邮箱 |
+| 日志管理 | `log` | 登录记录、操作日志与个人中心登录记录 |
+| 系统监控 | `monitor` | CPU、内存与磁盘信息 |
+| [可选插件](#可选插件) | `helloworld`、`replacePage`、`realip`、`giftManager` | 分别选择插件源码，`realip` 依赖 `log` |
+
+生成器先写入核心，再复制勾选的插件，生成相应路由注册、页面、数据库迁移、菜单权限、专用依赖和测试。未勾选的插件源码不会进入新工程。生成结果不包含原仓库的 Git 历史、本地配置、运行数据、GSD 记录或脚手架本身。
+
+全选安装九个插件。前五项默认启用，后四项按需启用，保留 v1.0 的默认后台体验。每个工程的启用列表保存在 `plugins/enabled.json`。停用保留源码，卸载将源码备份到工程外并移除注册和发布文件，两种操作都保留已有数据库记录。
+
+### 无界面创建
+
+下面的命令分别创建三个项目。用 `--plugins` 或其别名 `--modules` 只写入列出的插件。
+
+```sh
+pear-admin-laravel init basic-admin --minimal
+pear-admin-laravel init sales-admin --plugins dict,photo,mail
+pear-admin-laravel init full-admin --all
+```
+
+多个项目同时运行时，可以为新项目指定不同端口。请在首次启动前设置，并在后续管理命令中使用相同的端口。
+
+```sh
+cd sales-admin
+export PEAR_PORT=18083 PEAR_PG_PORT=15434 PEAR_SMTP_PORT=11027
+tools/pear-local start
+```
+
+### 生成后增删功能
+
+在刚创建的 `basic-admin` 目录中执行以下命令。最后一条命令会重新编译并迁移数据库。
+
+```sh
+pear-admin-laravel plugin list
+pear-admin-laravel plugin install log --enable
+pear-admin-laravel plugin install realip
+pear-admin-laravel plugin enable realip
+pear-admin-laravel plugin make article
+tools/pear-local start
+```
+
+登录后可在系统管理菜单打开 `article` 页面。需要停用时执行 `pear-admin-laravel plugin disable article`，需要移除源码时执行 `pear-admin-laravel plugin uninstall article`，随后重启。查看[插件指南](docs/plugins.md)了解本地安装、开发、依赖和升级。
 
 ## 快速开始
 
@@ -31,7 +113,7 @@ Pear Admin 是一套基于 Rust 和 PostgreSQL 的后台管理系统，内置用
 | Rust 和 Cargo | Rust 1.99 或更高版本，编译后端 |
 | Node.js 和 npm | 支持 Node.js 22.x（≥ 22.18）、24.x（≥ 24.11）或 26 及以上，详见 [package.json](package.json) |
 | PostgreSQL | 推荐 18，需提供 `initdb`、`pg_ctl`、`psql` 和 `createdb` |
-| Python | 启动脚本使用 `python3`，内置测试邮箱使用 Python 3.11 的 `smtpd` |
+| Python | 脚手架、启动脚本和本机测试邮箱使用 Python 3.11+ |
 
 ### 启动并登录
 
@@ -39,7 +121,7 @@ Pear Admin 是一套基于 Rust 和 PostgreSQL 的后台管理系统，内置用
 tools/pear-local start
 ```
 
-首次启动时，脚本会生成应用密钥，创建独立的 PostgreSQL 数据库 `pear_app`，安装前端依赖并构建前后端。数据库迁移会自动写入 5 个部门、31 项权限、2 个角色和 3 个账号，无需手动执行 `admin init`。
+首次启动时，脚本会生成应用密钥，创建独立的 PostgreSQL 数据库 `pear_app`，安装前端依赖并构建前后端。仓库完整版本首次迁移会写入 5 个部门、31 项权限、2 个角色和 3 个账号，无需手动执行 `admin init`。
 
 看到 `Pear Admin http://localhost:18082/` 后，打开 [本机后台](http://localhost:18082/)，使用账号 `admin` 和初始密码 `123456`，填入图片验证码后登录。建议首次登录后点击右上角的用户图标，选择「基本资料 → 更改密码」。
 
@@ -91,7 +173,7 @@ tools/pear-local start
 
 ## 可选插件
 
-四个内置插件默认关闭。在启动命令前设置 `PEAR_PLUGINS`，多个名称用英文逗号分隔，注意大小写。
+以下四个插件在全选工程中默认关闭。可以用 `pear-admin-laravel plugin enable <id>` 持久启用已安装的插件，或在启动命令前设置 `PEAR_PLUGINS`，多个名称用英文逗号分隔，注意大小写。
 
 | 插件 | 启用后的入口或效果 |
 | --- | --- |
@@ -107,7 +189,7 @@ PEAR_PLUGINS=giftManager tools/pear-local artisan gift init
 PEAR_PLUGINS=giftManager,helloworld tools/pear-local start
 ```
 
-刷新工作台即可查看新菜单。执行 `PEAR_PLUGINS="" tools/pear-local start` 可关闭所有插件，已写入的数据会保留。
+刷新工作台即可查看新菜单。执行 `PEAR_PLUGINS="" tools/pear-local start` 可恢复工程保存的启用列表。使用 `PEAR_DISABLED_PLUGINS` 可在启动时优先停用对应插件，依赖它的插件也会停用。
 
 ## 邮件与本机存储
 
@@ -117,7 +199,7 @@ PEAR_PLUGINS=giftManager,helloworld tools/pear-local start
 
 | 路径 | 内容 |
 | --- | --- |
-| `storage/pear-local/` | 实例密钥、数据库目录及日志（`application.log`、`database.log`、`smtp.log`） |
+| `storage/pear-local/` | 实例密钥、数据库目录及日志（`application.log`、`database.log`、`plugin-mail-smtp.log`） |
 | `storage/app/pear-photos/` | 通过后台上传的图片 |
 | `storage/app/pear-data/` | 基础数据导出的 JSON 文件 |
 
@@ -134,14 +216,18 @@ PEAR_PLUGINS=giftManager,helloworld tools/pear-local start
 
 导出的 JSON 含密码散列，请妥善保管。图片、邮件和日志需另行备份。
 
-> **导入前请先备份。** 默认情况下，`admin init` 和 `admin import` 跳过已有 ID 的基础记录，但会按非空的角色或权限列表重新授权。加上 `--force` 后，命令会先清空上述基础数据、授权关系和自动登录记录，再写入新数据。
+> **导入前请先备份。** `admin init` 增量补入核心数据和已安装插件的新菜单，保留已有角色的授权调整。`admin import` 会按文件里的非空关系重新授权。**这两条管理命令的 `--force` 会清空基础数据、授权关系和自动登录记录。** 日常安装插件或补菜单时请使用普通的 `admin init`。
 
 ## 项目结构
 
 ```text
 pear-admin-laravel/
+├── pear-admin-laravel          脚手架安装与创建命令
+├── plugins/                    插件源码、启用列表与生成的注册表
+├── pear-project.json           受管文件校验值
 ├── src/
 │   ├── app.rs                  应用启动、路由、中间件与命令注册
+│   ├── plugins.rs              核心扩展接口
 │   ├── routes/                 Web、API 和频道路由
 │   ├── http/                   请求处理与中间件
 │   ├── config/                 应用配置与插件开关
@@ -154,6 +240,7 @@ pear-admin-laravel/
 ├── public/static/              Layui、Pear 组件和静态资源
 ├── tests/                      Rust 功能测试
 ├── tools/pear-local            本机启动与管理脚本
+├── tools/scaffold/             模板读取、模块选择页和工程生成逻辑
 ├── tools/reference/            原版启动、页面采集和对照工具
 └── docs/reference/             Flask 与 Rust 的对照验收记录
 ```
@@ -166,6 +253,15 @@ pear-admin-laravel/
 tools/pear-local test -- --test-threads=1
 npm run types:check
 npm run build
+```
+
+在带有 `v1.0` 标签的完整克隆中可单独验证脚手架。Python 测试遍历 384 种有效组合，并对全选、最小和混合项目实际生成 Cargo 锁文件。浏览器测试使用 Playwright 和 Chromium 验证安装、选配与生成流程。
+
+```sh
+python3 -B -m unittest discover -s tools -p 'test_*.py' -v
+npm ci --prefix tools/reference
+node tools/reference/node_modules/playwright-core/cli.js install chromium
+node --test tools/scaffold.test.mjs
 ```
 
 `v1.0` 的 40 项需求、12 条端到端流程和 7 项人工验收均已通过。

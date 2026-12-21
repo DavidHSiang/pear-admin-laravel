@@ -1,0 +1,10 @@
+[plugin]
+id = "photo"
+name = "图片上传"
+version = "2.0.0"
+description = "图片管理、预览与头像裁剪"
+category = "business"
+default_enabled = true
+
+[cargo.dependencies]
+xmlparser = "0.13"

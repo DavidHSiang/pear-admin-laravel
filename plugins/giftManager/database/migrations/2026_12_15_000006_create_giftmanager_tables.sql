@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS admin_gift (
+    id BIGSERIAL PRIMARY KEY,
+    key TEXT,
+    content TEXT,
+    enable BIGINT DEFAULT 0,
+    used BIGINT DEFAULT 0,
+    create_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

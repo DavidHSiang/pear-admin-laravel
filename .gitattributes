@@ -7,3 +7,5 @@
 
 # Preserve the exact bytes of the fixed Pear distribution.
 /public/static/** -text
+
+/plugins/*/public/static/** -text

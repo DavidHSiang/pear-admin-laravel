@@ -6,8 +6,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import runpy
 import signal
-import smtplib
 import secrets
 import shutil
 import subprocess
@@ -15,10 +15,15 @@ import sys
 import time
 from urllib.request import ProxyHandler, build_opener
 
+if sys.version_info < (3, 11):
+    os.execvp('python3.11', ['python3.11', *sys.argv])
+
+from graphlib import TopologicalSorter
+import tomllib
+
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ROOT / 'storage' / 'pear-local'
-PGPORT = 15433
-SMTPPORT = 11026
+PGPORT = int(os.environ.get("PEAR_PG_PORT","15433"))
 HTTPPORT = int(os.environ.get('PEAR_PORT', '18082'))
 
 
@@ -54,7 +59,9 @@ def postgres():
     return binpath,config
 
 
-def environment(database):
+def environment(database, hooks=None):
+    if hooks is None:
+        hooks = extensions()
     bindir,config=postgres()
     env={**os.environ,'PGPASSWORD':config['db_secret']}
     connect=['-h','127.0.0.1','-p',str(PGPORT),'-U','pear_local']
@@ -66,9 +73,9 @@ def environment(database):
                DB_CONNECTION='postgres', APP_KEY=config['key'],APP_ENV='local',APP_DEBUG='false',
                APP_URL=f'http://localhost:{HTTPPORT}',SERVER_HOST='127.0.0.1',SERVER_PORT=str(HTTPPORT),
                SESSION_DRIVER='database',SESSION_LIFETIME='10080',SESSION_ENCRYPT='true',SESSION_EXPIRE_ON_CLOSE='true',INERTIA_SSR='false')
-    if not os.environ.get('MAIL_HOST'):
-        env.update(MAIL_HOST='127.0.0.1', MAIL_PORT=str(SMTPPORT),
-                   MAIL_ENCRYPTION='none', MAIL_FROM_ADDRESS='pear@localhost.invalid')
+    for _, extension in hooks:
+        if 'configure' in extension:
+            extension['configure'](env)
     return env
 
 
@@ -110,24 +117,71 @@ def stop(name):
         sys.exit(f'{name} did not stop; see its local log')
 
 
-def mailbox(env):
-    if os.environ.get('MAIL_HOST') or managed_pid('smtp'):
-        return
-    python = shutil.which('python3.11') or sys.executable
-    if subprocess.run([python, '-Wignore', '-c', 'import smtpd'], capture_output=True).returncode:
-        sys.exit('Install Python 3.11 for the development mailbox, or set MAIL_HOST to an SMTP server')
-    proc = launch('smtp', [python, '-Wignore', str(ROOT/'tools/pear-mailbox'), str(SMTPPORT),
-                           str(PRIVATE/'mailbox')], env)
-    for _ in range(50):
-        if proc.poll() is not None:
-            sys.exit('SMTP listener exited; see storage/pear-local/smtp.log')
+def active_plugins():
+    """Follow the generated registry's order, even for packages without a local hook."""
+    required, optional, defaults = {}, {}, set()
+    for path in sorted((ROOT / 'plugins').glob('*/plugin.toml')):
+        manifest = tomllib.loads(path.read_text(encoding='utf-8'))
+        package = manifest['plugin']
+        name = package['id']
+        if name != path.parent.name:
+            raise ValueError(f'Plugin ID does not match its directory: {path}')
+        if package.get('default_enabled', False):
+            defaults.add(name)
+        deps = manifest.get('dependencies', {})
+        required[name] = set(deps.get('required', []))
+        optional[name] = set(deps.get('optional', []))
+
+    state = ROOT / os.environ.get('APP_BASE_PATH', '.') / 'plugins/enabled.json'
+    try:
+        names = json.loads(state.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        enabled = defaults
+    else:
+        if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+            raise ValueError('plugins/enabled.json must be an array of plugin IDs')
+        enabled = set(names)
+    for variable, update in [('PEAR_PLUGINS', enabled.update), ('PEAR_DISABLED_PLUGINS', enabled.difference_update)]:
+        update(name.strip() for name in os.environ.get(variable, '').split(',') if name.strip())
+
+    order = TopologicalSorter({
+        name: (deps | optional[name]) & required.keys() for name, deps in required.items()
+    })
+    order.prepare()
+    active = set()
+    while order.is_active():
+        ready = sorted(order.get_ready())
+        for name in ready:
+            if name in enabled and required[name] <= active:
+                active.add(name)
+                yield name
+        order.done(*ready)
+
+
+def extensions():
+    hooks = []
+    for name in active_plugins():
+        hook = ROOT / 'plugins' / name / 'tools/local.py'
+        if hook.is_file():
+            hooks.append((name, runpy.run_path(str(hook))))
+    return hooks
+
+
+def stop_helpers():
+    for marker in PRIVATE.glob('*.json'):
+        if marker.stem in {'application', 'instance'} or marker.is_symlink():
+            continue
+        if marker.stem.startswith('plugin-'):
+            stop(marker.stem)
+            continue
+        # v1 helpers used unprefixed process records and ran from this checkout's tools directory.
         try:
-            with smtplib.SMTP('127.0.0.1', SMTPPORT, timeout=1) as client:
-                client.noop()
-            return
-        except OSError:
-            time.sleep(.1)
-    sys.exit('Local SMTP readiness timed out')
+            record = json.loads(marker.read_bytes())
+        except ValueError:
+            continue
+        if (isinstance(record, dict) and {'pid', 'started', 'command'} <= record.keys()
+                and f'{ROOT}/tools/' in str(record['command'])):
+            stop(marker.stem)
 
 
 def main():
@@ -137,11 +191,12 @@ def main():
     extra = sys.argv[2:]
     if args.command == 'stop':
         stop('application')
-        stop('smtp')
+        stop_helpers()
         return
     suite=extra[0] if args.command=='test' and extra else 'full'
     database='pear_app' if args.command!='test' else 'pear_test_'+hashlib.sha256(suite.encode()).hexdigest()[:12]
-    env=environment(database)
+    hooks = extensions()
+    env=environment(database, hooks)
     if args.command=='db':
         print(f'PostgreSQL on 127.0.0.1:{PGPORT}, database {database}')
         return
@@ -156,7 +211,8 @@ def main():
         run(['npm','ci'])
     run(['npm','run','build'])
     run(['cargo','build','--locked'],env=env)
-    binary=ROOT/'target/debug/pear-admin-laravel'
+    package = tomllib.loads((ROOT/'Cargo.toml').read_text())['package']['name']
+    binary = ROOT / env.get('CARGO_TARGET_DIR', 'target') / 'debug' / package
     run([binary,'migrate','--force'],env=env)
     probe=build_opener(ProxyHandler({}))
     def is_live():
@@ -165,7 +221,12 @@ def main():
                 return json.load(res).get('laravel') is not None
         except (OSError,ValueError):
             return False
-    mailbox(env)
+    stop_helpers()
+    for key, extension in hooks:
+        if 'start' in extension:
+            def helper(name, argv, env, key=key):
+                return launch(f'plugin-{key}-{name}', argv, env)
+            extension['start'](env, helper, PRIVATE)
     stop('application')
     if is_live():
         sys.exit(f'Port {HTTPPORT} is already serving. Stop that process before starting a new build.')

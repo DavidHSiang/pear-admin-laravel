@@ -30,6 +30,11 @@ pub async fn import(tx: &mut Transaction<'_>, source: &str, force: bool) -> lara
     import_counts(tx, source, force).await.map(|_| ())
 }
 
+pub(crate) async fn lock(tx: &mut Transaction<'_>) -> laravel::Result<()> {
+    tx.query("LOCK TABLE admin_dept, admin_power, admin_role, admin_user, admin_role_power, admin_user_role IN SHARE ROW EXCLUSIVE MODE").statement().await?;
+    Ok(())
+}
+
 pub async fn import_counts(tx: &mut Transaction<'_>, source: &str, force: bool) -> laravel::Result<[u64; 4]> {
     let mut data: Value = serde_json::from_str(source).map_err(|error| laravel::Error::new(422, error))?;
     if !data.is_object() || !ENTITIES.iter().any(|(name, _, _)| data.get(*name).is_some()) {
@@ -65,7 +70,7 @@ pub async fn import_counts(tx: &mut Transaction<'_>, source: &str, force: bool) 
             }
         }
     }
-    tx.query("LOCK TABLE admin_dept, admin_power, admin_role, admin_user, admin_role_power, admin_user_role IN SHARE ROW EXCLUSIVE MODE").statement().await?;
+    lock(tx).await?;
     if force {
         tx.query("DELETE FROM pear_remember_sessions; DELETE FROM admin_user_role; DELETE FROM admin_role_power; DELETE FROM admin_user; DELETE FROM admin_role; DELETE FROM admin_power; DELETE FROM admin_dept").unprepared().await?;
     }
@@ -77,6 +82,9 @@ pub async fn import_counts(tx: &mut Transaction<'_>, source: &str, force: bool) 
             .insert()
             .await?
             .rows_affected();
+    }
+    if force {
+        crate::plugins::data::restore(tx, &data).await?;
     }
     for (entities, relations, remove, insert) in [
         (

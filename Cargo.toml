@@ -1,6 +1,6 @@
 [package]
 name = "pear-admin-laravel"
-version = "0.1.0"
+version = "2.0.0"
 edition = "2024"
 rust-version = "1.99"
 publish = false
@@ -11,24 +11,27 @@ name = "app"
 
 [dependencies]
 laravel-rust = { version = "0.3", features = ["database-postgres", "redis", "sqs"] }
-libc = "0.2"
 mimalloc = "0.1"
 png = "0.18"
 ring = "0.17"
 url = "2"
-xmlparser = "0.13"
-sysinfo = "0.37"
-lettre = { version = "0.11", default-features = false, features = [
-    "builder",
-    "smtp-transport",
-    "rustls-tls",
-    "hostname",
-] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "macros"] }
 tracing = "0.1"
+
+# BEGIN Pear dependencies
+lettre = { default-features = false, features = [
+    "builder",
+    "smtp-transport",
+    "rustls-tls",
+    "hostname",
+], version = "0.11" }
+libc = "0.2"
+sysinfo = "0.37"
+xmlparser = "0.13"
+# END Pear dependencies
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]
@@ -36,3 +39,5 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+[workspace]

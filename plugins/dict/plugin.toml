@@ -1,0 +1,7 @@
+[plugin]
+id = "dict"
+name = "数据字典"
+version = "2.0.0"
+description = "维护字典分类与字典项"
+category = "business"
+default_enabled = true

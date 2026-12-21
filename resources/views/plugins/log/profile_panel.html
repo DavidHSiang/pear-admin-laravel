@@ -1,0 +1,16 @@
+        {# 登录信息卡片 #}
+        <div class="layui-card">
+            <div class="layui-card-header">
+                登录记录
+            </div>
+            <div class="layui-card-body">
+                <ul class="list">
+                    {% for log in user_logs %}
+                        <li class="list-item">
+                            <span class="title">{{ log.url }}</span>
+                            <span class="footer">{{ log.create_time }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>

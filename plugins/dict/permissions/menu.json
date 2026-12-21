@@ -1,0 +1,64 @@
+{
+  "powers": [
+    {
+      "id": 44,
+      "name": "数据字典",
+      "type": "1",
+      "code": "system:dict:main",
+      "url": "/system/dict/",
+      "open_type": "_iframe",
+      "parent_id": "1",
+      "icon": "layui-icon layui-icon-console",
+      "sort": 6,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    },
+    {
+      "id": 45,
+      "name": "字典增加",
+      "type": "2",
+      "code": "system:dict:add",
+      "url": "",
+      "open_type": "",
+      "parent_id": "44",
+      "icon": "",
+      "sort": 1,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    },
+    {
+      "id": 46,
+      "name": "字典修改",
+      "type": "2",
+      "code": "system:dict:edit",
+      "url": "",
+      "open_type": "",
+      "parent_id": "44",
+      "icon": "",
+      "sort": 2,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    },
+    {
+      "id": 47,
+      "name": "字典删除",
+      "type": "2",
+      "code": "system:dict:remove",
+      "url": "",
+      "open_type": "",
+      "parent_id": "44",
+      "icon": "",
+      "sort": 3,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    }
+  ],
+  "roles": [
+    {
+      "code": "common",
+      "power_ids": [
+        44
+      ]
+    }
+  ]
+}

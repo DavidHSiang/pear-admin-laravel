@@ -1,0 +1,44 @@
+{
+  "powers": [
+    {
+      "id": 57,
+      "name": "邮件管理",
+      "type": "1",
+      "code": "system:mail:main",
+      "url": "/system/mail/",
+      "open_type": "_iframe",
+      "parent_id": "1",
+      "icon": "layui-icon ",
+      "sort": 7,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    },
+    {
+      "id": 58,
+      "name": "邮件发送",
+      "type": "2",
+      "code": "system:mail:add",
+      "url": "",
+      "open_type": "",
+      "parent_id": "57",
+      "icon": "layui-icon layui-icon-ok-circle",
+      "sort": 1,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    },
+    {
+      "id": 59,
+      "name": "邮件删除",
+      "type": "2",
+      "code": "system:mail:remove",
+      "url": "",
+      "open_type": "",
+      "parent_id": "57",
+      "icon": "",
+      "sort": 2,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    }
+  ],
+  "roles": []
+}

@@ -1,0 +1,7 @@
+[plugin]
+id = "replacePage"
+name = "自定义首页"
+version = "2.0.0"
+description = "替换默认的根页面"
+category = "extension"
+default_enabled = false

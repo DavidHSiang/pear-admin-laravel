@@ -1,0 +1,7 @@
+[plugin]
+id = "log"
+name = "日志管理"
+version = "2.0.0"
+description = "登录记录与操作审计"
+category = "business"
+default_enabled = true

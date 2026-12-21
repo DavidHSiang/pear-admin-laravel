@@ -227,8 +227,41 @@ async fn role_changes_match_flask_before_and_after_relogin(app: Application) {
     }
     create_account(&app, &admin, "f06-none", "").await;
     let unassigned = login(&app, "f06-none", TEST_PASSWORD, "unassigned").await;
-    let control = observe(&app, &admin, &admin, "admin", "f06-control-admin").await;
-    assert_eq!(reference["admin"], control);
+    let mut control = observe(&app, &admin, &admin, "admin", "f06-control-admin").await;
+    let mut expected = reference["admin"].clone();
+    let mut ids: Vec<i64> = powers.iter().filter_map(|p| p["id"].as_i64()).collect();
+    for plugin in app::plugins::INSTALLED.iter().filter(|p| p.default_enabled) {
+        if let Some(source) = plugin.menu {
+            let menu: Value = serde_json::from_str(source).unwrap();
+            ids.extend(
+                menu["powers"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter_map(|p| p["id"].as_i64()),
+            );
+        }
+    }
+    // The reference describes the original menu. Additional plugins can add their own entries.
+    let original = reference["admin"]["roots"].as_array().unwrap();
+    let actual = control["roots"].as_array_mut().unwrap();
+    actual.retain(|root| original.iter().any(|r| r["id"] == root["id"]));
+    for root in actual {
+        let known = original.iter().find(|r| r["id"] == root["id"]).unwrap();
+        root["children"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|id| known["children"].as_array().unwrap().contains(id));
+    }
+    let roots = expected["roots"].as_array_mut().unwrap();
+    roots.retain(|root| ids.contains(&root["id"].as_i64().unwrap()));
+    for root in roots {
+        root["children"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|id| ids.contains(&id.as_i64().unwrap()));
+    }
+    assert_eq!(expected, control);
     let none = observe(&app, &admin, &unassigned, "f06-none", "f06-control-none").await;
     assert_eq!(reference["unassigned"], none);
 }

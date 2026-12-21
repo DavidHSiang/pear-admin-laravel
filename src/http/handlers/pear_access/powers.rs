@@ -1,3 +1,4 @@
+use crate::plugins::data::hidden_power_ids;
 use laravel::db;
 
 use super::*;
@@ -24,17 +25,19 @@ async fn create(request: Request) -> PageResult {
 }
 
 async fn data(Query(filters): Query<Filters>) -> ApiResult {
-    let rows: Vec<Value> = db::query!("SELECT to_jsonb(p) AS item FROM admin_power p ORDER BY id")
+    let mut rows: Vec<Value> = db::query!("SELECT to_jsonb(p) AS item FROM admin_power p ORDER BY id")
         .select()
         .await?
         .into_iter()
         .map(|row| row.try_get("item"))
         .collect::<laravel::Result<_>>()?;
+    let hidden = hidden_power_ids().await?;
+    rows.retain(|row| row["id"].as_i64().is_none_or(|id| !hidden.contains(&id)));
     Ok(filters.table(nested_tree(rows), 0, "请求成功"))
 }
 
 pub(super) async fn selection() -> laravel::Result<Vec<Value>> {
-    db::query!(
+    let mut rows: Vec<Value> = db::query!(
         r#"SELECT row_to_json(node) AS item FROM (
         SELECT id::text AS "powerId",name AS "powerName",type AS "powerType",url AS "powerUrl",
         open_type AS "openType",parent_id::text AS "parentId",icon,sort,create_time,update_time,enable
@@ -44,7 +47,15 @@ pub(super) async fn selection() -> laravel::Result<Vec<Value>> {
     .await?
     .into_iter()
     .map(|row| row.try_get("item"))
-    .collect()
+    .collect::<laravel::Result<_>>()?;
+    let hidden = hidden_power_ids().await?;
+    rows.retain(|row| {
+        row["powerId"]
+            .as_str()
+            .and_then(|s| s.parse::<i64>().ok())
+            .is_none_or(|id| !hidden.contains(&id))
+    });
+    Ok(rows)
 }
 
 async fn select_parent() -> ApiResult {
@@ -54,6 +65,9 @@ async fn select_parent() -> ApiResult {
 }
 
 async fn edit(Params(id): Params<i64>, request: Request) -> PageResult {
+    if hidden_power_ids().await?.contains(&id) {
+        return Err(laravel::abort(404));
+    }
     let power = db::query!("SELECT to_jsonb(p) FROM admin_power p WHERE id={id}")
         .scalar::<Value>()
         .await?
@@ -102,7 +116,11 @@ async fn update(request: Request) -> ApiResult {
     let Some(sort) = nonnegative(&form, "sort") else {
         return Ok(message(false, "参数 sort 需为整数"));
     };
+    let hidden = hidden_power_ids().await?;
     let id = integer(&form, "powerId");
+    if id.is_some_and(|id| hidden.contains(&id)) {
+        return Err(laravel::abort(404));
+    }
     let p = Power::from_form(&form);
     let n = db::query!(
         "UPDATE admin_power SET icon={p.icon},open_type={p.open_type},parent_id={p.parent},code={p.code},
@@ -130,6 +148,10 @@ async fn disable(request: Request) -> ApiResult {
 }
 
 async fn remove(ids: Vec<i64>) -> laravel::Result<u64> {
+    let hidden = hidden_power_ids().await?;
+    if ids.iter().any(|id| hidden.contains(id)) {
+        return Err(laravel::abort(404));
+    }
     let mut tx = db::begin().await?;
     db::query!(tx, "DELETE FROM admin_role_power WHERE power_id IN ({...ids})")
         .delete()

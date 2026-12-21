@@ -11,8 +11,6 @@ pub(super) fn routes(route: &mut Router) {
     route.get("/system/user/edit/{id}", edit);
     route.put("/system/user/update", update);
     route.get("/system/user/center", center);
-    route.get("/system/user/profile", profile);
-    route.put("/system/user/updateAvatar", update_avatar);
     route.put("/system/user/updateInfo", update_info);
     route.get("/system/user/editPassword", edit_password);
     route.put("/system/user/editPassword", change_password);
@@ -166,32 +164,13 @@ async fn center(request: Request) -> PageResult {
         .scalar::<Value>()
         .await?
         .or_abort(401)?;
-    let logs:Vec<Value>=db::query!("SELECT to_jsonb(l) AS item FROM
-        (SELECT url,create_time FROM admin_admin_log WHERE uid={id} AND url='/passport/login' ORDER BY create_time DESC LIMIT 10) l")
-        .select().await?.into_iter().map(|r|r.try_get("item")).collect::<laravel::Result<_>>()?;
-    render(
-        &request,
-        "system/user/center.html",
-        json!({"user_info":record,"user_logs":logs}),
-    )
-    .await
-}
-async fn profile(request: Request) -> PageResult {
-    render(&request, "system/user/profile.html", json!({})).await
+    let data = crate::plugins::profile(id, json!({"user_info":record})).await?;
+    render(&request, "system/user/center.html", data).await
 }
 async fn edit_password(request: Request) -> PageResult {
     render(&request, "system/user/edit_password.html", json!({})).await
 }
 
-async fn update_avatar(request: Request) -> ApiResult {
-    let id = current_id(&request).await?;
-    let form = body(&request)?;
-    let url = form.pointer("/avatar/src").and_then(Value::as_str).or_abort(400)?;
-    let n = db::query!("UPDATE admin_user SET avatar={url},update_at=localtimestamp WHERE id={id}")
-        .update()
-        .await?;
-    Ok(changed(n, "修改成功", "出错啦"))
-}
 async fn update_info(request: Request) -> ApiResult {
     let id = current_id(&request).await?;
     let form = body(&request)?;

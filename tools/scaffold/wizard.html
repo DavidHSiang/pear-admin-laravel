@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>新建项目 · Pear Admin</title>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+            :root {
+                --green: #087e60;
+                --ink: #142b26;
+                --muted: #63736f;
+                --edge: #dce6e2;
+                --tint: #eaf7f1;
+            }
+            body {
+                margin: 0;
+                color: var(--ink);
+                background: #f5f8f7;
+                font:
+                    14px/1.55 -apple-system,
+                    BlinkMacSystemFont,
+                    'Segoe UI',
+                    'PingFang SC',
+                    'Microsoft YaHei',
+                    sans-serif;
+            }
+            button,
+            input {
+                font: inherit;
+                color: inherit;
+            }
+            button {
+                cursor: pointer;
+                border: 0;
+                background: none;
+                padding: 0;
+            }
+            button:disabled {
+                opacity: 0.6;
+                cursor: wait;
+            }
+            button:focus-visible,
+            input:focus-visible,
+            summary:focus-visible {
+                outline: 3px solid #53be9f;
+                outline-offset: 3px;
+            }
+            button:hover {
+                color: var(--green);
+            }
+            [hidden] {
+                display: none !important;
+            }
+            h1,
+            h2,
+            p {
+                margin: 0;
+            }
+            svg {
+                width: 20px;
+                height: 20px;
+                flex-shrink: 0;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.7;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                vertical-align: middle;
+            }
+            header {
+                background: white;
+                border-bottom: 1px solid var(--edge);
+            }
+            .wrap {
+                width: min(1032px, calc(100% - 64px));
+                margin: auto;
+            }
+            .row,
+            .brand,
+            .title,
+            .actions,
+            .item,
+            .count,
+            .group,
+            .chipset,
+            .folder,
+            .label,
+            .field,
+            .submit,
+            .core {
+                display: flex;
+                align-items: center;
+            }
+            .row,
+            .title,
+            .group,
+            .label {
+                justify-content: space-between;
+                gap: 12px;
+            }
+            header .row {
+                height: 68px;
+            }
+            .brand {
+                gap: 10px;
+                font-size: 20px;
+                font-weight: 700;
+                letter-spacing: -0.7px;
+            }
+            .brand svg {
+                width: 32px;
+                height: 32px;
+            }
+            .brand small {
+                margin-left: 8px;
+                padding-left: 17px;
+                border-left: 1px solid var(--edge);
+                font-size: 14px;
+                letter-spacing: 0;
+                color: var(--muted);
+                font-weight: 500;
+            }
+            .version {
+                font:
+                    13px ui-monospace,
+                    monospace;
+                color: #526862;
+            }
+            main {
+                padding: 36px 0 56px;
+            }
+            h1 {
+                font-size: 29px;
+                letter-spacing: -0.6px;
+                line-height: 1.4;
+                margin-bottom: 7px;
+            }
+            h2 {
+                font-size: 16px;
+            }
+            p {
+                color: var(--muted);
+            }
+            .title {
+                margin-bottom: 26px;
+                flex-wrap: wrap;
+            }
+            .presets {
+                display: flex;
+                border: 1px solid #cad7d2;
+                background: #fff;
+                padding: 4px;
+                border-radius: 10px;
+                gap: 3px;
+            }
+            .presets button {
+                padding: 8px 14px;
+                border-radius: 6px;
+                font-weight: 550;
+                color: #526862;
+                font-size: 13px;
+            }
+            .presets button:hover {
+                color: var(--green);
+                background: #f5f8f7;
+            }
+            .presets button[aria-pressed='true'] {
+                background: var(--tint);
+                color: var(--green);
+            }
+            .grid {
+                display: grid;
+                grid-template-columns: minmax(0, 1.8fr) minmax(310px, 1fr);
+                align-items: start;
+                gap: 24px;
+            }
+            .card {
+                background: white;
+                border-radius: 14px;
+                border: 1px solid var(--edge);
+                box-shadow: 0 2px 4px #173b2b04;
+            }
+            .fields {
+                padding: 23px 26px 8px;
+            }
+            .field {
+                gap: 12px;
+                border: 1px solid #cad7d2;
+                padding: 0 13px;
+                border-radius: 8px;
+                height: 44px;
+                margin: 11px 0 7px;
+                color: #67837b;
+            }
+            .field:focus-within {
+                border-color: var(--green);
+                box-shadow: 0 0 0 3px #07865d14;
+            }
+            .field input {
+                outline: none;
+                padding: 0;
+                border: 0;
+                min-width: 0;
+                flex: 1;
+                font:
+                    15px ui-monospace,
+                    monospace;
+                color: var(--ink);
+            }
+            .path {
+                font-size: 12px;
+                word-break: break-all;
+            }
+            .group {
+                padding: 20px 0 12px;
+            }
+            .group h2,
+            .label {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .count {
+                font-size: 12px;
+                background: var(--tint);
+                color: var(--green);
+                border-radius: 6px;
+                padding: 2px 8px;
+                font-variant-numeric: tabular-nums;
+            }
+            .actions {
+                gap: 16px;
+            }
+            .actions button {
+                color: var(--green);
+                font-size: 13px;
+                font-weight: 550;
+                padding: 5px 0;
+            }
+            .actions button:hover {
+                text-decoration: underline;
+            }
+            .actions button[aria-pressed='true'] {
+                color: #7e908a;
+                text-decoration: none;
+            }
+            .item {
+                gap: 14px;
+                min-height: 68px;
+                padding: 11px 8px 11px 3px;
+                border-top: 1px solid #e9efec;
+                cursor: pointer;
+            }
+            .item:hover {
+                background: #f8fbf9;
+            }
+            .item .description,
+            .chipset span,
+            code {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+            .item b {
+                font-size: 14px;
+                font-weight: 600;
+            }
+            .item code {
+                margin-left: 8px;
+                font-size: 12px;
+                color: var(--muted);
+            }
+            .item small {
+                display: block;
+                font-size: 12.5px;
+                color: var(--muted);
+                margin-top: 2px;
+            }
+            .item input {
+                appearance: none;
+                display: grid;
+                place-items: center;
+                flex: none;
+                width: 20px;
+                height: 20px;
+                margin: 0 0 0 auto;
+                border: 1.5px solid #b9cac3;
+                border-radius: 5px;
+                background: white;
+                cursor: pointer;
+            }
+            .item input:checked {
+                background: var(--green);
+                border-color: var(--green);
+            }
+            .item input:checked:before {
+                content: '';
+                width: 9px;
+                height: 5px;
+                transform: translateY(-1px) rotate(-45deg);
+                border: solid white;
+                border-width: 0 0 2px 2px;
+            }
+            .item:has(:disabled) {
+                cursor: not-allowed;
+            }
+            .item:has(:disabled) :is(b, code, .symbol) {
+                opacity: 0.62;
+            }
+            .item input:disabled {
+                background-color: #edf2f0;
+                cursor: not-allowed;
+            }
+            .symbol {
+                width: 38px;
+                height: 38px;
+                background: var(--bg, #eff4f2);
+                color: var(--fg, #516b61);
+                border-radius: 10px;
+                display: grid;
+                place-items: center;
+                flex-shrink: 0;
+            }
+            [data-id='dict'] {
+                --bg: #e8f6f0;
+                --fg: #168160;
+            }
+            [data-id='photo'] {
+                --bg: #ebf2fe;
+                --fg: #4979c3;
+            }
+            [data-id='mail'] {
+                --bg: #fff2e5;
+                --fg: #b76a22;
+            }
+            [data-id='log'] {
+                --bg: #f3effd;
+                --fg: #8461ca;
+            }
+            [data-id='monitor'] {
+                --bg: #e8f6f7;
+                --fg: #178488;
+            }
+            details {
+                margin-top: 8px;
+                border-top: 1px solid var(--edge);
+                padding-bottom: 5px;
+            }
+            summary {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                cursor: pointer;
+                font-size: 16px;
+                font-weight: 650;
+                list-style: none;
+                padding: 18px 0 13px;
+            }
+            summary::-webkit-details-marker {
+                display: none;
+            }
+            summary svg {
+                margin-left: auto;
+                width: 17px;
+            }
+            details[open] summary svg {
+                transform: rotate(180deg);
+            }
+            .explain {
+                font-size: 13px;
+                margin: 0 0 12px;
+            }
+            .explain code,
+            #done code {
+                color: var(--green);
+            }
+            aside {
+                position: sticky;
+                top: 20px;
+                overflow: hidden;
+            }
+            .preview {
+                background: #143f35;
+                color: white;
+                padding: 24px 22px;
+                position: relative;
+                isolation: isolate;
+            }
+            .preview:before {
+                position: absolute;
+                inset: 0;
+                content: '';
+                background: radial-gradient(#6aba9d66 0.7px, transparent 1px);
+                background-size: 12px 12px;
+                mask-image: linear-gradient(110deg, transparent 20%, black);
+                z-index: -1;
+            }
+            .preview svg {
+                width: 22px;
+                height: 22px;
+                color: #88dbb7;
+            }
+            .preview div {
+                font-size: 13px;
+                color: #c1dfd6;
+                margin-bottom: 12px;
+            }
+            .folder {
+                gap: 9px;
+                font:
+                    600 18px/1.5 ui-monospace,
+                    monospace;
+                overflow-wrap: anywhere;
+            }
+            .review {
+                padding: 22px;
+            }
+            .core {
+                gap: 7px;
+                font-weight: 600;
+            }
+            .core svg {
+                color: #657971;
+                width: 16px;
+            }
+            .review p {
+                font-size: 13px;
+                margin-top: 9px;
+                line-height: 1.9;
+            }
+            .summary {
+                margin-top: 19px;
+                padding-top: 18px;
+                border-top: 1px solid var(--edge);
+            }
+            .label {
+                font-weight: 600;
+            }
+            .label small {
+                color: var(--green);
+                font-weight: 500;
+                font-size: 13px;
+            }
+            .chipset {
+                flex-wrap: wrap;
+                gap: 7px;
+                margin-top: 12px;
+            }
+            .chipset span {
+                background: var(--tint);
+                color: #15664e;
+                font-size: 12px;
+                line-height: 20px;
+                padding: 4px 10px;
+                border-radius: 6px;
+            }
+            .chipset.plugins span {
+                background: #eef2f5;
+                color: #4a6071;
+            }
+            .submit {
+                justify-content: center;
+                gap: 8px;
+                width: 100%;
+                border-radius: 8px;
+                background: var(--green);
+                color: white;
+                padding: 12px 18px;
+                font-size: 15px;
+                font-weight: 600;
+                margin-top: 24px;
+            }
+            .submit:hover {
+                color: white;
+                background: #076a52;
+            }
+            .submit svg {
+                width: 17px;
+            }
+            .review .note {
+                font-size: 12px;
+                text-align: center;
+                margin-top: 9px;
+                color: #647570;
+            }
+            .error {
+                color: #ac3224;
+                overflow-wrap: anywhere;
+                white-space: pre-wrap;
+                line-height: 1.5;
+                margin-top: 8px;
+                font-size: 13px;
+            }
+            .field:has([aria-invalid='true']) {
+                border-color: #ac3224;
+            }
+            #done {
+                max-width: 620px;
+                margin: 8vh auto;
+                padding: 36px;
+            }
+            #done h1 {
+                margin: 18px 0 9px;
+            }
+            #done p {
+                overflow-wrap: anywhere;
+            }
+            #done pre {
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+                background: #143f35;
+                color: #f0fff9;
+                padding: 20px;
+                border-radius: 8px;
+                font-size: 14px;
+                line-height: 1.9;
+            }
+            #done button {
+                color: var(--green);
+            }
+            #done .symbol {
+                background: var(--tint);
+                color: var(--green);
+                width: 52px;
+                height: 52px;
+                border-radius: 50%;
+            }
+            @media (max-width: 800px) {
+                .wrap {
+                    width: min(600px, calc(100% - 32px));
+                }
+                .grid {
+                    grid-template-columns: 1fr;
+                    gap: 16px;
+                }
+                .title {
+                    margin-bottom: 19px;
+                }
+                main {
+                    padding: 26px 0 36px;
+                }
+                .fields,
+                .review {
+                    padding: 18px;
+                }
+                .fields {
+                    padding-bottom: 5px;
+                }
+                aside {
+                    position: static;
+                }
+                h1 {
+                    font-size: 25px;
+                }
+                .item {
+                    gap: 11px;
+                }
+                .item small {
+                    font-size: 12px;
+                }
+                header .row {
+                    height: 60px;
+                }
+                .brand small {
+                    display: none;
+                }
+                .version {
+                    font-size: 12px;
+                }
+                .actions {
+                    gap: 12px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <div class="wrap row">
+                <div class="brand">
+                    <svg viewBox="0 0 36 36" aria-hidden="true">
+                        <rect width="36" height="36" rx="10" fill="#087e60" stroke="none" />
+                        <path
+                            d="M18 10c-4.9 0-4.4 4.7-7 7.8C6 23.3 10.7 29 18 29s12-5.7 7-11.2C22.5 14.7 23 10 18 10Z"
+                            fill="#fff"
+                            stroke="none"
+                        />
+                        <path d="M18 10c0-4 3-5.4 7.4-4.9C24.7 8.7 22.4 10 18 10" fill="#a0ebad" stroke="none" />
+                        <path d="M14 21v10m0-10a4.2 4.2 0 1 1 4.2 4.2H14" stroke="#087e60" stroke-width="2.6" /></svg
+                    >Pear Admin<small>项目脚手架</small>
+                </div>
+                <span class="version">Laravel for Rust · v2.0</span>
+            </div>
+        </header>
+        <main class="wrap">
+            <form id="form">
+                <div class="title">
+                    <div>
+                        <h1>创建后台项目</h1>
+                        <p>勾选需要的插件，未选插件的源码不会写入项目。</p>
+                    </div>
+                    <div class="presets" role="group" aria-label="快速选择">
+                        <button id="minimal" type="button">仅基础功能</button>
+                        <button id="full" type="button">全部功能</button>
+                    </div>
+                </div>
+                <div class="grid">
+                    <div class="card fields">
+                        <h2><label for="name">项目名称</label></h2>
+                        <div class="field">
+                            <svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16" /></svg
+                            ><input
+                                id="name"
+                                name="name"
+                                maxlength="64"
+                                required
+                                autocapitalize="off"
+                                autocomplete="off"
+                                spellcheck="false"
+                                aria-describedby="path"
+                                placeholder="my-admin"
+                            />
+                        </div>
+                        <p class="path" id="path"></p>
+                        <p id="nameError" role="alert" class="error" hidden></p>
+                        <div class="group">
+                            <h2>默认启用 <span class="count" id="featureCount"></span></h2>
+                            <div class="actions" id="featuresActions"></div>
+                        </div>
+                        <div id="features"></div>
+                        <details id="pluginBox">
+                            <summary>
+                                按需启用 <span class="count" id="pluginCount"></span
+                                ><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></svg>
+                            </summary>
+                            <p class="explain">
+                                勾选后安装源码，默认关闭。需要时在项目目录运行
+                                <code>pear-admin-laravel plugin enable &lt;插件 ID&gt;</code>，再重启应用。
+                            </p>
+                            <div class="actions" id="pluginsActions"></div>
+                            <div id="plugins"></div>
+                        </details>
+                    </div>
+                    <aside class="card">
+                        <div class="preview">
+                            <div>生成预览</div>
+                            <strong class="folder"
+                                ><svg viewBox="0 0 24 24">
+                                    <path
+                                        d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"
+                                    /></svg
+                                ><span id="folder"></span
+                            ></strong>
+                        </div>
+                        <div class="review">
+                            <div class="core">
+                                <svg viewBox="0 0 24 24">
+                                    <rect x="4" y="10" width="16" height="11" rx="2" />
+                                    <path d="M7 10V7a5 5 0 1 1 10 0v3" /></svg
+                                >基础功能
+                            </div>
+                            <p>登录与工作台、个人中心、用户管理、角色管理、权限管理和部门管理</p>
+                            <div class="summary">
+                                <div class="label">默认启用<small id="selectedCount"></small></div>
+                                <div id="selected" class="chipset"></div>
+                            </div>
+                            <div class="summary">
+                                <div class="label">按需启用<small id="extrasCount"></small></div>
+                                <div id="extras" class="chipset plugins"></div>
+                            </div>
+                            <button class="submit" type="submit" id="submit">
+                                <span>创建项目</span><svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
+                            </button>
+                            <p id="error" role="alert" class="error" hidden></p>
+                            <p class="note">仅在本机生成，不覆盖已有目录</p>
+                        </div>
+                    </aside>
+                </div>
+            </form>
+            <section class="card" id="done" hidden>
+                <div class="symbol">
+                    <svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" /></svg>
+                </div>
+                <h1 tabindex="-1">项目已创建</h1>
+                <p id="dest"></p>
+                <div class="group">
+                    <h2>在当前终端启动项目</h2>
+                    <button id="copy" type="button">复制命令</button>
+                </div>
+                <pre id="commands"></pre>
+                <p>首次启动会构建应用并初始化数据库。详细步骤和默认登录方式见项目目录中的 README.md。</p>
+                <p id="optionalNotice" hidden>
+                    已安装的按需插件默认关闭。在新项目中执行 <code>pear-admin-laravel plugin list</code> 查看状态，执行
+                    <code>pear-admin-laravel plugin enable &lt;插件 ID&gt;</code> 后重启应用。
+                </p>
+            </section>
+        </main>
+        <script>
+            const config = __CONFIG__;
+            const $ = (id) => document.getElementById(id);
+            const paths = {
+                dict: 'M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14',
+                photo: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-2 14 5-5 4 4 5-6 4 5M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0',
+                mail: 'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Zm-2 2 10 7L22 7',
+                log: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm7 0v6h5M9 13h6m-6 4h4',
+                monitor: 'M2 12h5l3-8 4 16 3-8h5',
+                plugin: 'M4 4h6a3 3 0 1 1 6 0h4v6a3 3 0 1 1 0 6v4h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 0 0-6Z',
+            };
+            $('name').value = config.name;
+            const groups = [
+                ['features', 'featureCount', 'selected'],
+                ['plugins', 'pluginCount', 'extras'],
+            ];
+            const catalog = new Map([...Object.entries(config.features), ...Object.entries(config.plugins)]);
+            const keys = [...catalog.keys()];
+            const boxes = new Map();
+            const dependents = new Map(keys.map((id) => [id, []]));
+            const required = new Map(Object.entries(config.required));
+            for (const [preset, checked] of [
+                ['minimal', false],
+                ['full', true],
+            ]) {
+                $(preset).onclick = () => {
+                    for (const box of boxes.values()) box.checked = checked;
+                    update();
+                };
+            }
+            for (const [key, count, list] of groups) {
+                if (!Object.keys(config[key]).length) {
+                    $(count).closest('.group, details').hidden = true;
+                    $(list).parentElement.hidden = true;
+                }
+                for (const [id, [title, hint]] of Object.entries(config[key])) {
+                    const deps = required.get(id) || [];
+                    for (const parent of deps) dependents.get(parent).push(id);
+                    const row = document.createElement('label');
+                    row.className = 'item';
+                    row.dataset.id = id;
+                    row.innerHTML =
+                        '<span class="symbol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="' +
+                        (Object.hasOwn(paths, id) ? paths[id] : paths.plugin) +
+                        '"/></svg></span><span class="description"><b></b><code></code><small></small></span><input type="checkbox" checked>';
+                    row.querySelector('b').textContent = title;
+                    row.querySelector('code').textContent = id;
+                    const description = row.querySelector('small');
+                    description.id = 'hint-' + id;
+                    description.textContent = [
+                        hint,
+                        deps.length && '依赖' + deps.map((parent) => catalog.get(parent)[0]).join('、'),
+                    ]
+                        .filter(Boolean)
+                        .join(' · ');
+                    const box = row.querySelector('input');
+                    box.id = 'plugin-' + id;
+                    box.setAttribute('aria-label', title);
+                    box.setAttribute('aria-describedby', description.id);
+                    boxes.set(id, box);
+                    $(key).append(row);
+                }
+                for (const [label, checked] of [
+                    ['全选', true],
+                    ['清空', false],
+                ]) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = label;
+                    button.onclick = () => {
+                        for (const id of Object.keys(config[key])) boxes.get(id).checked = checked;
+                        update();
+                    };
+                    $(key + 'Actions').append(button);
+                }
+            }
+            function update() {
+                $('error').hidden = true;
+                $('nameError').hidden = true;
+                $('name').removeAttribute('aria-invalid');
+                $('name').setAttribute('aria-describedby', 'path');
+                const name = $('name').value;
+                $('path').textContent = '创建位置  ' + config.parent.replace(/\/$/, '') + '/' + name;
+                $('folder').textContent = (name || '项目名') + '/';
+                const unavailable = new Set(keys.filter((id) => !boxes.get(id).checked));
+                for (const box of boxes.values()) box.disabled = false;
+                // Set iteration also visits newly added transitive dependents.
+                for (const parent of unavailable) {
+                    for (const id of dependents.get(parent)) {
+                        const box = boxes.get(id);
+                        box.checked = false;
+                        box.disabled = true;
+                        unavailable.add(id);
+                    }
+                }
+                $('full').setAttribute('aria-pressed', keys.length > 0 && unavailable.size === 0);
+                $('minimal').setAttribute('aria-pressed', unavailable.size === keys.length);
+                for (const [key, count, list] of groups) {
+                    const ids = Object.keys(config[key]);
+                    const selected = ids.filter((id) => boxes.get(id).checked);
+                    $(count).textContent = selected.length + ' / ' + ids.length;
+                    $(list + 'Count').textContent = selected.length + ' 项';
+                    $(list).replaceChildren();
+                    for (const id of selected) {
+                        const chip = document.createElement('span');
+                        chip.textContent = config[key][id][0];
+                        $(list).append(chip);
+                    }
+                    const [all, none] = $(key + 'Actions').children;
+                    all.setAttribute(
+                        'aria-pressed',
+                        selected.length > 0 && ids.every((id) => boxes.get(id).checked || boxes.get(id).disabled),
+                    );
+                    none.setAttribute('aria-pressed', selected.length === 0);
+                }
+            }
+            $('form').oninput = update;
+            update();
+            $('form').onsubmit = async (event) => {
+                event.preventDefault();
+                const name = $('name').value;
+                if (!/^[a-z][a-z0-9_-]{0,63}$/.test(name)) {
+                    $('nameError').textContent = '以小写字母开头，使用小写字母、数字、短横线或下划线。';
+                    $('nameError').hidden = false;
+                    $('name').setAttribute('aria-invalid', 'true');
+                    $('name').setAttribute('aria-describedby', 'nameError');
+                    $('name').focus();
+                    return;
+                }
+                const modules = keys.filter((id) => boxes.get(id).checked);
+                $('form').inert = true;
+                $('submit').disabled = true;
+                $('submit').querySelector('span').textContent = '正在创建…';
+                $('error').hidden = true;
+                try {
+                    const response = await fetch(location.pathname, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, modules }),
+                    });
+                    const result = await response.json();
+                    if (!response.ok) throw new Error(result.error || '请在终端重新运行 init。');
+                    $('dest').textContent = result.directory;
+                    $('commands').textContent = result.commands;
+                    $('optionalNotice').hidden = !Object.keys(config.plugins).some((id) => boxes.get(id).checked);
+                    $('form').hidden = true;
+                    $('done').hidden = false;
+                    $('done').querySelector('h1').focus();
+                } catch (e) {
+                    $('form').inert = false;
+                    $('submit').disabled = false;
+                    $('submit').querySelector('span').textContent = '创建项目';
+                    $('error').textContent =
+                        e instanceof TypeError ? '连接已断开，请检查终端或重新运行 init。' : e.message;
+                    $('error').hidden = false;
+                }
+            };
+            $('copy').onclick = async () => {
+                try {
+                    await navigator.clipboard.writeText($('commands').textContent);
+                    $('copy').textContent = '已复制';
+                } catch {
+                    const range = document.createRange();
+                    range.selectNodeContents($('commands'));
+                    window.getSelection().removeAllRanges();
+                    window.getSelection().addRange(range);
+                    $('copy').textContent = '已选中，请复制';
+                }
+            };
+        </script>
+    </body>
+</html>

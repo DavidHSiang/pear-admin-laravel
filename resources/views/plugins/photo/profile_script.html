@@ -1,0 +1,14 @@
+    // 修改头像
+    $('#avatar').click(function () {
+      layer.open({
+        type: 2,
+        title: '更换图片',
+        shade: 0.1,
+        area: ['900px', '500px'],
+        content: '/system/user/profile',
+        btn: ['确定', '取消'],
+        yes: function (index, layero) {
+          window['layui-layer-iframe' + index].submitForm()
+        }
+      })
+    })

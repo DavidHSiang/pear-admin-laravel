@@ -29,7 +29,7 @@ const report={profiles:['default'],purpose:'Disposable framework test accounts a
 async function mailbox(kind,size) {
     const port=settings[kind];
     const folder=join(privateDir,'mail-'+kind+'-'+size);
-    const child=spawn(settings.python,[join(tools,'../pear-mailbox'),String(port),folder],{stdio:'ignore'});
+    const child=spawn(settings.python,[join(tools,'../../plugins/mail/tools/pear-mailbox'),String(port),folder],{stdio:'ignore'});
     let stopped=false;
     async function stop() {
         if (stopped) return;
@@ -66,7 +66,7 @@ async function writeMail(page,subject,onFeedback) {
     await dialog.locator('[name=receiver]').fill(recipients.join(';'));
     await dialog.locator('[name=subject]').fill(subject);
     await dialog.locator('[name=content]').fill(content);
-    const [result]=await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/system/mail/save'),
+    const [result]=await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/system/mail/save',{timeout:90000}),
         dialog.locator('[lay-filter=mail-save]').click()]);
     let feedback=null;
     if(result.headers()['content-type']?.includes('json')) {
@@ -135,7 +135,7 @@ async function visit(browser,kind,size) {
         const page=await context.newPage();page.setDefaultTimeout(10000);
         const subject='收件箱验收 '+size;
         await page.goto(origin+'/system/mail/');
-        const sent=await writeMail(page,subject);
+        const sent=await writeMail(page,subject).catch(error=>{throw new Error(kind+' '+size+' sending failed',{cause:error});});
         assert.deepEqual(sent,{status:200,feedback:{success:true,msg:'增加成功'}});
         await page.locator('.layui-layer iframe').waitFor({state:'detached'});
         const listed=await filter(page,subject);

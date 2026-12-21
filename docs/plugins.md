@@ -1,0 +1,105 @@
+# 开发和管理 Pear Admin 插件
+
+v2.0 把生成、编译和启用分成三个步骤。脚手架在创建工程时只复制选中的插件。Cargo 编译已安装的源码，应用在启动时决定哪些插件提供路由、命令和页面。生成的工程可以脱离脚手架运行。
+
+## 从一个可访问的后台页面开始
+
+在本仓库执行 `./pear-admin-laravel install`，将 `~/.local/bin` 加入 PATH。然后在用于存放新工程的目录执行以下命令。
+
+```sh
+pear-admin-laravel init demo-admin --minimal
+cd demo-admin
+pear-admin-laravel plugin make article
+tools/pear-local start
+```
+
+用管理员账号登录，在「系统管理」打开 `article`。未登录时访问 `/system/article/` 会跳转，未获得 `system:article:main` 的普通用户会被拒绝。可在角色管理中分配权限。
+
+```text
+plugins/article/
+├── plugin.toml
+├── src/mod.rs
+├── permissions/menu.json
+└── resources/views/plugins/article/index.html
+```
+
+尝试修改上面的 HTML，运行 `pear-admin-laravel plugin sync` 和 `tools/pear-local start`，重新打开页面。添加新路由时，同时维护 Rust 路由和策略。可用 `tools/pear-local artisan check auth` 核对当前生效的规则。
+
+## 生命周期
+
+在含有 `pear-project.json` 的项目根目录执行以下命令。仅安装经过审查的源码，插件可执行 Rust 代码、数据库迁移和本机辅助脚本。
+
+| 命令 | 对工程的影响 |
+| --- | --- |
+| `pear-admin-laravel plugin list --json` | 列出可用、已安装及项目配置启用的插件。省略 `--json` 可读文本列表 |
+| `pear-admin-laravel plugin install dict` | 从脚手架安装源码并同步，初始停用 |
+| `pear-admin-laravel plugin install log --enable` | 安装并同时启用 |
+| `pear-admin-laravel plugin install --path ../local/article --enable` | 复制本地目录，目录名需与插件 ID 相同 |
+| `pear-admin-laravel plugin enable dict` | 写入启用列表，重启生效 |
+| `pear-admin-laravel plugin disable dict` | 保留源码、已发布的静态文件和数据，重启后隐藏入口并停止执行相关行为 |
+| `pear-admin-laravel plugin uninstall dict` | 在工程外备份源码，移除插件及其独占的发布文件、注册和依赖，保留数据库表与记录 |
+| `pear-admin-laravel plugin sync` | 按当前源码重新生成注册、迁移入口、资源、依赖与测试入口 |
+
+安装、卸载、创建插件和同步后，运行 `tools/pear-local start` 重新构建、迁移并启动。默认备份目录为 `~/.local/share/pear-admin-laravel/backups/`，可用 `--backup-dir` 指定工程外的其他目录。通过 `install --path` 指向备份内的插件目录即可恢复。源码备份不含数据库、上传文件及运行密钥。
+
+`plugin list` 报告的是工程配置。应用读入 `plugins/enabled.json`，再追加 `PEAR_PLUGINS`，最后应用 `PEAR_DISABLED_PLUGINS`。两个环境变量都使用逗号分隔的 ID。未安装的插件无法通过环境变量补入。缺失配置文件时采用清单中的默认值，显式空数组表示全部停用。运行时停用必需依赖会连带停用依赖方。
+
+## 清单和依赖
+
+```toml
+[plugin]
+id = "article"
+name = "文章管理"
+version = "0.1.0"
+description = "管理文章和分类"
+category = "business"
+default_enabled = true
+
+[dependencies]
+required = []
+optional = ["log"]
+
+[cargo.dependencies]
+url = "2"
+```
+
+- ID 以英文字母开头，最多 64 个字符，可用英文字母、数字、短横线和下划线。大小写和连字符归一化后不得重名。
+- `required` 控制安装和启用。先装依赖，后装使用方。卸载顺序相反。若一次新增多个必需依赖，先安装并启用它们，再改清单。单个缺失依赖可用 `install log --enable` 补齐，已安装时用 `enable log` 修复。
+- `optional` 控制已安装插件的顺序。插件须能在可选依赖缺席时工作。例如邮件可以独立发送，启用日志时才记录失败。
+- 注册按依赖排序。循环、缺失依赖或不兼容的 Cargo 声明会阻止同步。同名 crate 要使用一致的版本与特性。支持版本字符串及包含 `version`、`package`、`features`、`default-features` 的 TOML 表。
+- 向导按实际默认启用状态分组。勾选默认关闭的插件只安装源码。如果必需依赖默认关闭，依赖方也等到显式启用时才生效。
+
+## 添加业务能力
+
+[核心扩展接口](../src/plugins.rs) 定义了 `Hooks`。每个插件在 `src/mod.rs` 导出 `pub const HOOKS: Hooks`，未使用的项通过 `..Hooks::EMPTY` 补齐。增加插件无需手动维护中央插件列表。
+
+| 需要扩展的能力 | 约定及现有示例 |
+| --- | --- |
+| 路由与授权 | 在 `routes` 中注册路由，在 `policies` 对应声明方法、路径、登录、权限、审计或限流。缺失策略的受管路由返回 404。参见[字典](../plugins/dict/src/mod.rs) |
+| 命令、初始化 | `commands` 注册命令，按需提供启动回调。参见[兑换码](../plugins/giftManager/src/mod.rs) |
+| 个人中心 | `profile` 提供模板数据，`resources/views/plugins/<id>/profile_panel.html` 与 `profile_script.html` 提供可选片段。参见[图片](../plugins/photo)和[日志](../plugins/log) |
+| 页面与事件 | `homepage`、`client_ip` 采用首个提供者。审计、投递失败和个人中心按依赖顺序调用各个提供者 |
+| 资源与测试 | `resources/views/`、`public/static/` 按原相对路径发布。优先使用插件自己的子目录。只有内容完全相同的资源可以共享发布路径。`tests/*.rs` 会纳入应用测试 |
+| 本机辅助服务 | 可在 `tools/local.py` 提供 `configure(env)`、`start(env, launch, private)`。仅启用时加载，示例见[本机收件箱](../plugins/mail/tools/local.py) |
+
+手动编辑插件目录中的原件。由 `plugin sync` 维护的文件包括 `plugins/mod.rs`、`tests/pear_packages.rs`、发布副本、插件迁移入口、Cargo.toml 中标记的依赖区和 `pear-project.json`。同步前会检查路径和文件校验值。若发布副本被手改，先保留改动并合并到插件内，再恢复受管副本并同步。应用自己的依赖写在标记区外。
+
+## 迁移与权限
+
+1. 将 PostgreSQL 迁移放在插件的 `database/migrations/`，例如 `2026_12_22_000001_create_articles.sql`。同一工程的迁移名称应唯一。已执行的迁移按名称记录，结构变更请追加新文件。
+2. 在 `permissions/menu.json` 维护 `powers`。菜单类型为 `"1"`，按钮为 `"2"`，每项使用稳定的权限码及正整数 ID。对应角色的初始授权可写入 `roles`。参见[字典权限](../plugins/dict/permissions/menu.json)。
+3. 首次安装时迁移会写入菜单及归属，停用状态下隐藏。对于已迁移的插件，追加菜单后依次运行下面的命令，增量补入新项。现有菜单名称、手工授权和撤权会保留。修改已存在的记录请通过管理页面或显式的前向迁移完成。
+
+```sh
+pear-admin-laravel plugin sync
+tools/pear-local start
+tools/pear-local artisan admin init
+```
+
+## 从 v1.0 升级
+
+先备份完整 PostgreSQL 数据库、应用密钥、配置、上传目录和自定义代码。基础数据导出的 JSON 只覆盖组织、用户与权限相关数据。建议先在还原出的副本上验证升级。
+
+使用包含九个插件的 v2.0 完整源码连接已有数据库，先运行迁移。使用本机脚本时，在同一工程保留原来的 `storage/` 和端口设置后执行 `tools/pear-local start`。自管部署可在正确的环境下运行 `cargo run --locked -- migrate --force`。这一步为原有菜单建立插件归属。核对账号、授权、菜单和业务数据后再裁减插件。
+
+日常升级请勿运行 `admin init --force` 或 `admin import --force`，这两条命令会重置基础数据。回退版本时使用升级前的备份与匹配源码。命令行工具自身可用 `./pear-admin-laravel install --upgrade` 更新，这一步不会自动更新已经生成的工程。

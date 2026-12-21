@@ -13,58 +13,6 @@ CREATE TABLE admin_dept (
     update_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE admin_dict_type (
-    id BIGSERIAL PRIMARY KEY,
-    type_name TEXT,
-    type_code TEXT,
-    description TEXT,
-    enable BIGINT,
-    create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE admin_dict_data (
-    id BIGSERIAL PRIMARY KEY,
-    data_label TEXT,
-    data_value TEXT,
-    type_code TEXT,
-    is_default BIGINT,
-    enable BIGINT,
-    remark TEXT,
-    create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE admin_admin_log (
-    id BIGSERIAL PRIMARY KEY,
-    method TEXT,
-    uid BIGINT,
-    url TEXT,
-    "desc" TEXT,
-    ip TEXT,
-    success BIGINT,
-    user_agent TEXT,
-    create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE admin_mail (
-    id BIGSERIAL PRIMARY KEY,
-    receiver TEXT,
-    subject TEXT,
-    content TEXT,
-    user_id BIGINT,
-    create_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE admin_photo (
-    id BIGSERIAL PRIMARY KEY,
-    name TEXT NOT NULL,
-    href TEXT,
-    mime TEXT NOT NULL,
-    size TEXT NOT NULL,
-    create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
 CREATE TABLE admin_power (
     id BIGSERIAL PRIMARY KEY,
     name TEXT,
@@ -103,15 +51,6 @@ CREATE TABLE admin_user (
     dept_id BIGINT,
     create_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     update_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE admin_gift (
-    id BIGSERIAL PRIMARY KEY,
-    key TEXT,
-    content TEXT,
-    enable BIGINT DEFAULT 0,
-    used BIGINT DEFAULT 0,
-    create_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE admin_user_role (

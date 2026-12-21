@@ -1,0 +1,25 @@
+{
+  "powers": [
+    {
+      "id": 12,
+      "name": "系统监控",
+      "type": "1",
+      "code": "system:monitor:main",
+      "url": "/system/monitor/",
+      "open_type": "_iframe",
+      "parent_id": "1",
+      "icon": "layui-icon layui-icon-vercode",
+      "sort": 5,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    }
+  ],
+  "roles": [
+    {
+      "code": "common",
+      "power_ids": [
+        12
+      ]
+    }
+  ]
+}

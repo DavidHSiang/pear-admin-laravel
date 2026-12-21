@@ -1,0 +1,25 @@
+{
+  "powers": [
+    {
+      "id": 13,
+      "name": "日志管理",
+      "type": "1",
+      "code": "system:log:main",
+      "url": "/system/log/",
+      "open_type": "_iframe",
+      "parent_id": "1",
+      "icon": "layui-icon layui-icon-read",
+      "sort": 4,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    }
+  ],
+  "roles": [
+    {
+      "code": "common",
+      "power_ids": [
+        13
+      ]
+    }
+  ]
+}
