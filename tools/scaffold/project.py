@@ -10,6 +10,11 @@ import tempfile
 
 from . import catalog, registration
 
+if __package__ == "tools.scaffold":
+    from .. import pear_settings
+else:
+    import pear_settings
+
 
 def validate(name: str) -> None:
     if not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", name):
@@ -128,10 +133,11 @@ def sync(root: Path, *, resolve=True) -> None:
                         break
 
 
-def create(parent: Path, name: str, modules: frozenset[str], available: Path) -> Path:
+def create(parent: Path, name: str, modules: frozenset[str], available: Path, *, settings=None) -> Path:
     from . import source
 
     validate(name)
+    configuration = pear_settings.Settings.parse(settings) if settings is not None else None
     parent = parent.resolve(strict=True)
     dest = parent / name
     if dest.exists() or dest.is_symlink():
@@ -153,6 +159,8 @@ def create(parent: Path, name: str, modules: frozenset[str], available: Path) ->
             path = root / file
             path.write_text(path.read_text().replace('"pear-admin-laravel"', json.dumps(name), 1))
         sync(root)
+        if configuration is not None:
+            configuration.save(root)
         readme = root / "README.md"
         readme.write_text(readme.read_text().replace("__PROJECT__", name))
         dest.mkdir()

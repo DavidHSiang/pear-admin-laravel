@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -58,7 +58,7 @@ test(
         await page.getByRole('button', { name: '仅基础功能' }).click();
         assert.equal(await page.getByRole('checkbox', { checked: true, includeHidden: true }).count(), 0);
         await page.getByRole('button', { name: '全部功能' }).click();
-        await page.locator('summary').click();
+        await page.locator('#pluginBox summary').click();
         assert.equal(await page.getByRole('checkbox', { checked: true }).count(), 9);
         await page.getByLabel('日志管理', { exact: true }).uncheck();
         const proxy = page.getByLabel('真实 IP', { exact: true });
@@ -80,14 +80,68 @@ test(
         await submit.click();
         await page.getByText(/已存在/).waitFor();
         await name.fill('demo-admin');
+        const connection = page.locator('#connection summary');
+        const database = page.getByLabel('数据库名', { exact: true });
+        const username = page.getByLabel('数据库用户名');
+        const password = page.getByLabel('数据库密码');
+        const host = page.getByLabel('数据库地址');
+        const dbPort = page.getByLabel('数据库端口');
+        const httpPort = page.getByLabel('应用端口');
+        await connection.click();
+        assert.ok(await page.getByRole('radio', { name: '本机独立数据库' }).isChecked());
+        assert.ok(await host.isHidden());
+        assert.equal(await database.inputValue(), 'pear_app');
+        assert.equal(await username.inputValue(), 'pear_local');
+        assert.equal(await password.getAttribute('type'), 'password');
+        const suggested = Number(await dbPort.inputValue());
+        const webPort = Number(await httpPort.inputValue());
+        assert.ok(suggested >= 15433 && suggested < 15533);
+        assert.ok(webPort >= 18082 && webPort < 18182);
+        await capture('wizard-local');
+        await httpPort.fill(String(suggested));
+        await connection.click();
+        await submit.click();
+        assert.ok(await httpPort.isVisible());
+        assert.ok(await httpPort.evaluate((input) => input.validity.customError));
+        await httpPort.fill('18982');
+        await password.fill('discard-on-mode-change');
+        await page.getByRole('radio', { name: '已有 PostgreSQL' }).check();
+        assert.ok(await host.isVisible());
+        assert.equal(await dbPort.inputValue(), '5432');
+        assert.ok(await password.evaluate((input) => input.validity.valueMissing));
+        await database.fill('template1');
+        assert.ok(await database.evaluate((input) => input.validity.customError));
+        await host.fill('db.example.invalid');
+        await database.fill('test_admin');
+        await username.fill('project_user');
+        await dbPort.fill('16544');
         await page.setViewportSize({ width: 390, height: 844 });
         await capture('wizard-mobile');
+        const secret = 'p@ss:#字/+%';
+        await password.fill(secret);
+        assert.ok(!(await page.locator('aside').innerText()).includes(secret));
         await submit.click();
         await page.getByText('项目已创建').waitFor();
         assert.equal(await page.locator('#commands').textContent(), 'cd demo-admin\ntools/pear-local start');
+        assert.equal(await page.locator('#appUrl').textContent(), 'http://localhost:18982/');
+        assert.ok(!(await page.locator('#done').innerText()).includes(secret));
+        assert.equal(page.url(), url);
+        assert.ok((await password.inputValue()).length === 0);
         await capture('created');
         assert.deepEqual(await exited, [0, null]);
         const dir = join(parent, 'demo-admin');
+        const settingsPath = join(dir, 'storage/pear-local/settings.json');
+        assert.equal(statSync(settingsPath).mode & 0o777, 0o600);
+        const { password: savedPassword, ...settings } = JSON.parse(readFileSync(settingsPath, 'utf8'));
+        assert.ok(savedPassword === secret);
+        assert.deepEqual(settings, {
+            mode: 'external',
+            host: 'db.example.invalid',
+            db_port: 16544,
+            database: 'test_admin',
+            username: 'project_user',
+            http_port: 18982,
+        });
         assert.ok(existsSync(join(dir, 'plugins/mail/src/mod.rs')));
         assert.ok(!existsSync(join(dir, 'plugins/monitor')));
         assert.deepEqual(JSON.parse(readFileSync(join(dir, 'plugins/enabled.json'), 'utf8')), ['dict', 'mail']);

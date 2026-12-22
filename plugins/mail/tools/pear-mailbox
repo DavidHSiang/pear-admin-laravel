@@ -75,7 +75,11 @@ class Capture(StreamRequestHandler):
         return False
 
 
+class MailboxServer(ThreadingTCPServer):
+    allow_reuse_address = True
+
+
 if __name__ == "__main__":
-    with ThreadingTCPServer(("127.0.0.1", int(sys.argv[1])), Capture) as server:
+    with MailboxServer(("127.0.0.1", int(sys.argv[1])), Capture) as server:
         server.mailbox = Maildir(Path(sys.argv[2]), create=True)
         server.serve_forever()

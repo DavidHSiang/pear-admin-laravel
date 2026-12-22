@@ -877,5 +877,8 @@ tests/pear_plugin_data.rs
 tests/pear_routes.rs
 tests/welcome.rs
 tools/pear-local
+tools/pear_postgres.py
+tools/pear_services.py
+tools/pear_settings.py
 tsconfig.json
 vite.config.ts

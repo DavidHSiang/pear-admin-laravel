@@ -214,6 +214,90 @@
                 font-size: 12px;
                 word-break: break-all;
             }
+            #connection {
+                margin-top: 16px;
+                padding-bottom: 0;
+                border-bottom: 1px solid var(--edge);
+            }
+            #connection summary {
+                padding: 15px 0;
+            }
+            #connection summary small {
+                margin-left: auto;
+                font-size: 13px;
+                color: var(--muted);
+                font-weight: 400;
+                font-variant-numeric: tabular-nums;
+            }
+            #connection summary svg {
+                margin: 0;
+                color: var(--green);
+            }
+            .modes {
+                display: flex;
+                gap: 8px;
+                margin: 1px 0 10px;
+            }
+            .modes label {
+                display: flex;
+                flex: 1;
+                gap: 8px;
+                align-items: center;
+                cursor: pointer;
+                border: 1px solid var(--edge);
+                border-radius: 8px;
+                padding: 10px 12px;
+                font-weight: 550;
+            }
+            .modes input {
+                margin: 0;
+                width: 16px;
+                height: 16px;
+                accent-color: var(--green);
+            }
+            .modes label:has(:checked) {
+                border-color: var(--green);
+                color: var(--green);
+                background: var(--tint);
+            }
+            .settings,
+            .ports {
+                display: grid;
+                gap: 12px 16px;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .settings {
+                padding-bottom: 14px;
+            }
+            .settings label {
+                font-size: 13px;
+                font-weight: 550;
+            }
+            .settings input {
+                display: block;
+                width: 100%;
+                margin-top: 5px;
+                padding: 8px 11px;
+                font-size: 14px;
+                font-weight: 400;
+                border: 1px solid #cad7d2;
+                border-radius: 7px;
+            }
+            .settings input:focus {
+                outline: none;
+                border-color: var(--green);
+                box-shadow: 0 0 0 3px #07865d14;
+            }
+            .settings input:user-invalid {
+                border-color: #ac3224;
+            }
+            .ports {
+                gap: 10px;
+            }
+            .settings:has(#hostField:not([hidden])) .ports {
+                grid-column: 1 / -1;
+                column-gap: 16px;
+            }
             .group {
                 padding: 20px 0 12px;
             }
@@ -573,6 +657,29 @@
                     gap: 12px;
                 }
             }
+            @media (max-width: 520px) {
+                #connection summary {
+                    display: grid;
+                    grid-template-columns: 1fr auto;
+                    gap: 3px;
+                }
+                #connection summary small {
+                    margin: 0;
+                    font-size: 12px;
+                }
+                #connection summary svg {
+                    grid-column: 2;
+                    grid-row: 1 / 3;
+                }
+                .settings {
+                    grid-template-columns: 1fr;
+                }
+                .modes label {
+                    padding: 9px 8px;
+                    gap: 5px;
+                    font-size: 13px;
+                }
+            }
         </style>
     </head>
     <body>
@@ -624,6 +731,94 @@
                         </div>
                         <p class="path" id="path"></p>
                         <p id="nameError" role="alert" class="error" hidden></p>
+                        <details id="connection">
+                            <summary>
+                                数据库与端口
+                                <small id="connectionSummary"></small>
+                                <svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></svg>
+                            </summary>
+                            <div class="modes" role="radiogroup" aria-label="数据库模式">
+                                <label><input type="radio" name="mode" value="local" checked />本机独立数据库</label>
+                                <label><input type="radio" name="mode" value="external" />已有 PostgreSQL</label>
+                            </div>
+                            <p class="explain" id="localHint">
+                                首次启动将在项目内创建独立数据库，需本机安装 PostgreSQL 服务端。
+                            </p>
+                            <p class="explain" id="externalHint" hidden>
+                                首次启动会在指定的已有数据库中执行迁移，请使用已创建的项目专用库。
+                            </p>
+                            <div class="settings">
+                                <label id="hostField" hidden>
+                                    数据库地址
+                                    <input
+                                        id="host"
+                                        value="127.0.0.1"
+                                        autocomplete="off"
+                                        spellcheck="false"
+                                        required
+                                        disabled
+                                    />
+                                </label>
+                                <label>
+                                    数据库名
+                                    <input
+                                        id="database"
+                                        value="pear_app"
+                                        maxlength="63"
+                                        autocomplete="off"
+                                        spellcheck="false"
+                                        required
+                                    />
+                                </label>
+                                <label>
+                                    数据库用户名
+                                    <input
+                                        id="username"
+                                        value="pear_local"
+                                        maxlength="63"
+                                        autocomplete="off"
+                                        spellcheck="false"
+                                        required
+                                    />
+                                </label>
+                                <label>
+                                    数据库密码
+                                    <input
+                                        id="password"
+                                        type="password"
+                                        autocomplete="new-password"
+                                        placeholder="留空自动生成"
+                                    />
+                                </label>
+                                <div class="ports">
+                                    <label>
+                                        数据库端口
+                                        <input
+                                            id="dbPort"
+                                            type="number"
+                                            inputmode="numeric"
+                                            value="15433"
+                                            min="1"
+                                            max="65535"
+                                            required
+                                        />
+                                    </label>
+                                    <label>
+                                        应用端口
+                                        <input
+                                            id="httpPort"
+                                            type="number"
+                                            inputmode="numeric"
+                                            value="18082"
+                                            min="1"
+                                            max="65535"
+                                            required
+                                        />
+                                    </label>
+                                </div>
+                            </div>
+                            <p class="explain">连接信息仅保存在本机，配置文件已排除在 Git 之外。</p>
+                        </details>
                         <div class="group">
                             <h2>默认启用 <span class="count" id="featureCount"></span></h2>
                             <div class="actions" id="featuresActions"></div>
@@ -689,7 +884,10 @@
                     <button id="copy" type="button">复制命令</button>
                 </div>
                 <pre id="commands"></pre>
-                <p>首次启动会构建应用并初始化数据库。详细步骤和默认登录方式见项目目录中的 README.md。</p>
+                <p>
+                    首次启动会构建应用并执行数据库迁移。启动后打开 <code id="appUrl"></code>，登录方式见项目目录中的
+                    README.md。
+                </p>
                 <p id="optionalNotice" hidden>
                     已安装的按需插件默认关闭。在新项目中执行 <code>pear-admin-laravel plugin list</code> 查看状态，执行
                     <code>pear-admin-laravel plugin enable &lt;插件 ID&gt;</code> 后重启应用。
@@ -812,7 +1010,67 @@
                     none.setAttribute('aria-pressed', selected.length === 0);
                 }
             }
-            $('form').oninput = update;
+            $('dbPort').value = config.dbPort;
+            $('httpPort').value = config.httpPort;
+            function connectionSettings() {
+                return {
+                    mode: $('form').elements.mode.value,
+                    host: $('host').disabled ? '127.0.0.1' : $('host').value.trim(),
+                    db_port: $('dbPort').valueAsNumber,
+                    database: $('database').value.trim(),
+                    username: $('username').value.trim(),
+                    password: $('password').value,
+                    http_port: $('httpPort').valueAsNumber,
+                };
+            }
+            function updateConnection(event) {
+                const local = $('form').elements.mode.value === 'local';
+                if (event?.target.name === 'mode') {
+                    $('dbPort').value = local ? config.dbPort : '5432';
+                    $('password').value = '';
+                }
+                $('hostField').hidden = $('host').disabled = local;
+                $('localHint').hidden = !local;
+                $('externalHint').hidden = local;
+                $('password').required = !local;
+                $('password').placeholder = local ? '留空自动生成' : '输入数据库密码';
+                const { db_port, http_port, database, username, host } = connectionSettings();
+                $('connectionSummary').textContent =
+                    (local ? '本机独立' : '已有数据库') +
+                    ' · PostgreSQL ' +
+                    (db_port || '—') +
+                    ' · 应用 ' +
+                    (http_port || '—');
+                for (const id of ['database', 'username']) {
+                    $(id).setCustomValidity(
+                        /^[A-Za-z_][A-Za-z0-9_-]{0,62}$/.test($(id).value.trim())
+                            ? ''
+                            : '以字母或下划线开头，使用字母、数字、下划线或短横线。',
+                    );
+                }
+                if (/^(postgres|template[01])$/i.test(database) || /^pear_test_/i.test(database)) {
+                    $('database').setCustomValidity('请使用项目专用库，避开系统库和 pear_test_ 测试库。');
+                }
+                if (/^pg_/i.test(username)) {
+                    $('username').setCustomValidity('数据库用户名不能以 pg_ 开头。');
+                }
+                $('host').setCustomValidity(!local && !host ? '请输入数据库地址。' : '');
+                $('httpPort').setCustomValidity(
+                    db_port === http_port && (local || ['localhost', '127.0.0.1', '::1'].includes(host))
+                        ? '应用端口与本机数据库端口不能相同。'
+                        : '',
+                );
+            }
+            $('connection').addEventListener('invalid', () => ($('connection').open = true), true);
+            $('form').oninput = (event) => {
+                if ($('connection').contains(event.target)) {
+                    $('error').hidden = true;
+                    updateConnection(event);
+                } else {
+                    update();
+                }
+            };
+            updateConnection();
             update();
             $('form').onsubmit = async (event) => {
                 event.preventDefault();
@@ -826,6 +1084,7 @@
                     return;
                 }
                 const modules = keys.filter((id) => boxes.get(id).checked);
+                const settings = connectionSettings();
                 $('form').inert = true;
                 $('submit').disabled = true;
                 $('submit').querySelector('span').textContent = '正在创建…';
@@ -834,12 +1093,14 @@
                     const response = await fetch(location.pathname, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ name, modules }),
+                        body: JSON.stringify({ name, modules, settings }),
                     });
                     const result = await response.json();
                     if (!response.ok) throw new Error(result.error || '请在终端重新运行 init。');
                     $('dest').textContent = result.directory;
                     $('commands').textContent = result.commands;
+                    $('appUrl').textContent = 'http://localhost:' + settings.http_port + '/';
+                    $('password').value = '';
                     $('optionalNotice').hidden = !Object.keys(config.plugins).some((id) => boxes.get(id).checked);
                     $('form').hidden = true;
                     $('done').hidden = false;

@@ -14,7 +14,7 @@ PACKAGE = Path(__file__).resolve().parent
 ROOT = PACKAGE.parents[1]
 COMMAND = "pear-admin-laravel"
 ARCHIVE = getattr(__loader__, "archive", None)
-VERSION = "2.0.0"
+VERSION = "2.0.2"
 
 
 def _core() -> bytes:
@@ -62,8 +62,10 @@ def _bundle(output: Path) -> None:
     with zipfile.ZipFile(output, "a", compression=zipfile.ZIP_DEFLATED) as bundle:
         entry = (ROOT / COMMAND).read_text().split('sys.path.insert(')[0]
         bundle.writestr("__main__.py", entry + "from scaffold.cli import main\nraise SystemExit(main())\n")
+        for module in ("pear_settings.py", "pear_services.py"):
+            bundle.write(ROOT / "tools" / module, module)
         for name in ("__init__.py", "cli.py", "project.py", "source.py", "catalog.py",
-                     "registration.py", "lifecycle.py", "wizard.html"):
+                     "registration.py", "lifecycle.py", "destroy.py", "wizard.html"):
             bundle.write(PACKAGE / name, "scaffold/" + name)
         bundle.writestr("scaffold/core.zip", _core())
         for plugin in catalog.discover(ROOT / "plugins").values():

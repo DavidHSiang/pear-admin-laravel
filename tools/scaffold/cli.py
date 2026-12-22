@@ -14,7 +14,7 @@ import threading
 import time
 import webbrowser
 
-from . import catalog, lifecycle, project, source
+from . import catalog, destroy, lifecycle, project, source
 
 
 def _message(err: BaseException) -> str:
@@ -48,6 +48,8 @@ def _wizard_config(parent: Path, name: str, packages: dict[str, catalog.Plugin])
 class Wizard(HTTPServer):
     def __init__(self, parent: Path, name: str, available: Path):
         config = _wizard_config(parent, name, catalog.discover(available))
+        config["dbPort"] = project.pear_settings.available_port(15433)
+        config["httpPort"] = project.pear_settings.available_port(18082)
         super().__init__(("127.0.0.1", 0), Handler)
         self.timeout = 1
         self.available = available
@@ -100,12 +102,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._reply(415, {})
         try:
             size = int(self.headers.get("Content-Length", 0))
-            if not 0 < size <= 4096:
+            if not 0 < size <= 8192:
                 return self._reply(413, {})
             form = json.loads(self.rfile.read(size))
             if not isinstance(form, dict) or not isinstance(form.get("name"), str):
                 raise ValueError("请输入项目名称。")
-            project_dir = project.create(self.server.parent, form["name"], parse_modules(form.get("modules")), self.server.available)
+            project_dir = project.create(self.server.parent, form["name"], parse_modules(form.get("modules")),
+                                         self.server.available, settings=form.get("settings"))
         except (ValueError, OSError, RuntimeError, subprocess.TimeoutExpired) as err:
             return self._reply(400, {"error": _message(err)})
         self.server.created = project_dir
@@ -126,6 +129,26 @@ def wizard(parent: Path, name: str, launch_browser: bool, available: Path) -> Pa
         return server.created
 
 
+def database_options(args, parser):
+    config = {key: getattr(args, key) for key in ("mode", "host", "db_port", "database", "username", "http_port")
+              if getattr(args, key) is not None}
+    if not config and not args.db_password_stdin:
+        return None
+    if not args.all and not args.minimal and args.modules is None:
+        parser.error("命令行配置数据库时请同时指定 --minimal、--all 或 --plugins。也可直接运行 init 在浏览器中配置。")
+    if args.db_password_stdin:
+        line = sys.stdin.readline(514)
+        if not line:
+            raise ValueError("没有读到数据库密码。")
+        config["password"] = line.removesuffix("\n")
+    elif args.mode == "external":
+        if not sys.stdin.isatty():
+            raise ValueError("请用 --db-password-stdin 从标准输入读取数据库密码。")
+        import getpass
+        config["password"] = getpass.getpass("数据库密码：")
+    return config
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog=source.COMMAND, description="创建独立的 Pear Admin · Laravel for Rust 项目")
     parser.add_argument("--version", action="version", version=f"{source.COMMAND} {source.VERSION}")
@@ -137,12 +160,27 @@ def main() -> int:
     options.add_argument("--all", action="store_true", help="生成全部模块和插件")
     options.add_argument("--minimal", action="store_true", help="仅生成核心后台")
     options.add_argument("--modules", "--plugins", help="用逗号分隔插件 ID，通过 plugin list 查看可用插件")
+    db = init.add_argument_group("数据库和网页端口（非交互式创建）")
+    db.add_argument("--db-mode", dest="mode", choices=("local", "external"), help="本机独立实例或已有 PostgreSQL")
+    db.add_argument("--db-host", dest="host", help="PostgreSQL 主机名或 IP，默认 127.0.0.1")
+    db.add_argument("--db-port", help="数据库端口，本机默认 15433，已有实例默认 5432")
+    db.add_argument("--db-name", dest="database", help="专用数据库名，默认 pear_app")
+    db.add_argument("--db-user", dest="username", help="数据库用户名，默认 pear_local")
+    db.add_argument("--db-password-stdin", action="store_true", help="从标准输入读取一行密码，本机默认自动生成")
+    db.add_argument("--port", dest="http_port", help="网页端口，默认 18082")
+    remove = commands.add_parser("destroy", allow_abbrev=False, help="停止服务并永久删除生成的项目")
+    remove.add_argument("directory", type=Path, help="要删除的工程目录，请在项目外执行")
+    confirmation = remove.add_mutually_exclusive_group()
+    confirmation.add_argument("--dry-run", action="store_true", help="只预览目录和删除范围，不停止服务")
+    confirmation.add_argument("--yes", action="store_true", help="跳过输入目录名确认，仍会校验目标与服务归属")
     lifecycle.add_parser(commands)
     install = commands.add_parser("install", help="安装包含核心与插件源码的独立命令")
     install.add_argument("--bin-dir", type=Path, default=Path.home() / ".local/bin", help="安装目录")
     install.add_argument("--upgrade", action="store_true", help="备份并升级已安装的 Pear 脚手架")
     args = parser.parse_args()
     try:
+        if args.action == "destroy":
+            return destroy.run(args.directory, yes=args.yes, dry_run=args.dry_run)
         if args.action == "install":
             dest = source.install(args.bin_dir, args.upgrade)
             print(f"已安装到 {dest}")
@@ -153,6 +191,7 @@ def main() -> int:
         with source.available() as available:
             if args.action == "plugin":
                 return lifecycle.run(args, Path.cwd(), available)
+            settings = database_options(args, parser)
             path = (args.directory or Path("my-admin")).expanduser()
             if not path.name or path.name == "..":
                 raise ValueError("请指定一个新的项目目录。")
@@ -163,7 +202,7 @@ def main() -> int:
                 modules = frozenset(catalog.discover(available)) if args.all else frozenset()
                 if args.modules is not None:
                     modules = parse_modules([key.strip() for key in args.modules.split(",")])
-                dest = project.create(parent, path.name, modules, available)
+                dest = project.create(parent, path.name, modules, available, settings=settings)
             else:
                 dest = wizard(parent, path.name, not args.no_open, available)
         print(f"项目已创建于 {dest}\n\n{instructions(dest)}")

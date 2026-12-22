@@ -21,6 +21,7 @@ class LocalPlugins(unittest.TestCase):
         launcher = self.root / 'tools/pear-local'
         launcher.parent.mkdir()
         shutil.copyfile(Path(__file__).with_name('pear-local'), launcher)
+        self.enterContext(patch.object(sys, 'path', [str(Path(__file__).parent), *sys.path]))
         self.cli = runpy.run_path(str(launcher))
         self.events = self.root / 'events'
 
@@ -107,6 +108,23 @@ def start(env, launch, private):
             helpers()
         self.assertCountEqual([c.args[0] for c in stop.call_args_list], ['old', 'plugin-example-local'])
 
+    def test_stop_all_on_unused_project_does_not_initialize_or_load_plugins(self):
+        self.package('alpha')
+        with patch.object(sys, 'argv', ['pear-local', 'stop', '--all']), patch('builtins.print'):
+            self.cli['main']()
+        self.assertFalse(self.cli['PRIVATE'].exists())
+        self.assertFalse(self.events.exists())
+
+    def test_launch_failure_does_not_leave_untracked_process(self):
+        self.cli['PRIVATE'].mkdir(parents=True)
+        with patch('subprocess.Popen') as popen, \
+                patch.object(self.cli['pear_services'], 'process_field', side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                self.cli['launch']('application', ['example'], {})
+            popen.return_value.terminate.assert_called_once()
+            popen.return_value.wait.assert_called_once()
+        self.assertFalse((self.cli['PRIVATE'] / 'application.json').exists())
+
     def test_start_reuses_the_same_hooks_in_registration_order(self):
         self.package('alpha', required=['bridge'])
         self.package('bridge', required=['zulu'], hook=False)
@@ -117,7 +135,9 @@ def start(env, launch, private):
         probe = Mock()
         probe.open.side_effect = [OSError(), io.BytesIO(b'{"laravel":"test"}')]
         calls = {
-            'postgres': Mock(return_value=(self.root, {'db_secret': 'fake', 'key': 'fake'})),
+            'check_web_port': Mock(),
+            'instance': Mock(return_value={'db_secret': 'fake', 'key': 'fake'}),
+            'postgres': Mock(),
             'run': Mock(return_value=Mock(stdout='1')),
             'launch': Mock(return_value=Mock(poll=Mock(return_value=None))),
             'build_opener': Mock(return_value=probe),

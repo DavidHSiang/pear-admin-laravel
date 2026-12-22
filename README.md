@@ -45,12 +45,27 @@ pear-admin-laravel init
 ```
 
 1. 在自动打开的本机页面填写项目名，默认是 `my-admin`。名称以小写字母开头，最多 64 个字符，支持小写字母、数字、短横线和下划线。
-2. 选择「仅基础功能」或「全部功能」，也可以逐一勾选插件。核对生成预览后点击「创建项目」。已有同名文件或目录时，请换一个名字。
-3. 按页面提示进入新目录，准备好[运行环境](#准备环境)后执行 `tools/pear-local start`。打开终端打印的地址，用 `admin`、初始密码 `123456` 和图片验证码登录。
+2. 展开「数据库与端口」，选择本机独立数据库或已有 PostgreSQL。可填写数据库名、数据库用户名、密码、数据库端口和应用端口。选择已有实例时还可指定数据库地址。
+3. 选择「仅基础功能」或「全部功能」，也可以逐一勾选插件。核对生成预览后点击「创建项目」。已有同名文件或目录时，请换一个名字。
+4. 按页面提示进入新目录，准备好[运行环境](#准备环境)后执行 `tools/pear-local start`。打开终端打印的地址，用 `admin`、初始密码 `123456` 和图片验证码登录。
 
 ![在脚手架中选择数据字典、图片上传和邮件管理，右侧实时显示待生成的功能](docs/scaffold.png)
 
 选择页仅监听本机，15 分钟后或创建成功后自动关闭服务。浏览器未自动打开时可复制终端中的地址。使用 `--no-open` 可只打印地址。创建时 Cargo 会优先使用本机缓存，缺少依赖索引时需要联网。
+
+### 数据库与端口
+
+| 选项 | 本机独立数据库 | 已有 PostgreSQL |
+| --- | --- | --- |
+| 数据库地址 | 固定为 `127.0.0.1` | 主机名或 IP 地址 |
+| 数据库端口 | 默认 `15433` | 默认 `5432` |
+| 数据库名、用户名 | 默认 `pear_app`、`pear_local`，首次启动创建 | 填写已创建的专用数据库和有迁移权限的角色 |
+| 数据库密码 | 留空会在首次启动时生成 | 必填 |
+| 首次启动 | 初始化项目自己的 PostgreSQL 数据目录并迁移 | 直接连接指定库并执行迁移，不在本机初始化数据库 |
+
+网页默认监听 `127.0.0.1:18082`。向导会为本机数据库和网页建议当前可用的端口，可手动修改。打开启动命令打印的地址登录。数据库用户名和密码仅用于连接 PostgreSQL，后台初始账号仍为 `admin`。
+
+首次接入外部实例请使用专用空库，接入包含数据的项目库前先备份。向导生成工程时不连接数据库。配置以明文保存在项目内的 `storage/pear-local/settings.json`，权限为 `0600`，Git 已忽略该目录。请勿分享该文件或包含它的压缩包。已经初始化的本机数据库不会随配置修改而自动重设角色或密码。
 
 ### 选择范围
 
@@ -65,7 +80,7 @@ pear-admin-laravel init
 | 系统监控 | `monitor` | CPU、内存与磁盘信息 |
 | [可选插件](#可选插件) | `helloworld`、`replacePage`、`realip`、`giftManager` | 分别选择插件源码，`realip` 依赖 `log` |
 
-生成器先写入核心，再复制勾选的插件，生成相应路由注册、页面、数据库迁移、菜单权限、专用依赖和测试。未勾选的插件源码不会进入新工程。生成结果不包含原仓库的 Git 历史、本地配置、运行数据、GSD 记录或脚手架本身。
+生成器先写入核心，再复制勾选的插件，生成相应路由注册、页面、数据库迁移、菜单权限、专用依赖和测试。未勾选的插件源码不会进入新工程。生成结果不会复制原仓库的 Git 历史、本地配置、运行数据、GSD 记录或脚手架本身。
 
 全选安装九个插件。前五项默认启用，后四项按需启用，保留 v1.0 的默认后台体验。每个工程的启用列表保存在 `plugins/enabled.json`。停用保留源码，卸载将源码备份到工程外并移除注册和发布文件，两种操作都保留已有数据库记录。
 
@@ -79,13 +94,14 @@ pear-admin-laravel init sales-admin --plugins dict,photo,mail
 pear-admin-laravel init full-admin --all
 ```
 
-多个项目同时运行时，可以为新项目指定不同端口。请在首次启动前设置，并在后续管理命令中使用相同的端口。
+也可以在创建时指定连接信息。第一条使用本机独立实例并自动生成密码，第二条会在终端提示输入已有库的密码。
 
 ```sh
-cd sales-admin
-export PEAR_PORT=18083 PEAR_PG_PORT=15434 PEAR_SMTP_PORT=11027
-tools/pear-local start
+pear-admin-laravel init office-admin --minimal --db-name office --db-user office_dev --db-port 15434 --port 18083
+pear-admin-laravel init team-admin --all --db-mode external --db-host 127.0.0.1 --db-port 5432 --db-name team --db-user team_dev --port 18084
 ```
+
+自动化创建时，可用 `--db-password-stdin` 从标准输入读取一行密码。命令行参数不直接接收明文密码。启动时可用 `PEAR_PORT`、`PEAR_PG_PORT` 临时覆盖应用和数据库端口。更换正在运行的本机数据库端口前，请先执行 `tools/pear-local stop --all`。
 
 ### 生成后增删功能
 
@@ -112,7 +128,7 @@ tools/pear-local start
 | --- | --- |
 | Rust 和 Cargo | Rust 1.99 或更高版本，编译后端 |
 | Node.js 和 npm | 支持 Node.js 22.x（≥ 22.18）、24.x（≥ 24.11）或 26 及以上，详见 [package.json](package.json) |
-| PostgreSQL | 推荐 18，需提供 `initdb`、`pg_ctl`、`psql` 和 `createdb` |
+| PostgreSQL | 本机模式需要完整服务端，包含 `postgres`、`initdb`、`pg_ctl`、`psql` 和 `createdb`。已有实例模式可直接连接 |
 | Python | 脚手架、启动脚本和本机测试邮箱使用 Python 3.11+ |
 
 ### 启动并登录
@@ -127,14 +143,15 @@ tools/pear-local start
 
 > 默认配置用于受信任的本机环境。请勿将带有初始账号和密码的实例直接暴露到公网。
 
-**找不到 PostgreSQL 时**，可以用 `PEAR_PG_BIN` 指定安装目录下的 `bin`。如果对应版本的 `pg_config` 已在 `PATH` 中，可直接运行以下命令。
+**本机 PostgreSQL 查找顺序** 为项目的 `target/reference-tools/`、`PATH` 和常见的系统安装目录。脚本会跳过只有客户端工具的 `libpq`，已有数据目录会按 `PG_VERSION` 匹配主版本。
+
+可以用 `PEAR_PG_BIN` 显式指定完整服务端的 `bin` 目录。例如，使用 Homebrew 安装了 PostgreSQL 14 时，执行以下命令。
 
 ```sh
-export PEAR_PG_BIN="$(pg_config --bindir)"
-tools/pear-local start
+PEAR_PG_BIN="$(brew --prefix postgresql@14)/bin" tools/pear-local start
 ```
 
-未设置 `PEAR_PG_BIN` 时，脚本先在 `target/reference-tools/` 查找 PostgreSQL 18，再从 `PATH` 查找 `pg_ctl`。
+如果此前设置的 `PEAR_PG_BIN` 指向 `libpq`，请先取消该环境变量再重试自动查找。
 
 ### 重启与停止
 
@@ -142,8 +159,22 @@ tools/pear-local start
 | --- | --- | --- |
 | 启动或重启 | `tools/pear-local start` | 重新构建并启动后台，保留已有数据 |
 | 更换网页端口 | `PEAR_PORT=18083 tools/pear-local start` | 通过 [localhost:18083](http://localhost:18083/) 访问 |
-| 仅启动数据库 | `tools/pear-local db` | 启动本机专用 PostgreSQL，端口为 `15433` |
-| 停止应用 | `tools/pear-local stop` | 停止 Web 服务和本机邮箱，PostgreSQL 继续运行 |
+| 检查数据库 | `tools/pear-local db` | 启动本机专用 PostgreSQL 或用 `psql` 验证已有库连接，不执行应用迁移 |
+| 停止应用 | `tools/pear-local stop` | 停止 Web 和插件服务，保持 PostgreSQL 的运行状态 |
+| 全部停止 | `tools/pear-local stop --all` | 同时停止项目专用 PostgreSQL，保留全部文件和数据 |
+
+### 删除生成的项目
+
+在项目的父目录执行以下命令。以 `my-admin` 为例，第一条只预览，第二条会要求输入 `my-admin` 确认。
+
+```sh
+pear-admin-laravel destroy my-admin --dry-run
+pear-admin-laravel destroy my-admin
+```
+
+**删除不可撤销。** 确认后，命令会先停止项目服务，再删除整个项目目录，包括未提交的代码、上传文件和本机专用数据库。需要保留的内容请先备份到目录外。外接 PostgreSQL 及其数据不受影响。自动化脚本可用 `--yes` 跳过输入目录名，仍会校验项目和进程归属。
+
+脚手架 2.0.2 新增 `stop --all` 和 `destroy`。升级脚手架后，`destroy` 也能处理 2.0.0 和 2.0.1 生成的项目。旧项目内的 `tools/pear-local` 不会自动更新，旧脚本会忽略 `--all`，数据库会继续运行。
 
 ## 内置功能
 
@@ -193,7 +224,7 @@ PEAR_PLUGINS=giftManager,helloworld tools/pear-local start
 
 ## 邮件与本机存储
 
-默认情况下，邮件管理将邮件投递到本机 SMTP 收件箱 `127.0.0.1:11026`。在页面中发送一封测试邮件后，打开 `storage/pear-local/mailbox/new/` 即可查看原文。
+默认情况下，邮件管理将邮件投递到本机 SMTP 收件箱 `127.0.0.1:11026`。端口已占用时会建议并使用其他可用端口，也可以设置 `PEAR_SMTP_PORT` 指定端口。在页面中发送一封测试邮件后，打开 `storage/pear-local/mailbox/new/` 即可查看原文。
 
 需要对外发信时，在运行启动脚本的终端中设置 `MAIL_HOST`、`MAIL_PORT`、`MAIL_FROM_ADDRESS` 和 `MAIL_ENCRYPTION`，按需提供 `MAIL_USERNAME` 和 `MAIL_PASSWORD`，再重新启动。STARTTLS 使用 `starttls`，隐式 TLS 使用 `smtps`。仅在 `.env` 中填写 `MAIL_HOST` 时，启动脚本仍会使用本机邮箱。
 
@@ -247,7 +278,7 @@ pear-admin-laravel/
 
 ## 测试与验收
 
-在完成首次构建后运行以下命令。启动脚本会为 Rust 测试创建独立的 `pear_test_*` 数据库。
+在完成首次构建后运行以下命令。启动脚本会为 Rust 测试创建独立的 `pear_test_*` 数据库。采用已有实例时，`tools/pear-local test` 仍使用本机隔离的 PostgreSQL 服务端，可用 `PEAR_TEST_PG_PORT` 指定其端口。
 
 ```sh
 tools/pear-local test -- --test-threads=1
