@@ -14,15 +14,23 @@ pear-admin-laravel start
 
 该命令从脚手架 2.0.3 起提供。没有安装脚手架或使用较早版本时，也可运行 `tools/pear-local start`。
 
-首次启动安装依赖、构建并执行迁移。使用「本机独立数据库」时会在项目内初始化独立的 PostgreSQL 实例，密码留空则自动生成。使用「已有 PostgreSQL」时，请提前创建专用数据库及有迁移权限的角色，启动脚本会直接迁移指定库。可用 `tools/pear-local db` 启动本机数据库或通过 `psql` 验证已有库连接。
+首次启动安装依赖、构建并执行迁移。使用「本机独立数据库」时会在项目内初始化独立的 PostgreSQL 实例，密码留空则自动生成。使用「已有 PostgreSQL」时，请提前创建专用数据库及有迁移权限的角色，启动脚本会直接迁移指定库。
 
 如果创建时配置了连接信息，设置保存在 `storage/pear-local/settings.json`。该文件含明文密码，权限为 `0600`，已排除在 Git 之外。修改此文件不会重置数据库中的角色和密码。未配置时使用本机模式，默认库名 `pear_app`、用户名 `pear_local`、数据库端口 `15433`、网页端口 `18082`。可用 `PEAR_PORT`、`PEAR_PG_PORT` 临时覆盖网页和数据库端口。
 
 从终端显示的地址打开后台，使用 `admin`、初始密码 `123456` 和图片验证码登录。请及时更改密码，勿将本机测试配置直接暴露到公网。
 
-## 停止与删除
+## 数据库与停机
 
-`tools/pear-local stop` 停止应用和插件服务。`tools/pear-local stop --all` 还会停止项目专用 PostgreSQL。两者均保留数据，可用 `pear-admin-laravel start` 重启。
+在项目根目录使用脚手架 2.0.4 或更高版本，也可直接运行项目脚本。
+
+| 脚手架命令 | 项目脚本 | 效果 |
+| --- | --- | --- |
+| `pear-admin-laravel db` | `tools/pear-local db` | 启动本机专用数据库，或用 `psql` 检查外接数据库连接，不执行应用迁移 |
+| `pear-admin-laravel stop` | `tools/pear-local stop` | 停止应用和插件服务，保持数据库的运行状态 |
+| `pear-admin-laravel stop --all` | `tools/pear-local stop --all` | 同时停止项目专用 PostgreSQL，保留数据，不停止外接数据库 |
+
+## 删除项目
 
 如需永久删除，先将重要内容备份到项目目录外，再从项目根目录执行以下命令。
 

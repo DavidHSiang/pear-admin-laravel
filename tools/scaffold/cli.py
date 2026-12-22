@@ -16,6 +16,11 @@ import webbrowser
 
 from . import catalog, destroy, lifecycle, project, source
 
+if __package__ == "tools.scaffold":
+    from .. import pear_services
+else:
+    import pear_services
+
 
 def _message(err: BaseException) -> str:
     return "\n".join([str(err), *getattr(err, "__notes__", ())])
@@ -24,6 +29,24 @@ def _message(err: BaseException) -> str:
 def instructions(dest: Path) -> str:
     directory = dest.name if dest.parent == Path.cwd() else str(dest)
     return f"cd {shlex.quote(directory)}\n{source.COMMAND} start"
+
+
+def run_local(action: str, *, stop_all: bool = False) -> int:
+    root = Path.cwd()
+    project.require_root(root)
+    launcher = root / "tools/pear-local"
+    if not launcher.is_file() or launcher.resolve() != launcher:
+        raise ValueError("请检查项目内的 tools/pear-local 启动脚本是否缺失或为符号链接。")
+    argv = [sys.executable, str(launcher), action]
+    if stop_all:
+        # Launchers before 2.0.2 silently ignored --all and lacked pear_services.
+        if not launcher.with_name("pear_services.py").is_file():
+            with pear_services.project_lock(root):
+                pear_services.stop_all(root)
+            print("项目服务和本机专用数据库已停止，数据已保留。")
+            return 0
+        argv.append("--all")
+    os.execv(sys.executable, argv)
 
 
 def parse_modules(names) -> frozenset[str]:
@@ -170,6 +193,11 @@ def main() -> int:
     db.add_argument("--port", dest="http_port", help="网页端口，默认 18082")
     commands.add_parser("start", help="在当前项目根目录构建、迁移并启动后台",
                         description="请在包含 pear-project.json 的项目根目录运行，使用该项目的本机启动配置。")
+    stop = commands.add_parser("stop", allow_abbrev=False, help="停止当前项目的应用和插件服务",
+                               description="在项目根目录停止应用和插件服务。默认保持数据库运行状态不变。")
+    stop.add_argument("--all", action="store_true", help="同时停止项目专用 PostgreSQL，保留数据，不停止外接数据库")
+    commands.add_parser("db", help="启动项目专用 PostgreSQL 或检查已有数据库连接",
+                        description="在项目根目录启动本机专用数据库，或通过 psql 验证外接数据库连接，不执行应用迁移。")
     remove = commands.add_parser("destroy", allow_abbrev=False, help="停止服务并永久删除生成的项目")
     remove.add_argument("directory", type=Path, help="要删除的工程目录，请在项目外执行")
     confirmation = remove.add_mutually_exclusive_group()
@@ -181,13 +209,8 @@ def main() -> int:
     install.add_argument("--upgrade", action="store_true", help="备份并升级已安装的 Pear 脚手架")
     args = parser.parse_args()
     try:
-        if args.action == "start":
-            root = Path.cwd()
-            project.require_root(root)
-            launcher = root / "tools/pear-local"
-            if not launcher.is_file() or launcher.resolve() != launcher:
-                raise ValueError("请检查项目内的 tools/pear-local 启动脚本是否缺失或为符号链接。")
-            os.execv(sys.executable, [sys.executable, str(launcher), "start"])
+        if args.action in ("start", "stop", "db"):
+            return run_local(args.action, stop_all=args.action == "stop" and args.all)
         if args.action == "destroy":
             return destroy.run(args.directory, yes=args.yes, dry_run=args.dry_run)
         if args.action == "install":

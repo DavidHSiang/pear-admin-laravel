@@ -62,25 +62,42 @@ class Shutdown(unittest.TestCase):
         local = owner / "tools/pear-local"
         external = client / "tools/pear-local"
         try:
-            run(local, "db", cwd=owner)
+            run(cli, "db", cwd=owner)
             self.assertEqual(sql("SHOW data_directory"), str(data))
             sql("CREATE TABLE keep_me (id integer); INSERT INTO keep_me VALUES (42)")
-            initial = pid.read_bytes()
-            run(local, "stop", cwd=owner)
-            self.assertEqual(pid.read_bytes(), initial)
-            self.assertEqual(sql("SELECT id FROM keep_me"), "42")
 
-            run(local, "stop", "--all", cwd=owner)
+            for stop, restart in ((cli, local), (local, cli)):
+                initial = pid.read_bytes()
+                run(stop, "stop", cwd=owner)
+                self.assertEqual(pid.read_bytes(), initial)
+                self.assertEqual(sql("SELECT id FROM keep_me"), "42")
+                for _ in range(2):
+                    run(stop, "stop", "--all", cwd=owner)
+                    assert_stopped()
+                run(restart, "db", cwd=owner)
+                self.assertEqual(sql("SELECT id FROM keep_me"), "42")
+
+            # v2.0.0 and v2.0.1 had no pear_services.py and ignored arguments after "stop".
+            services = owner / "tools/pear_services.py"
+            services.rename(work / services.name)
+            launcher = local.read_bytes()
+            local.write_text("#!/usr/bin/env python3\nimport sys\n"
+                             "sys.exit(0 if sys.argv[1:2] == ['stop'] else 1)\n")
+            run(cli, "stop", "--all", cwd=owner)
             assert_stopped()
-            run(local, "stop", "--all", cwd=owner)
-            assert_stopped()
-            run(local, "db", cwd=owner)
+            local.write_bytes(launcher)
+            (work / services.name).rename(services)
+            run(cli, "db", cwd=owner)
             self.assertEqual(sql("SELECT id FROM keep_me"), "42")
 
             restarted = pid.read_bytes()
-            run(external, "db", cwd=client)
-            run(external, "stop", "--all", cwd=client)
-            self.assertEqual(sql("SELECT id FROM keep_me"), "42")
+            for command in (external, cli):
+                self.assertIn("shutdown_db", run(command, "db", cwd=client))
+                self.assertFalse((client / "storage/pear-local/pgdata").exists())
+                run(command, "stop", cwd=client)
+                run(command, "stop", "--all", cwd=client)
+                self.assertEqual(pid.read_bytes(), restarted)
+                self.assertEqual(sql("SELECT id FROM keep_me"), "42")
             run(cli, "destroy", client.name, "--yes")
             self.assertFalse(client.exists())
             self.assertEqual(pid.read_bytes(), restarted)

@@ -29,14 +29,14 @@ Pear Admin v2.0 是一套基于 Rust 和 PostgreSQL 的后台管理系统和项�
 
 ### 直接下载安装（推荐）
 
-[下载脚手架 v2.0.3（20.1 MiB）](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.3/pear-admin-laravel) · [下载 SHA-256 校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.3/pear-admin-laravel.sha256) · [版本说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.0.3)
+[下载脚手架 v2.0.4（20.1 MiB）](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.4/pear-admin-laravel) · [下载 SHA-256 校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.4/pear-admin-laravel.sha256) · [版本说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.0.4)
 
 脚手架将浏览器向导、Laravel 核心模板和九个插件打包成一个文件，无需克隆仓库或解压源码。支持 macOS 和 Linux。安装需要 Python 3.11+，创建项目还需要 Cargo。
 
 将上面两个文件保存到同一个空目录，或在空目录中执行以下命令下载。
 
 ```sh
-url=https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.3
+url=https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.4
 curl -fLO "$url/pear-admin-laravel"
 curl -fLO "$url/pear-admin-laravel.sha256"
 ```
@@ -51,9 +51,9 @@ export PATH="$HOME/.local/bin:$PATH"
 pear-admin-laravel --version
 ```
 
-**升级已有安装**时，在下载目录执行 `python3 ./pear-admin-laravel install --upgrade`。安装器会备份旧命令并显示备份位置。升级后，进入已有 v2 项目的根目录即可运行 `pear-admin-laravel start`，无需重新生成项目。
+**升级已有安装**时，在下载目录执行 `python3 ./pear-admin-laravel install --upgrade`。安装器会备份旧命令并显示备份位置。升级后，进入已有 v2 项目的根目录即可使用[启动、停机与数据库命令](#重启与停止)，无需重新生成项目。
 
-运行 `pear-admin-laravel --version` 应显示 `pear-admin-laravel 2.0.3`。命令安装在 `~/.local/bin/pear-admin-laravel`。如果新终端找不到该命令，请将上面的 `export` 行加入 `~/.zshrc` 或 `~/.bashrc`。
+运行 `pear-admin-laravel --version` 应显示 `pear-admin-laravel 2.0.4`。命令安装在 `~/.local/bin/pear-admin-laravel`。如果新终端找不到该命令，请将上面的 `export` 行加入 `~/.zshrc` 或 `~/.bashrc`。
 
 <details>
 <summary>从源码安装（可选）</summary>
@@ -134,7 +134,7 @@ pear-admin-laravel init office-admin --minimal --db-name office --db-user office
 pear-admin-laravel init team-admin --all --db-mode external --db-host 127.0.0.1 --db-port 5432 --db-name team --db-user team_dev --port 18084
 ```
 
-自动化创建时，可用 `--db-password-stdin` 从标准输入读取一行密码。命令行参数不直接接收明文密码。启动时可用 `PEAR_PORT`、`PEAR_PG_PORT` 临时覆盖应用和数据库端口。更换正在运行的本机数据库端口前，请先执行 `tools/pear-local stop --all`。
+自动化创建时，可用 `--db-password-stdin` 从标准输入读取一行密码。命令行参数不直接接收明文密码。启动时可用 `PEAR_PORT`、`PEAR_PG_PORT` 临时覆盖应用和数据库端口。更换正在运行的本机数据库端口前，请先[停止项目和专用数据库](#重启与停止)。
 
 ### 生成后增删功能
 
@@ -190,13 +190,18 @@ PEAR_PG_BIN="$(brew --prefix postgresql@14)/bin" pear-admin-laravel start
 
 ### 重启与停止
 
-| 操作 | 命令 | 效果 |
+在项目根目录执行以下命令。脚手架 2.0.4 新增 `db`、`stop` 和 `stop --all`，原有的 `tools/pear-local` 命令仍可使用。
+
+| 脚手架命令 | 项目脚本 | 效果 |
 | --- | --- | --- |
-| 启动或重启 | `pear-admin-laravel start` | 重新构建并启动后台，保留已有数据 |
-| 更换网页端口 | `PEAR_PORT=18083 pear-admin-laravel start` | 通过 [localhost:18083](http://localhost:18083/) 访问 |
-| 检查数据库 | `tools/pear-local db` | 启动本机专用 PostgreSQL 或用 `psql` 验证已有库连接，不执行应用迁移 |
-| 停止应用 | `tools/pear-local stop` | 停止 Web 和插件服务，保持 PostgreSQL 的运行状态 |
-| 全部停止 | `tools/pear-local stop --all` | 同时停止项目专用 PostgreSQL，保留全部文件和数据 |
+| `pear-admin-laravel start` | `tools/pear-local start` | 构建并启动或重启后台，保留已有数据 |
+| `pear-admin-laravel db` | `tools/pear-local db` | 启动本机专用 PostgreSQL，或用 `psql` 检查外接数据库连接，不执行应用迁移 |
+| `pear-admin-laravel stop` | `tools/pear-local stop` | 停止应用和插件服务，保持数据库的运行状态 |
+| `pear-admin-laravel stop --all` | `tools/pear-local stop --all` | 同时停止项目专用 PostgreSQL，保留数据，不停止外接数据库 |
+
+要临时更换网页端口，可运行 `PEAR_PORT=18083 pear-admin-laravel start`，然后访问 [localhost:18083](http://localhost:18083/)。
+
+> 2.0.0 和 2.0.1 生成的项目脚本会忽略 `--all`。请升级脚手架后使用 `pear-admin-laravel stop --all` 停止这些项目的专用数据库，无需重新生成项目。
 
 ### 删除生成的项目
 
@@ -209,7 +214,7 @@ pear-admin-laravel destroy my-admin
 
 **删除不可撤销。** 确认后，命令会先停止项目服务，再删除整个项目目录，包括未提交的代码、上传文件和本机专用数据库。需要保留的内容请先备份到目录外。外接 PostgreSQL 及其数据不受影响。自动化脚本可用 `--yes` 跳过输入目录名，仍会校验项目和进程归属。
 
-脚手架 2.0.2 新增 `stop --all` 和 `destroy`。升级脚手架后，`destroy` 也能处理 2.0.0 和 2.0.1 生成的项目。旧项目内的 `tools/pear-local` 不会自动更新，旧脚本会忽略 `--all`，数据库会继续运行。
+`destroy` 从脚手架 2.0.2 起提供，也能处理 2.0.0 和 2.0.1 生成的项目。
 
 ## 内置功能
 

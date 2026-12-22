@@ -1,4 +1,4 @@
-"""Check the installed start command using a generated project and a recording launcher."""
+"""Check installed project commands using a generated project and a recording launcher."""
 import json
 import os
 from pathlib import Path
@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+COMMANDS = (("start",), ("stop",), ("stop", "--all"), ("db",))
 STUB = """#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
@@ -18,7 +19,7 @@ sys.exit(int(os.environ["START_EXIT"]))
 """
 
 
-class Start(unittest.TestCase):
+class ProjectCommands(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.work = Path(cls.enterClassContext(tempfile.TemporaryDirectory(prefix="pear start "))).resolve()
@@ -35,9 +36,9 @@ class Start(unittest.TestCase):
     def setUp(self):
         self.record = self.work / self.id()
 
-    def start(self, directory, status=0):
+    def invoke(self, directory, args, status=0):
         env = dict(os.environ, START_RECORD=str(self.record), START_EXIT=str(status), PEAR_PORT="19765")
-        result = subprocess.run([self.cli, "start"], cwd=directory, env=env, capture_output=True,
+        result = subprocess.run([self.cli, *args], cwd=directory, env=env, capture_output=True,
                                 stdin=subprocess.DEVNULL, text=True, timeout=15)
         self.assertNotIn("Traceback", result.stderr)
         return result
@@ -45,31 +46,43 @@ class Start(unittest.TestCase):
     def test_init_prints_installed_command(self):
         self.assertIn("cd demo-admin\npear-admin-laravel start", self.instructions)
 
-    def test_start_forwards_arguments_environment_and_exit_code(self):
-        for status in (0, 37):
-            with self.subTest(status=status):
-                result = self.start(self.project, status)
-                self.assertEqual(result.returncode, status, result.stderr)
-                self.assertEqual(json.loads(self.record.read_text()),
-                                 [str(self.launcher), str(self.project), ["start"], "19765"])
-                self.record.unlink()
+    def test_commands_forward_arguments_environment_and_exit_code(self):
+        for args in COMMANDS:
+            for status in (0, 37):
+                with self.subTest(args=args, status=status):
+                    result = self.invoke(self.project, args, status)
+                    self.assertEqual(result.returncode, status, result.stderr)
+                    self.assertEqual(json.loads(self.record.read_text()),
+                                     [str(self.launcher), str(self.project), list(args), "19765"])
+                    self.record.unlink()
+
+    def test_invalid_options_do_not_reach_the_launcher(self):
+        for args in (("stop", "--al"), ("stop", "--force"), ("start", "--all"), ("db", "--all"), ("db", "other")):
+            with self.subTest(args=args):
+                self.assertEqual(self.invoke(self.project, args).returncode, 2)
+                self.assertFalse(self.record.exists())
 
     def test_non_project_does_not_execute_a_lookalike_launcher(self):
         rogue = self.work / "other/tools/pear-local"
         rogue.parent.mkdir(parents=True)
         rogue.write_text(STUB)
         rogue.chmod(0o755)
-        self.assertNotEqual(self.start(rogue.parents[1]).returncode, 0)
-        self.assertFalse(self.record.exists())
+        for args in COMMANDS:
+            with self.subTest(args=args):
+                self.assertNotEqual(self.invoke(rogue.parents[1], args).returncode, 0)
+                self.assertFalse(self.record.exists())
 
     def test_missing_and_linked_launchers_are_rejected(self):
         outside = self.work / "elsewhere"
         self.launcher.rename(outside)
         self.addCleanup(outside.replace, self.launcher)
-        self.assertNotEqual(self.start(self.project).returncode, 0)
-        self.launcher.symlink_to(outside)
-        self.assertNotEqual(self.start(self.project).returncode, 0)
-        self.assertFalse(self.record.exists())
+        for linked in (False, True):
+            if linked:
+                self.launcher.symlink_to(outside)
+            for args in COMMANDS:
+                with self.subTest(args=args, linked=linked):
+                    self.assertNotEqual(self.invoke(self.project, args).returncode, 0)
+                    self.assertFalse(self.record.exists())
 
 
 if __name__ == "__main__":

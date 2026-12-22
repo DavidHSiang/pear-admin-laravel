@@ -14,7 +14,7 @@ PACKAGE = Path(__file__).resolve().parent
 ROOT = PACKAGE.parents[1]
 COMMAND = "pear-admin-laravel"
 ARCHIVE = getattr(__loader__, "archive", None)
-VERSION = "2.0.3"
+VERSION = "2.0.4"
 
 
 def _core() -> bytes:
