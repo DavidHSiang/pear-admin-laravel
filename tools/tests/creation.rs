@@ -63,6 +63,43 @@ fn password_is_private(output: &Output, secret: &str) {
     }
 }
 
+fn without_departments(project: &Path) -> Result<()> {
+    for path in [
+        "plugins/dept",
+        "resources/views/system/dept",
+        "src/http/handlers/pear_access/departments.rs",
+    ] {
+        assert!(!project.join(path).exists(), "{path}");
+    }
+    for folder in [
+        "database",
+        "src",
+        "resources/pear",
+        "resources/views/system/user",
+        "tests",
+        "plugins",
+    ] {
+        for file in walkdir::WalkDir::new(project.join(folder)) {
+            let file = file?;
+            if file.file_type().is_file() && !file.path().extension().is_some_and(|ext| ext == "png") {
+                let body = fs::read_to_string(file.path())?;
+                for token in [
+                    "admin_dept",
+                    "dept_id",
+                    "deptId",
+                    "dept_name",
+                    "system:dept:",
+                    "/system/dept/",
+                    "部门管理",
+                ] {
+                    assert!(!body.contains(token), "{} contains {token}", file.path().display());
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn external_password_is_read_from_stdin_and_saved_privately() -> Result<()> {
     let work = workspace()?;
@@ -124,6 +161,8 @@ fn external_password_is_read_from_stdin_and_saved_privately() -> Result<()> {
     }
     let seed: Value = serde_json::from_slice(&fs::read(project.join("resources/pear/seed.json"))?)?;
     let owner = &seed["users"][0];
+    assert!(seed.get("depts").is_none());
+    without_departments(&project)?;
     assert_eq!(owner["initial_admin"], true);
     assert!(owner.get("password_hash").is_none() && owner.get("username").is_none());
     no_staging_dirs(work.path())
@@ -140,6 +179,7 @@ fn sqlite_creates_a_file_only_at_runtime_and_installs_portable_plugins() -> Resu
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let project = work.path().join("demo");
     assert!(!project.join("storage/pear-local/local.db").exists());
+    without_departments(&project)?;
     assert!(!project.join("plugins/dict").exists());
     let settings: Value = serde_json::from_slice(&fs::read(project.join("storage/pear-local/settings.json"))?)?;
     assert_eq!(settings["driver"], "sqlite");
@@ -160,6 +200,18 @@ fn sqlite_creates_a_file_only_at_runtime_and_installs_portable_plugins() -> Resu
     let plugin = fs::read_to_string(project.join("plugins/dict/src/mod.rs"))?;
     assert!(!plugin.contains("::text") && plugin.contains("crate::portable::row"));
     assert!(!project.join("plugins/mail").exists());
+    let output = Command::new(env!("CARGO_BIN_EXE_pear-admin-laravel"))
+        .current_dir(&project)
+        .env("PATH", work.path())
+        .args(["plugin", "install", "dept", "--enable"])
+        .output()?;
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(project.join("resources/views/system/dept/main.html").is_file());
+    assert!(fs::read_to_string(project.join("plugins/dept/src/departments.rs"))?.contains("/system/dept/tree"));
+    assert_eq!(
+        serde_json::from_slice::<Value>(&fs::read(project.join("plugins/enabled.json"))?)?,
+        serde_json::json!(["dept", "dict"])
+    );
     Ok(())
 }
 
@@ -221,6 +273,10 @@ fn mysql_and_redis_use_independent_private_credentials() -> Result<()> {
             && env.contains("CACHE_STORE=redis")
     );
     assert!(fs::read_to_string(project.join("database/pear/schema.sql"))?.contains("AUTO_INCREMENT"));
+    assert!(project.join("plugins/dept/src/mod.rs").is_file());
+    assert!(project.join("resources/views/system/dept/main.html").is_file());
+    assert!(fs::read_to_string(project.join("plugins/dept/routes/policy.rs"))?.contains("system:dept:main"));
+    assert!(fs::read_to_string(project.join("plugins/enabled.json"))?.contains("\"dept\""));
     Ok(())
 }
 

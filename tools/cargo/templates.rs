@@ -1,6 +1,10 @@
 //! Only exact, allowlisted data files can enter a project. The downloaded snapshot is never executed.
+mod account_tests;
+mod accounts;
 mod admin;
+mod department;
 pub(crate) mod driver;
+mod organization;
 mod title;
 
 use crate::{plugins, release};
@@ -95,14 +99,14 @@ fn edit(core: &Path, name: &str, changes: &[(&str, &str, usize)]) -> Result<()> 
     Ok(())
 }
 
-fn unpack<T: Read + Seek>(reader: T, core: bool) -> Result<TempDir> {
+fn unpack<T: Read + Seek>(reader: T, include_core: bool) -> Result<TempDir> {
     let mut zip = ZipArchive::new(reader)?;
     let temp = tempfile::Builder::new().prefix("pear-library-").tempdir()?;
     let root = temp.path();
     for (hash, name) in entries() {
         let path = if name.starts_with("plugins/") {
             root.join(name)
-        } else if core {
+        } else if include_core || department::source(name) {
             root.join("core").join(name)
         } else {
             continue;
@@ -117,8 +121,9 @@ fn unpack<T: Read + Seek>(reader: T, core: bool) -> Result<TempDir> {
     )?;
     fs::write(root.join("plugins/mail/README.md"), include_str!("templates/mail.md"))?;
     title::plugins(&root.join("plugins"))?;
-    if core {
-        let core = root.join("core");
+    let core = root.join("core");
+    department::extract(&core, &root.join("plugins"))?;
+    if include_core {
         admin::configure(&core)?;
         title::core(&core)?;
         let manifest = core.join("Cargo.toml");
@@ -177,8 +182,9 @@ mod tests {
         if !LOCAL.is_empty() {
             let temp = unpack(Cursor::new(LOCAL), true)?;
             let library = plugins::discover(&temp.path().join("plugins"))?;
-            ensure!(library.len() == 9);
-            ensure!(plugins::defaults(&library)?.len() == 5);
+            ensure!(library.len() == 10);
+            let enabled = plugins::defaults(&library)?;
+            ensure!(enabled.len() == 6 && enabled.contains("dept"));
             let core = temp.path().join("core");
             ensure!(!core.join("plugins").exists() && !core.join("tools/Cargo.toml").exists());
             for (src, name) in [("plugin.toml", "mail.toml"), ("README.md", "mail.md")] {

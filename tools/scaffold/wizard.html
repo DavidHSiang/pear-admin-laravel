@@ -471,6 +471,10 @@
                 place-items: center;
                 flex-shrink: 0;
             }
+            [data-id='dept'] {
+                --bg: #ebf5ff;
+                --fg: #2469a1;
+            }
             [data-id='dict'] {
                 --bg: #e8f6f0;
                 --fg: #168160;
@@ -1168,7 +1172,7 @@
                                         基础功能
                                         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></svg>
                                     </summary>
-                                    <p>登录、工作台、个人中心、用户管理、角色管理、权限管理、部门管理</p>
+                                    <p>登录、工作台、个人中心、用户管理、角色管理、权限管理</p>
                                 </details>
                                 <div class="summary">
                                     <div class="label">随项目启用<small id="selectedCount"></small></div>
@@ -1209,6 +1213,7 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
             const config = __CONFIG__;
             const $ = (id) => document.getElementById(id);
             const paths = {
+                dept: 'M9 3h6v5H9zM3 16h6v5H3zm12 0h6v5h-6zM12 8v4m-6 4v-4h12v4',
                 dict: 'M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14',
                 photo: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-2 14 5-5 4 4 5-6 4 5M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0',
                 mail: 'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Zm-2 2 10 7L22 7',

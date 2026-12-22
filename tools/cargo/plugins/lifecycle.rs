@@ -86,10 +86,18 @@ fn apply(action: Action, root: &Path, folder: &Path, available: &Path) -> Result
     match action {
         Action::List { json } => {
             let installed = discover(folder)?;
-            list(&installed, &enabled(folder, &installed)?, &discover(available)?, json)?;
+            let mut library = discover(available)?;
+            if built_in_departments(root) {
+                library.remove("dept");
+            }
+            list(&installed, &enabled(folder, &installed)?, &library, json)?;
         }
         Action::Install { id, path, enable } => {
             let source = source(id, path, root, available)?;
+            ensure!(
+                source.id != "dept" || !built_in_departments(root),
+                "该项目已内置部门管理，无需重复安装。"
+            );
             change(root, &source.id, Some(&source), enable, None)?;
         }
         Action::Make { id } => change(root, &id, None, true, None)?,
@@ -155,6 +163,11 @@ fn expand(path: &Path) -> Result<PathBuf> {
         Ok(rest) => Ok(PathBuf::from(std::env::var_os("HOME").context("请设置 HOME 或使用绝对路径。")?).join(rest)),
         Err(_) => Ok(path.to_owned()),
     }
+}
+
+// Earlier projects and the reference application already register these routes in their core.
+fn built_in_departments(root: &Path) -> bool {
+    root.join("src/http/handlers/pear_access/departments.rs").is_file()
 }
 
 fn source(id: Option<String>, path: Option<PathBuf>, root: &Path, available: &Path) -> Result<Plugin> {

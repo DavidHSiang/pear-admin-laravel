@@ -43,6 +43,10 @@ fn replace(root: &Path, file: &str, from: &str, to: &str) -> Result<()> {
 }
 
 pub(crate) fn plugin(root: &Path, id: &str, driver: Driver) -> Result<()> {
+    if id == "dept" {
+        super::accounts::plugin(root, driver)?;
+        super::organization::plugin(root, driver)?;
+    }
     if driver == Driver::Postgres {
         return Ok(());
     }
@@ -69,6 +73,18 @@ pub(crate) fn core(root: &Path, driver: Driver, redis: bool) -> Result<()> {
         replace(root, ".env.example", "SESSION_DRIVER=database", "SESSION_DRIVER=redis")?;
         replace(root, ".env.example", "CACHE_STORE=database", "CACHE_STORE=redis")?;
     }
+    if driver != Driver::Postgres {
+        portable(root, driver)?;
+    }
+    if root.join("src/http/handlers/pear_access.rs").is_file() {
+        super::accounts::core(root, driver)?;
+        super::organization::core(root, driver)?;
+        super::account_tests::core(root)?;
+    }
+    Ok(())
+}
+
+fn portable(root: &Path, driver: Driver) -> Result<()> {
     let (url, init) = match driver {
         Driver::Postgres => return Ok(()),
         Driver::Sqlite => (

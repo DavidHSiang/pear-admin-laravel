@@ -15,11 +15,11 @@
 
 ## 项目简介
 
-Pear Admin v2.1 是一套基于 Rust 的后台管理系统和项目脚手架。核心内置用户、部门、角色和权限管理，支持按角色分配菜单与按钮权限。
+Pear Admin v2.1 是一套基于 Rust 的后台管理系统和项目脚手架。核心内置用户、角色和权限管理，支持按角色分配菜单与按钮权限。
 
 后端使用 Laravel for Rust 0.3.0，登录页使用 Inertia、React 和 TypeScript，工作台沿用 Pear Admin Layui 的多页签、主题和弹窗交互。运行本项目无需安装 Flask。
 
-v2.1 将脚手架迁移到 Rust，保留 v2.0 的九个源码插件。创建项目时可选择需要的功能，生成后也能增删。详见[插件开发与升级](docs/plugins.md)、[v2.1 实现与验收](docs/v2.1.md)和[v2.0 历史记录](docs/v2.0.md)。
+v2.1 将脚手架迁移到 Rust。创建项目时可选择需要的功能，生成后也能增删插件。详见[插件开发与升级](docs/plugins.md)、[v2.1 实现与验收](docs/v2.1.md)和[v2.0 历史记录](docs/v2.0.md)。
 
 标签 `v1.0` 对应首个验收版本，功能和界面以 [Pear Admin Flask](https://gitee.com/lunarlanding/pear-admin-flask) 的 [`master@97eda740`](https://gitee.com/lunarlanding/pear-admin-flask/blob/97eda740fee635740f145757a6ced9488f9e6174/README.md) 为参照。
 
@@ -27,22 +27,22 @@ v2.1 将脚手架迁移到 Rust，保留 v2.0 的九个源码插件。创建项�
 
 用 `pear-admin-laravel init` 可以在浏览器中选择功能，生成一个独立的 Laravel for Rust 后台。要直接运行仓库里的完整后台，请看[快速开始](#快速开始)。
 
-> **v2.1.2** 可分别设置项目目录名和系统显示名称。向导默认仅创建基础功能，按需勾选插件。新项目支持 PostgreSQL、SQLite 或 MySQL，可选用 Redis 存储会话和缓存。仓库根目录的演示后台仍使用 PostgreSQL。
+> **v2.1.3** 将部门管理改为可选插件。向导默认仅创建基础功能，需要部门树和用户分组时勾选「部门管理」即可。新项目支持 PostgreSQL、SQLite 或 MySQL，可选用 Redis 存储会话和缓存。
 
 ### 安装 v2.1 原生脚手架
 
-v2.1 的命令行、向导服务、插件管理和本机测试邮箱均由 Rust 实现，安装和运行无需 Python。支持 macOS 和 Linux。查看 [v2.1.2 中文更新说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.1.2)。
+v2.1 的命令行、向导服务、插件管理和本机测试邮箱均由 Rust 实现，安装和运行无需 Python。支持 macOS 和 Linux。查看 [v2.1.3 中文更新说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.1.3)。
 
 #### 直接下载安装（推荐）
 
 无需克隆仓库。请下载适合自己平台的安装文件和同一行的校验文件，放在同一目录。
 
-| 适用平台 | v2.1.2 安装文件 | SHA-256 |
+| 适用平台 | v2.1.3 安装文件 | SHA-256 |
 | --- | --- | --- |
-| Apple 芯片的 Mac | [原生可执行文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.2/pear-admin-laravel-aarch64-apple-darwin) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.2/pear-admin-laravel-aarch64-apple-darwin.sha256) |
-| macOS 或 Linux，已安装 Rust 和 Cargo | [Cargo 源码包](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.2/pear-admin-laravel-2.1.2.crate) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.2/pear-admin-laravel-2.1.2.crate.sha256) |
+| Apple 芯片的 Mac | [原生可执行文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.3/pear-admin-laravel-aarch64-apple-darwin) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.3/pear-admin-laravel-aarch64-apple-darwin.sha256) |
+| macOS 或 Linux，已安装 Rust 和 Cargo | [Cargo 源码包](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.3/pear-admin-laravel-2.1.3.crate) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.3/pear-admin-laravel-2.1.3.crate.sha256) |
 
-**Apple 芯片的 Mac** 可在下载目录直接校验并安装。可执行文件已内嵌向导、核心模板和九个插件。
+**Apple 芯片的 Mac** 可在下载目录直接校验并安装。可执行文件已内嵌向导、核心模板和十个插件。
 
 ```sh
 shasum -a 256 -c pear-admin-laravel-aarch64-apple-darwin.sha256 &&
@@ -55,9 +55,9 @@ chmod +x pear-admin-laravel-aarch64-apple-darwin &&
 **用 Cargo 源码包安装**时，在下载目录中执行以下命令。Linux 上也可用 `sha256sum -c` 校验。
 
 ```sh
-shasum -a 256 -c pear-admin-laravel-2.1.2.crate.sha256 &&
-tar -xzf pear-admin-laravel-2.1.2.crate &&
-cargo install --path pear-admin-laravel-2.1.2 --locked
+shasum -a 256 -c pear-admin-laravel-2.1.3.crate.sha256 &&
+tar -xzf pear-admin-laravel-2.1.3.crate &&
+cargo install --path pear-admin-laravel-2.1.3 --locked
 ```
 
 #### 通过 Cargo 安装
@@ -79,7 +79,7 @@ command -v pear-admin-laravel
 pear-admin-laravel --version
 ```
 
-使用上方的 v2.1.2 附件时应显示 `pear-admin-laravel 2.1.2`。若仍显示旧版，请检查 PATH 中 `~/.local/bin` 和 `~/.cargo/bin` 的先后顺序。
+使用上方的 v2.1.3 附件时应显示 `pear-admin-laravel 2.1.3`。若仍显示旧版，请检查 PATH 中 `~/.local/bin` 和 `~/.cargo/bin` 的先后顺序。
 
 ### 更新脚手架
 
@@ -169,10 +169,13 @@ pear-admin-laravel start
 
 ### 选择范围
 
-每个项目都保留 Laravel 的初始化结构、`.agents/skills/`、`AGENTS.md` 和 `CLAUDE.md`，以及登录、工作台、个人中心、用户、角色、权限和部门管理。
+每个项目都保留 Laravel 的初始化结构、`.agents/skills/`、`AGENTS.md` 和 `CLAUDE.md`，以及登录、工作台、个人中心、用户、角色和权限管理。
+
+> 从 v2.1.3 起，「部门管理」默认不勾选。创建时可用 `pear-admin-laravel init team-admin --plugins dept`，也可在基础项目中执行 `pear-admin-laravel plugin install dept --enable` 后重启应用。v2.1.2 及以前生成的项目和仓库演示后台仍内置部门管理，无需重复安装。
 
 | 可选内容 | 命令行名称 | 关联功能 |
 | --- | --- | --- |
+| 部门管理 | `dept` | 部门树、用户所属部门与按部门筛选 |
 | 数据字典 | `dict` | 字典分类与字典项 |
 | 图片上传 | `photo` | 图片管理与个人头像裁剪 |
 | 邮件管理 | `mail` | 邮件发送、发送记录与本机测试邮箱 |
@@ -182,7 +185,7 @@ pear-admin-laravel start
 
 生成器先写入核心，再复制勾选的插件，生成相应路由注册、页面、数据库迁移、菜单权限、专用依赖和测试。未勾选的插件源码不会进入新工程。生成结果不会复制原仓库的 Git 历史、本地配置、运行数据、GSD 记录或脚手架本身。
 
-选择「全部功能」会安装九个插件。前五项随项目启用，后四项按需启用，保留 v1.0 的默认后台体验。每个工程的启用列表保存在 `plugins/enabled.json`。停用保留源码，卸载将源码备份到工程外并移除注册和发布文件，两种操作都保留已有数据库记录。
+选择「全部功能」会安装十个插件。前六项随项目启用，后四项按需启用，保留 v1.0 的默认后台体验。每个工程的启用列表保存在 `plugins/enabled.json`。停用保留源码，卸载将源码备份到工程外并移除注册和发布文件，两种操作都保留已有数据库记录。
 
 ### 无界面创建
 

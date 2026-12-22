@@ -10,7 +10,7 @@ fn enabled() -> Application {
 }
 
 async fn recorded_address(app: &Application, peer: [u8; 4]) -> String {
-    app.get("/system/dept/")
+    app.get("/system/user/add")
         .with_ip(peer)
         .header("x-forwarded-for", "203.0.113.41")
         .with_session(admin())

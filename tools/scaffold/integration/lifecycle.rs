@@ -99,7 +99,16 @@ async fn real_project_uses_configured_plugins_and_existing_grants() {
     let permissions = app.post("/system/power/data").with_session(admin.clone()).await;
     permissions.assert_ok();
     let state = std::env::var("PEAR_EXPECT").unwrap();
-    for id in ["article", "dict"] {
+    let departments = state.split(',').any(|p| p == "dept");
+    for path in ["/system/user/", "/system/user/add", "/system/user/edit/1"] {
+        let response = app.get(path).with_session(admin.clone()).await;
+        response.assert_ok();
+        assert_eq!(response.text().contains("/system/dept/tree"), departments, "{path}");
+    }
+    let users = app.get("/system/user/data").with_session(admin.clone()).await;
+    users.assert_ok();
+    assert_eq!(users.text().contains("dept_name"), departments);
+    for id in ["article", "dept", "dict"] {
         let path = format!("/system/{id}/");
         let visible = state.split(',').any(|p| p == id);
         assert_eq!(menu.text().contains(&path), visible, "menu {path}");

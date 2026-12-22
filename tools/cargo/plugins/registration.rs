@@ -168,7 +168,11 @@ pub(super) fn render(plugins: &Catalog) -> Result<Outputs> {
         }
     }
     modules.push_str("\npub static INSTALLED: &[Plugin] = &[");
-    if !registry.is_empty() {
+    if plugins.len() == 1 {
+        // rustfmt keeps a single struct literal next to the slice brackets.
+        let single = registry.trim_end_matches(",\n").replace("\n    ", "\n");
+        modules.push_str(single.trim_start());
+    } else if !registry.is_empty() {
         modules.push('\n');
         modules.push_str(&registry);
     }
@@ -205,11 +209,30 @@ fn migrations(plugin: &Plugin, outputs: &mut Outputs) -> Result<String> {
     static SQL_NAME: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^[0-9]{4}_[0-9]{2}_[0-9]{2}_[0-9]{6}_[a-z0-9_]+\.sql$").unwrap());
     let key = &plugin.id;
-    for name in filenames(&plugin.path.join("database/migrations"), ".sql")? {
+    let folder = plugin.path.join("database/migrations");
+    let guards = filenames(&folder, ".exists")?;
+    for name in filenames(&folder, ".sql")? {
         ensure!(SQL_NAME.is_match(&name), "迁移文件名不符合 Laravel 规范 {name}");
-        let target = format!("database/migrations/{}.rs", name.trim_end_matches(".sql"));
+        let stem = name.trim_end_matches(".sql");
+        let target = format!("database/migrations/{stem}.rs");
+        // A matching .exists query returns a row when a legacy schema already has this change.
+        let guard = if guards.contains(&format!("{stem}.exists")) {
+            format!(
+                r#"if tx
+        .query(include_str!("../../plugins/{key}/database/migrations/{stem}.exists"))
+        .select_one()
+        .await?
+        .is_some()
+    {{
+        return Ok(());
+    }}
+    "#
+            )
+        } else {
+            String::new()
+        };
         let code = migration(&format!(
-            r#"tx.query(include_str!("../../plugins/{key}/database/migrations/{name}"))
+            r#"{guard}tx.query(include_str!("../../plugins/{key}/database/migrations/{name}"))
         .unprepared()
         .await?;
     Ok(())"#

@@ -198,7 +198,7 @@ impl Site {
             .collect();
         assert_eq!(active, expected);
         let auth = self.artisan(&["check", "auth"])?;
-        for id in ["article", "dict"] {
+        for id in ["article", "dept", "dict"] {
             assert_eq!(auth.contains(&format!("/system/{id}/")), expected.contains(&id));
         }
         run(self.app("cargo").env("PEAR_EXPECT", expected.join(",")).args([
@@ -260,6 +260,14 @@ fn lifecycle_preserves_grants_and_data_across_reinstallation() -> Result<()> {
     let site = Site::create(&work.path().canonicalize()?)?;
     site.build()?;
     assert_eq!(site.sql("SELECT to_regclass('admin_dict_type') IS NULL")?, "t");
+    assert_eq!(site.sql("SELECT to_regclass('admin_dept') IS NULL")?, "t");
+    assert_eq!(
+        site.sql(
+            "SELECT count(*) FROM information_schema.columns WHERE table_name='admin_user' AND column_name='dept_id'"
+        )?,
+        "0"
+    );
+    site.verify(&[])?;
     site.plugin(&["install", "dict"])?;
     site.plugin(&["make", "article"])?;
     site.build()?;
@@ -292,17 +300,31 @@ fn lifecycle_preserves_grants_and_data_across_reinstallation() -> Result<()> {
     );
 
     site.sql("INSERT INTO admin_dict_type(type_name,type_code,enable) VALUES ('Preserve','v2',1)")?;
+    site.plugin(&["install", "dept", "--enable"])?;
+    site.build()?;
+    site.verify(&["article", "dept"])?;
+    assert_eq!(
+        site.sql("SELECT count(*) FROM admin_user WHERE dept_id IS NOT NULL")?,
+        "0"
+    );
+    assert_eq!(site.sql("SELECT count(*) FROM admin_dept")?, "5");
+    site.sql("INSERT INTO admin_dept(dept_name) VALUES ('Preserve')")?;
+    site.sql("UPDATE admin_user SET dept_id=(SELECT id FROM admin_dept WHERE dept_name='Preserve') WHERE id=1")?;
+    site.plugin(&["disable", "dept"])?;
     site.plugin(&["enable", "dict"])?;
     site.verify(&["article", "dict"])?;
     site.verify_login("changed_password_survives_reinit_and_restart")?;
     site.plugin(&["disable", "dict"])?;
     site.verify(&["article"])?;
-    for id in ["dict", "article"] {
+    for id in ["dict", "article", "dept"] {
         site.plugin(&["uninstall", id, "--backup-dir", "../backups"])?;
         assert!(!site.project.join("plugins").join(id).exists());
     }
     site.build()?;
     site.verify(&[])?;
+    let saved_department =
+        "SELECT count(*) FROM admin_dept d JOIN admin_user u ON u.dept_id=d.id WHERE u.id=1 AND d.dept_name='Preserve'";
+    assert_eq!(site.sql(saved_department)?, "1");
     let existing = "SELECT count(*) FROM admin_dict_type WHERE type_code='v2'";
     assert_eq!(site.sql(existing)?, "1");
     let backup = fs::read_dir(work.path().join("backups"))?
@@ -312,6 +334,7 @@ fn lifecycle_preserves_grants_and_data_across_reinstallation() -> Result<()> {
         .find(|dir| dir.is_dir())
         .context("missing article backup")?;
     site.plugin(&["install", "dict"])?;
+    site.plugin(&["install", "dept", "--enable"])?;
     run(site
         .command(&site.cli)
         .args(["plugin", "install", "--path"])
@@ -319,7 +342,8 @@ fn lifecycle_preserves_grants_and_data_across_reinstallation() -> Result<()> {
     site.plugin(&["enable", "article"])?;
     site.plugin(&["enable", "dict"])?;
     site.build()?;
-    site.verify(&["article", "dict"])?;
+    site.verify(&["article", "dept", "dict"])?;
+    assert_eq!(site.sql(saved_department)?, "1");
     assert_eq!(site.sql(existing)?, "1");
     assert_eq!(
         site.sql("SELECT count(*) FROM admin_power WHERE code='system:article:main'")?,

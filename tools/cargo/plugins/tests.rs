@@ -352,17 +352,52 @@ fn make_detects_reserved_routes_and_concurrent_mutation() -> Result<()> {
     Ok(())
 }
 
-// A source checkout has the complete application, while the published CLI crate is deliberately thin.
 #[test]
-fn checkout_all_512_selections_match_sources_and_v2_registration() -> Result<()> {
+fn existing_department_routes_prevent_duplicate_installation() -> Result<()> {
+    let f = Fixture::new()?;
+    let plugin = f.plugin("dept", "default_enabled=true")?;
+    let access = f.root.join("src/http/handlers/pear_access");
+    fs::create_dir_all(&access)?;
+    fs::write(access.join("departments.rs"), "// existing routes")?;
+    let before = f.snapshot()?;
+    let err = f.run(&["install", "dept", "--enable"]).unwrap_err();
+    assert!(err.to_string().contains("已内置部门管理"));
+    let err = f.run(&["install", "--path", plugin.to_str().unwrap()]).unwrap_err();
+    assert!(err.to_string().contains("已内置部门管理"));
+    assert_eq!(f.snapshot()?, before);
+    Ok(())
+}
+
+#[test]
+#[cfg(pear_checkout)]
+fn checkout_matches_v2_registration() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    if !root.join("pear-project.json").is_file() {
-        return Ok(());
-    }
     let catalog = discover(&root.join("plugins"))?;
     assert_eq!(catalog.len(), 9);
     let original = fs::read_to_string(root.join("Cargo.toml"))?;
     assert_eq!(manifest(&original, &catalog)?, original);
+    let output = registration::render(&catalog)?;
+    let state: Value = serde_json::from_slice(&fs::read(root.join("pear-project.json"))?)?;
+    assert_eq!(output.len(), state["files"].as_object().unwrap().len());
+    for (path, data) in output {
+        use sha2::Digest;
+        assert_eq!(
+            hex::encode(sha2::Sha256::digest(&data)),
+            state["files"][&path],
+            "{path}"
+        );
+        assert!(fs::read(root.join(&path))? == data, "{path}");
+    }
+    Ok(())
+}
+
+#[test]
+#[cfg(pear_checkout)]
+fn all_1024_selections_match_generated_sources() -> Result<()> {
+    let library = crate::templates::load(true)?;
+    let catalog = discover(&library.path().join("plugins"))?;
+    assert_eq!(catalog.len(), 10);
+    let original = fs::read_to_string(library.path().join("core/Cargo.toml"))?;
     let mut assets = BTreeMap::new();
     let mut sources = BTreeMap::new();
     for (id, plugin) in &catalog {
@@ -387,7 +422,7 @@ fn checkout_all_512_selections_match_sources_and_v2_registration() -> Result<()>
         sources.insert(id, references);
     }
     let mut valid = 0;
-    for mask in 0..512 {
+    for mask in 0..(1 << catalog.len()) {
         let subset: Catalog = catalog
             .iter()
             .enumerate()
@@ -441,20 +476,13 @@ fn checkout_all_512_selections_match_sources_and_v2_registration() -> Result<()>
         ] {
             assert_eq!(cargo["dependencies"].get(dependency).is_some(), has(plugin));
         }
-        if mask == 511 {
-            let state: Value = serde_json::from_slice(&fs::read(root.join("pear-project.json"))?)?;
-            assert_eq!(output.len(), state["files"].as_object().unwrap().len());
-            for (path, data) in output {
-                use sha2::Digest;
-                assert_eq!(
-                    hex::encode(sha2::Sha256::digest(&data)),
-                    state["files"][&path],
-                    "{path}"
-                );
-                assert!(fs::read(root.join(&path))? == data, "{path}");
-            }
-        }
+        assert_eq!(
+            published
+                .keys()
+                .any(|name| name.starts_with("resources/views/system/dept/")),
+            has("dept")
+        );
     }
-    assert_eq!(valid, 384);
+    assert_eq!(valid, 768);
     Ok(())
 }

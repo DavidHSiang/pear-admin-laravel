@@ -4,7 +4,7 @@
 
 ## 从一个可访问的后台页面开始
 
-以下示例使用 v2.1 原生脚手架。请先按[安装说明](../README.md#项目脚手架)下载 v2.1.2，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
+以下示例使用 v2.1 原生脚手架。请先按[安装说明](../README.md#项目脚手架)下载 v2.1.3，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
 
 从 v2.1.1 起，新工程支持 PostgreSQL、SQLite 和 MySQL。安装内置插件时，脚手架会根据工程的数据库类型生成相应代码和迁移。仓库根目录的演示后台使用 PostgreSQL。
 
@@ -117,7 +117,7 @@ service = "mailbox"
 
 ## 迁移与权限
 
-1. 将适用于目标数据库的 SQL 迁移放在插件的 `database/migrations/`，例如 `2026_12_22_000001_create_articles.sql`。同一工程的迁移名称应唯一。已执行的迁移按名称记录，结构变更请追加新文件。
+1. 将适用于目标数据库的 SQL 迁移放在插件的 `database/migrations/`，例如 `2026_12_22_000001_create_articles.sql`。同一工程的迁移名称应唯一。已执行的迁移按名称记录，结构变更请追加新文件。兼容旧库时，从 v2.1.3 起可用同名 `.exists` 文件写入检查查询。查询返回至少一行时跳过该条迁移的 SQL。
 2. 在 `permissions/menu.json` 维护 `powers`。菜单类型为 `"1"`，按钮为 `"2"`，每项使用稳定的权限码及正整数 ID。对应角色的初始授权可写入 `roles`。参见[字典权限](../plugins/dict/permissions/menu.json)。
 3. 首次安装时迁移会写入菜单及归属，停用状态下隐藏。对于已迁移的插件，追加菜单后依次运行下面的命令，增量补入新项。现有菜单名称、手工授权和撤权会保留。修改已存在的记录请通过管理页面或显式的前向迁移完成。
 
@@ -127,11 +127,19 @@ pear-admin-laravel start
 pear-admin-laravel artisan admin init
 ```
 
+## 部门管理
+
+从 v2.1.3 起，创建项目时默认不勾选「部门管理」。用户管理直接显示完整列表，新建和编辑用户无需选择部门。需要组织层级时，可在向导中勾选「部门管理」，或执行 `pear-admin-laravel init team-admin --plugins dept`。
+
+也可以在新建的基础项目中用同一版脚手架执行 `pear-admin-laravel plugin install dept --enable`，再重启应用。已有用户保持原样，可在用户编辑页分配部门。停用后，部门菜单、用户列表的部门树和表单中的部门选择器一同隐藏。重新启用可继续使用原有数据。
+
+v2.1.2 及更早版本生成的项目和仓库演示后台已内置部门管理。更新脚手架不会改变这些项目的代码或数据库。
+
 ## 从 v1.0 升级
 
 先备份完整 PostgreSQL 数据库、应用密钥、配置、上传目录和自定义代码。基础数据导出的 JSON 只覆盖组织、用户与权限相关数据。建议先在还原出的副本上验证升级。
 
-使用包含九个插件的完整工程连接已有数据库，先运行迁移。使用本机命令时，在同一工程保留原来的 `storage/` 和端口设置后执行 `pear-admin-laravel start`。自管部署可在正确的环境下运行 `cargo run --locked -- migrate --force`。这一步为原有菜单建立插件归属。核对账号、授权、菜单和业务数据后再裁减插件。
+使用选择「全部功能」的完整工程连接已有数据库，先运行迁移。使用本机命令时，在同一工程保留原来的 `storage/` 和端口设置后执行 `pear-admin-laravel start`。自管部署可在正确的环境下运行 `cargo run --locked -- migrate --force`。这一步为原有菜单建立插件归属。核对账号、授权、菜单和业务数据后再裁减插件。
 
 日常升级请勿运行 `admin init --force` 或 `admin import --force`，这两条命令会重置基础数据。回退版本时使用升级前的备份与匹配源码。
 

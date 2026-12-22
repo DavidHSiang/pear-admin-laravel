@@ -19,15 +19,15 @@ pub const HOOKS: Hooks = Hooks {
 async fn finish() -> laravel::Result<()> {
     eprintln!("所有初始化完毕");
     eprintln!("第一个请求来之前加载");
-    // The example plugin inspects the department tree at startup, including CLI boots before migration.
-    let initialized = db::default_connection()?.schema().has_table("admin_dept").await;
+    // Console commands may boot before the first migration.
+    let initialized = db::default_connection()?.schema().has_table("admin_role").await;
     if matches!(initialized, Ok(true))
-        && db::query!("SELECT id FROM admin_dept ORDER BY sort")
+        && db::query!("SELECT id FROM admin_role ORDER BY sort")
             .select()
             .await
             .is_err()
     {
-        tracing::warn!("示例插件未能读取部门信息");
+        tracing::warn!("示例插件未能读取角色信息");
     }
     Ok(())
 }
