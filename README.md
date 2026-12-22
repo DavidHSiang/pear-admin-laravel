@@ -27,16 +27,40 @@ Pear Admin v2.0 是一套基于 Rust 和 PostgreSQL 的后台管理系统和项�
 
 用 `pear-admin-laravel init` 可以在浏览器中选择功能，生成一个独立的 Laravel for Rust 后台。要直接运行仓库里的完整后台，请看[快速开始](#快速开始)。
 
-### 安装与创建
+### 直接下载安装（推荐）
 
-在 macOS 或 Linux 上准备 Python 3.11+ 和 Cargo。下载或克隆本仓库，进入根目录运行一次安装命令。
+[下载脚手架 v2.0.2（20.1 MiB）](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.2/pear-admin-laravel) · [下载 SHA-256 校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.2/pear-admin-laravel.sha256) · [版本说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.0.2)
+
+脚手架将浏览器向导、Laravel 核心模板和九个插件打包成一个文件，无需克隆仓库或解压源码。支持 macOS 和 Linux。安装需要 Python 3.11+，创建项目还需要 Cargo。
+
+将上面两个文件保存到同一个空目录，或在空目录中执行以下命令下载。
 
 ```sh
-./pear-admin-laravel install
-export PATH="$HOME/.local/bin:$PATH"
+url=https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.2
+curl -fLO "$url/pear-admin-laravel"
+curl -fLO "$url/pear-admin-laravel.sha256"
 ```
 
-命令行工具、核心模板和插件源码会一起安装到 `~/.local/bin/pear-admin-laravel`。以后可在其他目录独立使用，无需保留原仓库或 Git 历史。已安装旧版时，执行 `./pear-admin-laravel install --upgrade`，终端会显示旧命令的备份位置。也可跳过安装，在仓库根目录执行 `./pear-admin-laravel init ../my-admin`。
+在下载目录中校验文件。macOS 用户运行 `shasum -a 256 -c pear-admin-laravel.sha256`，Linux 用户运行 `sha256sum -c pear-admin-laravel.sha256`。确认输出 `pear-admin-laravel: OK` 后执行安装。
+
+```sh
+python3 ./pear-admin-laravel install
+export PATH="$HOME/.local/bin:$PATH"
+pear-admin-laravel --version
+```
+
+看到 `pear-admin-laravel 2.0.2` 即安装成功。命令安装在 `~/.local/bin/pear-admin-laravel`。如果新终端找不到该命令，请将上面的 `export` 行加入 `~/.zshrc` 或 `~/.bashrc`。
+
+**升级已有安装**时，在下载目录执行 `python3 ./pear-admin-laravel install --upgrade`。安装器会备份旧命令并显示备份位置。
+
+<details>
+<summary>从源码安装（可选）</summary>
+
+下载或克隆本仓库后，在仓库根目录执行 `./pear-admin-laravel install`，再按上面的步骤设置 `PATH` 并检查版本。也可以跳过安装，直接执行 `./pear-admin-laravel init ../my-admin`。
+
+</details>
+
+### 创建项目
 
 切换到存放新项目的父目录，运行以下命令。
 
@@ -122,7 +146,7 @@ tools/pear-local start
 
 ### 准备环境
 
-以下步骤使用 macOS 或 Linux 终端。下载或克隆本仓库后，请以普通用户身份进入项目根目录。
+请在 macOS 或 Linux 终端中以普通用户身份进入项目根目录。使用脚手架创建项目后，进入生成的目录即可。要运行仓库里的完整后台，请下载或克隆本仓库并进入仓库根目录。
 
 | 依赖 | 版本及用途 |
 | --- | --- |
@@ -137,9 +161,9 @@ tools/pear-local start
 tools/pear-local start
 ```
 
-首次启动时，脚本会生成应用密钥，创建独立的 PostgreSQL 数据库 `pear_app`，安装前端依赖并构建前后端。仓库完整版本首次迁移会写入 5 个部门、31 项权限、2 个角色和 3 个账号，无需手动执行 `admin init`。
+首次启动时，脚本会生成应用密钥、安装前端依赖、构建前后端并执行数据库迁移。默认使用本机独立数据库 `pear_app`。如果在向导中选择了已有 PostgreSQL，脚本会连接指定的数据库。仓库完整版本首次迁移会写入 5 个部门、31 项权限、2 个角色和 3 个账号，无需手动执行 `admin init`。
 
-看到 `Pear Admin http://localhost:18082/` 后，打开 [本机后台](http://localhost:18082/)，使用账号 `admin` 和初始密码 `123456`，填入图片验证码后登录。建议首次登录后点击右上角的用户图标，选择「基本资料 → 更改密码」。
+打开终端显示的后台地址，默认为 [http://localhost:18082/](http://localhost:18082/)。使用账号 `admin` 和初始密码 `123456`，填入图片验证码后登录。建议首次登录后点击右上角的用户图标，选择「基本资料 → 更改密码」。
 
 > 默认配置用于受信任的本机环境。请勿将带有初始账号和密码的实例直接暴露到公网。
 
