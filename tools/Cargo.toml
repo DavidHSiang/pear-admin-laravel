@@ -11,9 +11,16 @@ keywords = ["laravel", "pear-admin", "scaffold", "cli", "postgresql"]
 categories = ["command-line-utilities", "development-tools"]
 build = "cargo/build.rs"
 include = [
-    "/cargo/**/*.rs", "/cargo/README.md", "/Cargo.lock",
-    "/scaffold/wizard.html", "/scaffold/README.template.md", "/scaffold/templates.sha256",
-    "/pear-local", "/cargo/templates/*", "/tests/*.rs", "/scaffold/integration/*.rs",
+    "/cargo/**/*.rs",
+    "/cargo/README.md",
+    "/Cargo.lock",
+    "/scaffold/wizard.html",
+    "/scaffold/README.template.md",
+    "/scaffold/templates.sha256",
+    "/pear-local",
+    "/cargo/templates/*",
+    "/tests/*.rs",
+    "/scaffold/integration/*.rs",
 ]
 
 [[bin]]
