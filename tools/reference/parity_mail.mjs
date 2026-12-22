@@ -21,6 +21,10 @@ for(const base of Object.values(origins)) {
 }
 const settings=JSON.parse(await readFile(join(privateDir,'mail-sinks.json')));
 assert.notEqual(settings.flask,settings.rust);
+// Build before the readiness timeout and signal the native process directly on teardown.
+const bin=join(privateDir,'bin');
+execFileSync(join(tools,'../../pear-admin-laravel'),['install','--bin-dir',bin],{cwd:privateDir});
+const cli=join(bin,'pear-admin-laravel');
 const sizes={desktop:{width:1440,height:900},narrow:{width:390,height:844}};
 const recipients=['first@localhost.invalid','second@localhost.invalid'];
 const content='本地 SMTP 验收邮件';
@@ -29,7 +33,8 @@ const report={profiles:['default'],purpose:'Disposable framework test accounts a
 async function mailbox(kind,size) {
     const port=settings[kind];
     const folder=join(privateDir,'mail-'+kind+'-'+size);
-    const child=spawn(settings.python,[join(tools,'../../plugins/mail/tools/pear-mailbox'),String(port),folder],{stdio:'ignore'});
+    const child=spawn(cli,['__mailbox',String(port),folder],{cwd:privateDir,stdio:'ignore'});
+    await once(child,'spawn');
     let stopped=false;
     async function stop() {
         if (stopped) return;
@@ -42,7 +47,7 @@ async function mailbox(kind,size) {
     }
     try {
         for(let i=0;i<50;i++){
-            if(child.exitCode!==null) throw new Error(kind+' fixture mail server exited');
+            if(child.exitCode!==null || child.signalCode!==null) throw new Error(kind+' fixture mail server exited');
             const ready=await new Promise(ok=>{
                 const sock=connect({host:'127.0.0.1',port});
                 sock.once('connect',()=>{sock.end();ok(true);});

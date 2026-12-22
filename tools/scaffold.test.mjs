@@ -18,7 +18,7 @@ test(
     async (t) => {
         const parent = realpathSync(mkdtempSync(join(tmpdir(), 'pear-ui-')));
         const bin = join(parent, 'bin');
-        const app = join(bin, 'pear-admin-laravel');
+        const app = process.env.PEAR_WIZARD_CLI || join(bin, 'pear-admin-laravel');
         let browser;
         let child;
         t.after(async () => {
@@ -26,7 +26,7 @@ test(
             await browser?.close();
             rmSync(parent, { recursive: true, force: true });
         });
-        execFileSync(launcher, ['install', '--bin-dir', bin], { cwd: parent });
+        if (!process.env.PEAR_WIZARD_CLI) execFileSync(launcher, ['install', '--bin-dir', bin], { cwd: parent });
         child = spawn(app, ['init', '--no-open'], { cwd: parent, stdio: ['ignore', 'pipe', 'inherit'] });
         const exited = once(child, 'exit');
         browser = await chromium.launch({ headless: true });

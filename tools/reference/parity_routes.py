@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare every registered Pear rule/method for six independently booted configurations."""
 import argparse
+import base64
 from contextlib import contextmanager
 import hashlib
 from http.client import HTTPConnection
@@ -9,7 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
-import runpy
+import secrets
 import socket
 import subprocess
 import sys
@@ -17,6 +18,7 @@ import tempfile
 import time
 from urllib.parse import urlsplit, parse_qsl
 
+from parity_authenticated import command, port as free_port
 from registration import _fixture
 
 HERE = Path(__file__).resolve()
@@ -160,26 +162,54 @@ def compare_cli(profile, inv, binary, env):
 def verify_assets(inv):
     assets = [r for r in inv["resources"] if r["kind"]=="static" or r["path"].startswith("static/")]
     for asset in assets:
-        data = (ROOT/"public"/asset["path"]).read_bytes()
+        path = ROOT/"public"/asset["path"]
+        # V2 moved the three static menu snapshots out of the public tree.
+        if (path.parent == ROOT/"public/static/system/admin/data" and not path.exists()
+                and path.name in {"dataMenu.json", "menu.json", "power.json"}):
+            path = INVENTORY.parent/"legacy"/path.name
+        data = path.read_bytes()
         assert hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest()==asset["blob"],asset["path"]
     return len(assets)
+
+
+@contextmanager
+def route_environment(work):
+    # As with the authenticated comparison, never migrate the user's configured database.
+    bindir = os.environ.get("REF_PG_BIN") or os.environ.get("PEAR_PG_BIN")
+    pg = Path(bindir) if bindir else next((ROOT/"target/reference-tools").glob("postgresql-18*/bin"), None)
+    if not pg:
+        raise RuntimeError("Set REF_PG_BIN to the PostgreSQL 18 server bin directory")
+    log, data = work/"setup.log", work/"pg"
+    port, password = free_port(), secrets.token_hex(24)
+    command([pg/"initdb", "-D", data, "-U", "visual", "--pwfile=/dev/stdin", "--auth=scram-sha-256",
+             "--locale=C", "--encoding=UTF8"], log, input=(password+"\n").encode())
+    command([pg/"pg_ctl", "-D", data, "-l", work/"pg.log", "-o",
+             f"-h 127.0.0.1 -p {port} -c unix_socket_directories=''", "-w", "start"], log)
+    try:
+        command([pg/"createdb", "-h", "127.0.0.1", "-p", str(port), "-U", "visual", "pear_test_route_parity"],
+                log, env={**os.environ, "PGPASSWORD":password})
+        yield {**os.environ, "APP_KEY":"base64:"+base64.b64encode(secrets.token_bytes(32)).decode(),
+               "DATABASE_URL":f"postgres://visual:{password}@127.0.0.1:{port}/pear_test_route_parity",
+               "DB_CONNECTION":"postgres", "INERTIA_SSR":"false", "APP_ENV":"testing", "APP_DEBUG":"false",
+               "SESSION_DRIVER":"memory", "CACHE_STORE":"memory", "MAIL_MAILER":"log",
+               "PEAR_TEST_DEFAULTS":"true", "PEAR_DISABLED_PLUGINS":""}
+    finally:
+        command([pg/"pg_ctl", "-D", data, "-m", "fast", "-w", "stop"], log)
 
 
 def compare(args):
     inv = json.loads(INVENTORY.read_text())
     binary = args.binary.resolve()
     args.output.parent.mkdir(parents=True,exist_ok=True)
-    env = runpy.run_path(str(ROOT/"tools/pear-local"))["environment"]("pear_test_route_parity")
-    env = {**env, "APP_ENV":"testing","SESSION_DRIVER":"memory","CACHE_STORE":"memory","APP_DEBUG":"false","MAIL_MAILER":"log"}
-    cli(binary,env,"migrate","--force")
     report = {"commit":inv["source_commit"],"static_files":verify_assets(inv),"profiles":{}}
     mismatches = []
-    with tempfile.TemporaryDirectory(prefix="pear-route-parity-") as work:
+    with tempfile.TemporaryDirectory(prefix="pear-route-parity-") as work, route_environment(Path(work).resolve()) as env:
         work = Path(work).resolve()
         archive = work/"source.tar"
         sha = run(["git","--no-replace-objects","-C",args.upstream,"rev-parse","HEAD"],capture_output=True,text=True).stdout.strip()
         if sha != inv["source_commit"]: raise ValueError("The upstream checkout differs from inventory.json")
         run(["git","--no-replace-objects","-C",args.upstream,"archive","-o",archive,sha])
+        cli(binary,env,"migrate","--force")
         for profile in PROFILES:
             enabled = [] if profile in ("default","restored") else [profile]
             prof_env = {**env,"PEAR_PLUGINS":",".join(enabled)}

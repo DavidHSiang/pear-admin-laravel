@@ -1,0 +1,404 @@
+//! Create a project from the same staged tree for both command-line and browser input.
+mod wizard;
+
+use crate::plugins::{self, Catalog};
+use crate::settings::Settings;
+use anyhow::{bail, ensure, Context, Result};
+use clap::Args;
+use rustix::fs::{renameat_with, RenameFlags, CWD};
+use serde_json::{Map, Value};
+use std::collections::BTreeSet;
+use std::env;
+use std::fs;
+use std::io::{self, BufRead, IsTerminal};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use walkdir::WalkDir;
+
+#[derive(Args)]
+pub struct InitArgs {
+    /// 新项目目录，默认在当前路径下创建 my-admin
+    directory: Option<PathBuf>,
+    /// 仅打印选择页地址
+    #[arg(long, group = "selection")]
+    no_open: bool,
+    /// 生成全部模块和插件
+    #[arg(long, group = "selection")]
+    all: bool,
+    /// 仅生成核心后台
+    #[arg(long, group = "selection")]
+    minimal: bool,
+    /// 用逗号分隔插件 ID，通过 plugin list 查看可用插件
+    #[arg(long = "plugins", visible_alias = "modules", group = "selection")]
+    modules: Option<String>,
+    #[command(flatten, next_help_heading = "数据库和网页端口（非交互式创建）")]
+    connection: Connection,
+}
+
+#[derive(Args, Default, PartialEq)]
+struct Connection {
+    /// 本机独立实例或已有 PostgreSQL
+    #[arg(long = "db-mode", value_parser = ["local", "external"])]
+    mode: Option<String>,
+    /// PostgreSQL 主机名或 IP，默认 127.0.0.1
+    #[arg(long = "db-host")]
+    host: Option<String>,
+    /// 数据库端口，本机默认 15433，已有实例默认 5432
+    #[arg(long)]
+    db_port: Option<String>,
+    /// 专用数据库名，默认 pear_app
+    #[arg(long = "db-name")]
+    database: Option<String>,
+    /// 数据库用户名，默认 pear_local
+    #[arg(long = "db-user")]
+    username: Option<String>,
+    /// 从标准输入读取一行密码，本机默认自动生成
+    #[arg(long)]
+    db_password_stdin: bool,
+    /// 网页端口，默认 18082
+    #[arg(long = "port")]
+    http_port: Option<String>,
+}
+
+fn read_password(reader: impl BufRead) -> Result<String> {
+    let mut line = String::new();
+    // Only one line, up to 512 bytes of password plus CRLF.
+    ensure!(reader.take(514).read_line(&mut line)? != 0, "没有读到数据库密码。");
+    if line.ends_with('\n') {
+        line.pop();
+        if line.ends_with('\r') {
+            line.pop();
+        }
+    }
+    ensure!(line.len() <= 512, "请填写单行数据库密码，最多 512 字节。");
+    Ok(line)
+}
+
+impl Connection {
+    fn settings(self) -> Result<Option<Settings>> {
+        if self == Self::default() {
+            return Ok(None);
+        }
+        let mut fields = Map::new();
+        if self.db_password_stdin {
+            fields.insert("password".into(), Value::String(read_password(io::stdin().lock())?));
+        } else if self.mode.as_deref() == Some("external") {
+            ensure!(
+                io::stdin().is_terminal(),
+                "请用 --db-password-stdin 从标准输入读取数据库密码。"
+            );
+            fields.insert(
+                "password".into(),
+                Value::String(rpassword::prompt_password("数据库密码：")?),
+            );
+        }
+        for (name, value) in [
+            ("mode", self.mode),
+            ("host", self.host),
+            ("db_port", self.db_port),
+            ("database", self.database),
+            ("username", self.username),
+            ("http_port", self.http_port),
+        ] {
+            if let Some(value) = value {
+                fields.insert(name.to_owned(), Value::String(value));
+            }
+        }
+        Settings::parse(Value::Object(fields)).map(Some)
+    }
+}
+
+fn destination(directory: &Path) -> Result<(PathBuf, String)> {
+    let expanded = if let Ok(relative) = directory.strip_prefix("~") {
+        PathBuf::from(env::var_os("HOME").context("无法确定用户目录。")?).join(relative)
+    } else {
+        directory.to_owned()
+    };
+    let name = expanded
+        .file_name()
+        .and_then(|s| s.to_str())
+        .context("请指定一个新的项目目录。")?;
+    let parent = expanded
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let parent = parent
+        .canonicalize()
+        .with_context(|| format!("无法打开项目父目录 {}", parent.display()))?;
+    ensure!(parent.is_dir(), "请指定有效的项目父目录。");
+    Ok((parent, name.to_owned()))
+}
+
+fn instructions(dest: &Path) -> String {
+    let path = match env::current_dir() {
+        Ok(cwd) if dest.parent() == Some(&cwd) => dest.strip_prefix(&cwd).unwrap_or(dest),
+        _ => dest,
+    };
+    let directory = path.to_string_lossy();
+    let quoted = if directory
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b))
+    {
+        directory.into_owned()
+    } else {
+        format!("'{}'", directory.replace('\'', "'\\''"))
+    };
+    format!("cd {quoted}\npear-admin-laravel start")
+}
+
+pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
+    let batch = args.all || args.minimal || args.modules.is_some();
+    ensure!(!batch || args.directory.is_some(), "非交互模式需指定项目目录。");
+    ensure!(
+        batch || args.connection == Connection::default(),
+        "命令行配置数据库时请同时指定 --minimal、--all 或 --plugins。也可直接运行 init 在浏览器中配置。"
+    );
+    let (parent, name) = destination(args.directory.as_deref().unwrap_or(Path::new("my-admin")))?;
+    let settings = args.connection.settings()?;
+    let interrupted = Arc::new(AtomicBool::new(false));
+    let flag = interrupted.clone();
+    ctrlc::set_handler(move || flag.store(true, Ordering::Relaxed))?;
+    let project = Project {
+        parent,
+        core: templates.join("core"),
+        packages: plugins::discover(&templates.join("plugins"))?,
+        interrupted,
+    };
+    let dest = if batch {
+        let modules = if args.all {
+            project.packages.keys().cloned().collect()
+        } else if let Some(names) = args.modules {
+            names.split(',').map(|id| id.trim().to_owned()).collect()
+        } else {
+            BTreeSet::new()
+        };
+        project.create(&name, &modules, settings)?
+    } else {
+        wizard::serve(&project, &name, !args.no_open)?
+    };
+    println!("项目已创建于 {}\n\n{}", dest.display(), instructions(&dest));
+    Ok(())
+}
+
+struct Project {
+    parent: PathBuf,
+    core: PathBuf,
+    packages: Catalog,
+    interrupted: Arc<AtomicBool>,
+}
+
+pub(crate) fn validate(name: &str) -> Result<()> {
+    ensure!(
+        (1..=64).contains(&name.len())
+            && name.as_bytes()[0].is_ascii_lowercase()
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-'),
+        "项目名须以小写字母开头，最多 64 位，可用小写字母、数字、短横线和下划线。"
+    );
+    ensure!(
+        !matches!(
+            name,
+            "deps" | "examples" | "build" | "incremental" | "test" | "proc-macro"
+        ),
+        "项目名与 Cargo 保留名称冲突。"
+    );
+    Ok(())
+}
+
+impl Project {
+    fn check_cancel(&self) -> Result<()> {
+        ensure!(!self.interrupted.load(Ordering::Relaxed), "已取消创建项目。");
+        Ok(())
+    }
+
+    fn copy_core(&self, root: &Path) -> Result<()> {
+        for entry in WalkDir::new(&self.core).follow_root_links(false) {
+            self.check_cancel()?;
+            let entry = entry?;
+            let dest = root.join(entry.path().strip_prefix(&self.core)?);
+            if entry.file_type().is_dir() {
+                fs::create_dir(&dest)?;
+            } else if entry.file_type().is_file() {
+                fs::copy(entry.path(), &dest)?;
+            } else {
+                bail!("核心模板不能包含符号链接或特殊文件 {}", entry.path().display());
+            }
+        }
+        Ok(())
+    }
+
+    fn create(&self, name: &str, modules: &BTreeSet<String>, settings: Option<Settings>) -> Result<PathBuf> {
+        validate(name)?;
+        let dest = self.parent.join(name);
+        ensure!(
+            !dest.try_exists()? && !dest.is_symlink(),
+            "{name} 已存在，请换一个项目名。"
+        );
+        plugins::validate(&self.packages, modules)?;
+        let selected = modules
+            .iter()
+            .map(|key| (key.clone(), self.packages[key].clone()))
+            .collect::<Catalog>();
+        let enabled = plugins::defaults(&selected)?;
+        let stage = tempfile::Builder::new()
+            .prefix(".pear-init-")
+            .tempdir_in(&self.parent)?;
+        let root = stage.path().join(name);
+        self.copy_core(&root)?;
+        let folder = root.join("plugins");
+        fs::create_dir(&folder)?;
+        for (key, plugin) in selected {
+            self.check_cancel()?;
+            plugins::copy_plugin(&plugin.path, &folder.join(key))?;
+        }
+        fs::write(
+            folder.join("enabled.json"),
+            format!("{}\n", serde_json::to_string(&enabled)?),
+        )?;
+        fs::write(root.join("pear-project.json"), "{\"format\":2}\n")?;
+        for file in ["Cargo.toml", "package-lock.json"] {
+            let path = root.join(file);
+            let text = fs::read_to_string(&path)?;
+            ensure!(text.contains("\"pear-admin-laravel\""), "核心模板 {file} 缺少包名。");
+            fs::write(
+                &path,
+                text.replacen("\"pear-admin-laravel\"", &format!("\"{name}\""), 1),
+            )?;
+        }
+        plugins::sync(&root)?;
+        if let Some(settings) = settings {
+            settings.save(&root)?;
+        }
+        let readme = root.join("README.md");
+        fs::write(&readme, fs::read_to_string(&readme)?.replace("__PROJECT__", name))?;
+        self.check_cancel()?;
+        // Publish in one filesystem operation, including when a second init races us.
+        renameat_with(CWD, &root, CWD, &dest, RenameFlags::NOREPLACE)
+            .with_context(|| format!("无法创建项目 {}。请确认目标目录不存在。", dest.display()))?;
+        Ok(dest)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::Parser;
+    use std::os::unix::fs::symlink;
+
+    #[derive(Parser)]
+    struct Command {
+        #[command(flatten)]
+        args: InitArgs,
+    }
+
+    #[test]
+    fn argument_modes_and_aliases() -> Result<()> {
+        for (a, b) in [
+            ("--minimal", "--all"),
+            ("--all", "--no-open"),
+            ("--minimal", "--plugins=mail"),
+        ] {
+            assert!(Command::try_parse_from(["init", "demo", a, b]).is_err());
+        }
+        for alias in ["--plugins", "--modules"] {
+            let init = Command::try_parse_from(["init", "demo", alias, "mail,dict", "--db-port", "15999"])?.args;
+            assert_eq!(init.modules.as_deref(), Some("mail,dict"));
+            assert_eq!(init.connection.settings()?.unwrap().db_port, 15999);
+        }
+        let prompt = Command::try_parse_from(["init", "--no-open"])?.args;
+        assert!(prompt.no_open && prompt.connection.settings()?.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn password_input_is_one_bounded_line() -> Result<()> {
+        assert_eq!(read_password("  空格 \r\nsecond".as_bytes())?, "  空格 ");
+        assert_eq!(read_password("x".repeat(512).as_bytes())?.len(), 512);
+        assert!(read_password("x".repeat(513).as_bytes()).is_err());
+        assert!(read_password("".as_bytes()).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn project_names_and_quoted_paths() {
+        for bad in [
+            "",
+            "-name",
+            "_name",
+            "Demo",
+            "../escape",
+            "a/b",
+            "test",
+            "build",
+            "proc-macro",
+            &"x".repeat(65),
+        ] {
+            assert!(validate(bad).is_err(), "{bad}");
+        }
+        assert!(validate("a_1-x").is_ok());
+        assert_eq!(
+            instructions(Path::new("/tmp/one's workspace/demo")),
+            "cd '/tmp/one'\\''s workspace/demo'\npear-admin-laravel start"
+        );
+    }
+
+    #[test]
+    fn no_files_left_on_failure_cancellation_or_conflict() -> Result<()> {
+        let work = tempfile::tempdir()?;
+        let parent = work.path().join("projects");
+        let core = work.path().join("core");
+        fs::create_dir(&parent)?;
+        fs::create_dir(&core)?;
+        fs::write(core.join("unexpected"), "partial core")?;
+        let project = Project {
+            parent,
+            core,
+            packages: Catalog::new(),
+            interrupted: Arc::default(),
+        };
+        let attempt = || project.create("demo", &BTreeSet::new(), None);
+        assert!(attempt().is_err());
+        project.interrupted.store(true, Ordering::Relaxed);
+        assert!(attempt().unwrap_err().to_string().contains("取消"));
+        project.interrupted.store(false, Ordering::Relaxed);
+        assert_eq!(fs::read_dir(&project.parent)?.count(), 0);
+        let dest = project.parent.join("demo");
+        fs::create_dir(&dest)?;
+        assert!(attempt().unwrap_err().to_string().contains("已存在"));
+        fs::remove_dir(&dest)?;
+        symlink(project.parent.join("missing"), &dest)?;
+        assert!(attempt().unwrap_err().to_string().contains("已存在"));
+        assert!(dest.is_symlink());
+        Ok(())
+    }
+
+    #[test]
+    fn minimal_project_commits_as_one_directory() -> Result<()> {
+        let work = tempfile::tempdir()?;
+        let core = work.path().join("core");
+        fs::create_dir_all(core.join("src"))?;
+        fs::write(core.join("src/main.rs"), "fn main() {}")?;
+        fs::write(core.join("Cargo.toml"), "[package]\nname = \"pear-admin-laravel\"\nversion = \"2.1.0\"\nedition = \"2021\"\n[dependencies]\n# BEGIN Pear dependencies\n# END Pear dependencies\n[workspace]\n")?;
+        fs::write(core.join("package-lock.json"), r#"{"name":"pear-admin-laravel"}"#)?;
+        fs::write(core.join("README.md"), "# __PROJECT__")?;
+        let project = Project {
+            parent: work.path().to_owned(),
+            core,
+            packages: Catalog::new(),
+            interrupted: Arc::default(),
+        };
+        let dest = project.create("native-demo", &BTreeSet::new(), Some(Settings::default()))?;
+        assert_eq!(fs::read_to_string(dest.join("README.md"))?, "# native-demo");
+        assert_eq!(
+            fs::read_to_string(dest.join("package-lock.json"))?,
+            r#"{"name":"native-demo"}"#
+        );
+        assert!(fs::read_to_string(dest.join("Cargo.lock"))?.contains("native-demo"));
+        assert_eq!(fs::read_to_string(dest.join("plugins/enabled.json"))?.trim(), "[]");
+        assert!(dest.join("storage/pear-local/settings.json").is_file());
+        assert_eq!(fs::read_dir(work.path())?.count(), 2);
+        Ok(())
+    }
+}

@@ -15,11 +15,11 @@
 
 ## 项目简介
 
-Pear Admin v2.0 是一套基于 Rust 和 PostgreSQL 的后台管理系统和项目脚手架。核心内置用户、部门、角色和权限管理，支持按角色分配菜单与按钮权限。
+Pear Admin v2.1 是一套基于 Rust 和 PostgreSQL 的后台管理系统和项目脚手架。核心内置用户、部门、角色和权限管理，支持按角色分配菜单与按钮权限。
 
 后端使用 Laravel for Rust 0.3.0，登录页使用 Inertia、React 和 TypeScript，工作台沿用 Pear Admin Layui 的多页签、主题和弹窗交互。运行本项目无需安装 Flask。
 
-本仓库的主分支是 `main`。v2.0 将九项功能拆分为独立的源码插件，支持在初始化时选配，也可在生成后增删。详见[插件开发与升级](docs/plugins.md)和[v2.0 实现计划与验收结果](docs/v2.0.md)。
+v2.1 将脚手架迁移到 Rust，保留 v2.0 的九个源码插件。创建项目时可选择需要的功能，生成后也能增删。详见[插件开发与升级](docs/plugins.md)、[v2.1 实现与验收](docs/v2.1.md)和[v2.0 历史记录](docs/v2.0.md)。
 
 标签 `v1.0` 对应首个验收版本，功能和界面以 [Pear Admin Flask](https://gitee.com/lunarlanding/pear-admin-flask) 的 [`master@97eda740`](https://gitee.com/lunarlanding/pear-admin-flask/blob/97eda740fee635740f145757a6ced9488f9e6174/README.md) 为参照。
 
@@ -27,40 +27,57 @@ Pear Admin v2.0 是一套基于 Rust 和 PostgreSQL 的后台管理系统和项�
 
 用 `pear-admin-laravel init` 可以在浏览器中选择功能，生成一个独立的 Laravel for Rust 后台。要直接运行仓库里的完整后台，请看[快速开始](#快速开始)。
 
-### 直接下载安装（推荐）
+### 安装 v2.1 原生脚手架
 
-[下载脚手架 v2.0.4（20.1 MiB）](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.4/pear-admin-laravel) · [下载 SHA-256 校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.4/pear-admin-laravel.sha256) · [版本说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.0.4)
+v2.1 的命令行、向导服务、插件管理和本机测试邮箱均由 Rust 实现，安装和运行无需 Python，也无需调用 curl。支持 macOS 和 Linux。
 
-脚手架将浏览器向导、Laravel 核心模板和九个插件打包成一个文件，无需克隆仓库或解压源码。支持 macOS 和 Linux。安装需要 Python 3.11+，创建项目还需要 Cargo。
-
-将上面两个文件保存到同一个空目录，或在空目录中执行以下命令下载。
+**从当前源码安装**。在仓库根目录使用 Cargo 编译 [tools/Cargo.toml](tools/Cargo.toml) 中的脚手架。根目录的 Cargo 清单用于构建后台。
 
 ```sh
-url=https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.4
-curl -fLO "$url/pear-admin-laravel"
-curl -fLO "$url/pear-admin-laravel.sha256"
-```
-
-在下载目录中校验文件。macOS 用户运行 `shasum -a 256 -c pear-admin-laravel.sha256`，Linux 用户运行 `sha256sum -c pear-admin-laravel.sha256`。确认输出 `pear-admin-laravel: OK` 后再安装或升级。
-
-**首次安装**时，在下载目录中执行以下命令。
-
-```sh
-python3 ./pear-admin-laravel install
-export PATH="$HOME/.local/bin:$PATH"
+cargo install --path tools --locked
+command -v pear-admin-laravel
 pear-admin-laravel --version
 ```
 
-**升级已有安装**时，在下载目录执行 `python3 ./pear-admin-laravel install --upgrade`。安装器会备份旧命令并显示备份位置。升级后，进入已有 v2 项目的根目录即可使用[启动、停机与数据库命令](#重启与停止)，无需重新生成项目。
+确认显示 `pear-admin-laravel 2.1.0`。源码安装会内嵌浏览器向导、核心模板和九个插件。也可以在仓库根目录直接执行 `./pear-admin-laravel init`。
 
-运行 `pear-admin-laravel --version` 应显示 `pear-admin-laravel 2.0.4`。命令安装在 `~/.local/bin/pear-admin-laravel`。如果新终端找不到该命令，请将上面的 `export` 行加入 `~/.zshrc` 或 `~/.bashrc`。
+**从 crates.io 安装**。待 [2.1.0 发布](https://crates.io/crates/pear-admin-laravel)后，可以在任意目录运行以下命令。指定版本能避免装到仍依赖 Python 的旧版。
 
-<details>
-<summary>从源码安装（可选）</summary>
+```sh
+cargo install pear-admin-laravel --version 2.1.0 --locked
+```
 
-下载或克隆本仓库后，在仓库根目录执行 `./pear-admin-laravel install`，再按上面的步骤设置 `PATH` 并检查版本。也可以跳过安装，直接执行 `./pear-admin-laravel init ../my-admin`。
+crates.io 版首次创建项目、列出插件或安装内置插件时，会从 GitHub 下载约 26 MiB 的固定提交快照。脚手架按清单逐个校验 SHA-256，只缓存模板文件。默认缓存位置为 `~/.local/share/pear-admin-laravel/templates/`，可通过绝对路径 `XDG_DATA_HOME` 更改数据目录。缓存通过校验后即可离线复用。构建项目仍需下载或提前缓存 Cargo 和 npm 依赖。
 
-</details>
+**直接安装可执行文件**。[GitHub Releases](https://github.com/DavidHSiang/pear-admin-laravel/releases) 提供 v2.1 的对应平台文件后，下载与本机匹配的二进制及同名 `.sha256`。例如在 Apple 芯片的 Mac 上，进入下载目录执行以下命令。
+
+```sh
+shasum -a 256 -c pear-admin-laravel-aarch64-apple-darwin.sha256
+chmod +x pear-admin-laravel-aarch64-apple-darwin
+./pear-admin-laravel-aarch64-apple-darwin install
+```
+
+默认安装到 `~/.local/bin`，可用 `install --bin-dir <目录>` 指定其他位置。请将安装目录放在 PATH 中旧命令所在目录之前。
+
+### 更新脚手架
+
+如果以前按单文件方式安装到 `~/.local/bin`，旧命令可能排在 Cargo 安装目录之前。请先执行 `command -v pear-admin-laravel` 核对路径。可以在 v2.1 源码根目录执行一次以下命令，备份旧文件并用原生程序替换。
+
+```sh
+./pear-admin-laravel install --upgrade
+pear-admin-laravel --version
+```
+
+原生命令支持检查和升级。[GitHub 最新正式版](https://github.com/DavidHSiang/pear-admin-laravel/releases/latest) 低于或等于本机版本时会保留当前版本。
+
+```sh
+pear-admin-laravel update --check
+pear-admin-laravel update
+```
+
+`--check` 只读版本信息。升级会校验对应平台文件的 SHA-256 和版本，在原目录备份旧命令后替换，不改项目、配置或数据库。使用 Cargo 管理安装记录时，建议用 `cargo install pear-admin-laravel --locked` 更新到已发布的新版。直接执行 `update` 替换可执行文件时，Cargo 的安装记录不会同步变更。
+
+**已有 v2 工程**可直接使用新版命令。进入工程目录运行 `pear-admin-laravel stop`，再运行 `pear-admin-laravel start`。保留自定义端口时，在启动前设置原有的 `PEAR_PORT`。旧工程里的 Python 启动脚本不会自动重写，安装新版邮件插件后请始终使用原生命令启动本机测试邮箱。自定义插件的 `tools/local.py` 不再执行，迁移方式见[插件指南](docs/plugins.md)。
 
 ### 创建项目
 
@@ -161,12 +178,11 @@ pear-admin-laravel start
 | --- | --- |
 | Rust 和 Cargo | Rust 1.99 或更高版本，编译后端 |
 | Node.js 和 npm | 支持 Node.js 22.x（≥ 22.18）、24.x（≥ 24.11）或 26 及以上，详见 [package.json](package.json) |
-| PostgreSQL | 本机模式需要完整服务端，包含 `postgres`、`initdb`、`pg_ctl`、`psql` 和 `createdb`。已有实例模式可直接连接 |
-| Python | 脚手架、启动脚本和本机测试邮箱使用 Python 3.11+ |
+| PostgreSQL | 本机模式需要完整服务端，包含 `postgres`、`initdb`、`pg_ctl`、`psql` 和 `createdb`。已有实例模式可直接连接，`db` 检查需要 `psql` 客户端 |
 
 ### 启动并登录
 
-在项目根目录执行以下命令。未安装脚手架或使用 2.0.2 及更早版本时，可直接运行 `tools/pear-local start`。
+在项目根目录执行以下命令。源码仓库可直接运行 `tools/pear-local start`。v2.1 生成的项目也保留此入口，调用 PATH 中的原生命令，或用 `PEAR_ADMIN_CLI` 指定其绝对路径。
 
 ```sh
 pear-admin-laravel start
@@ -256,7 +272,7 @@ pear-admin-laravel destroy my-admin
 首次体验兑换码管理时，先完成一次默认启动，再执行下面两条命令。第一条创建菜单、权限和两条示例数据，第二条同时启用兑换码管理和示例页。
 
 ```sh
-PEAR_PLUGINS=giftManager tools/pear-local artisan gift init
+PEAR_PLUGINS=giftManager pear-admin-laravel artisan gift init
 PEAR_PLUGINS=giftManager,helloworld pear-admin-laravel start
 ```
 
@@ -276,14 +292,14 @@ PEAR_PLUGINS=giftManager,helloworld pear-admin-laravel start
 
 ## 管理命令
 
-完成首次启动后，通过 `tools/pear-local artisan` 执行命令，使用与本机后台相同的数据库。
+完成首次启动后，通过 `pear-admin-laravel artisan` 执行命令，使用与本机后台相同的数据库。
 
 | 命令 | 用途 |
 | --- | --- |
-| `tools/pear-local artisan check auth` | 查看路由的登录要求和权限标识 |
-| `tools/pear-local artisan admin init` | 从内置初始数据补入基础记录 |
-| `tools/pear-local artisan admin export --name backup` | 导出部门、权限、角色、用户及授权关系到 `storage/app/pear-data/backup.json` |
-| `tools/pear-local artisan admin import --file backup.json` | 从导出目录读取文件并导入基础数据 |
+| `pear-admin-laravel artisan check auth` | 查看路由的登录要求和权限标识 |
+| `pear-admin-laravel artisan admin init` | 从内置初始数据补入基础记录 |
+| `pear-admin-laravel artisan admin export --name backup` | 导出部门、权限、角色、用户及授权关系到 `storage/app/pear-data/backup.json` |
+| `pear-admin-laravel artisan admin import --file backup.json` | 从导出目录读取文件并导入基础数据 |
 
 导出的 JSON 含密码散列，请妥善保管。图片、邮件和日志需另行备份。
 
@@ -310,30 +326,34 @@ pear-admin-laravel/
 │   └── pear/                   初始数据、认证资源和上游许可证
 ├── public/static/              Layui、Pear 组件和静态资源
 ├── tests/                      Rust 功能测试
-├── tools/pear-local            本机启动与管理脚本
-├── tools/scaffold/             模板读取、模块选择页和工程生成逻辑
+├── tools/cargo/                Rust 原生命令、工程生成、插件管理与本机服务
+├── tools/pear-local            兼容命令入口
+├── tools/scaffold/             模板校验清单、模块选择页与集成测试夹具
 ├── tools/reference/            原版启动、页面采集和对照工具
 └── docs/reference/             Flask 与 Rust 的对照验收记录
 ```
 
 ## 测试与验收
 
-在完成首次构建后运行以下命令。启动脚本会为 Rust 测试创建独立的 `pear_test_*` 数据库。采用已有实例时，`tools/pear-local test` 仍使用本机隔离的 PostgreSQL 服务端，可用 `PEAR_TEST_PG_PORT` 指定其端口。
+在完成首次构建后运行以下命令。启动脚本会为 Rust 测试创建独立的 `pear_test_*` 数据库。采用已有实例时，`pear-admin-laravel test` 仍使用本机隔离的 PostgreSQL 服务端，可用 `PEAR_TEST_PG_PORT` 指定其端口。
 
 ```sh
-tools/pear-local test -- --test-threads=1
+pear-admin-laravel test -- --test-threads=1
 npm run types:check
 npm run build
 ```
 
-在带有 `v1.0` 标签的完整克隆中可单独验证脚手架。Python 测试遍历 384 种有效组合，并对全选、最小和混合项目实际生成 Cargo 锁文件。浏览器测试使用 Playwright 和 Chromium 验证安装、选配与生成流程。
+在完整仓库中，原生脚手架测试会遍历 512 种组合。带 `--include-ignored` 的测试还需要本机回环端口和完整 PostgreSQL 服务端，会实际创建工程、编译并检查插件生命周期。浏览器验收使用 Playwright 和 Chromium。
 
 ```sh
-python3 -B -m unittest discover -s tools -p 'test_*.py' -v
+cargo test --locked --manifest-path tools/Cargo.toml
+cargo test --locked --manifest-path tools/Cargo.toml -- --include-ignored
 npm ci --prefix tools/reference
 node tools/reference/node_modules/playwright-core/cli.js install chromium
 node --test tools/scaffold.test.mjs
 ```
+
+只有重放原版 Flask 或运行历史升级对照脚本时才需要单独准备 Python，相关工具位于 `tools/reference/`，不会进入原生脚手架发行包或新工程。
 
 `v1.0` 的 40 项需求、12 条端到端流程和 7 项人工验收均已通过。
 

@@ -1,4 +1,4 @@
-"""Run python3 -B tools/test_v1_upgrade.py in a full v2 checkout with the v1.0 tag."""
+"""Run python3 -B tools/reference/test_v1_upgrade.py in a full v2 checkout with the v1.0 tag."""
 
 from contextlib import contextmanager
 import hashlib
@@ -14,7 +14,7 @@ import tempfile
 import unittest
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ("Cargo.toml", "Cargo.lock", "build.rs", "src", "database", "resources")
 TABLES = (
     "admin_dept", "admin_dict_type", "admin_dict_data", "admin_admin_log", "admin_mail",

@@ -1,10 +1,12 @@
 # 开发和管理 Pear Admin 插件
 
-v2.0 把生成、编译和启用分成三个步骤。脚手架在创建工程时只复制选中的插件。Cargo 编译已安装的源码，应用在启动时决定哪些插件提供路由、命令和页面。生成的工程可以脱离脚手架运行。
+脚手架在创建工程时只复制选中的插件。Cargo 编译已安装的源码，应用在启动时决定哪些插件提供路由、命令和页面。v2.1 的项目生成、插件管理和本机服务都由 Rust 原生命令处理，无需 Python。生成的工程仍可自行构建和部署。
 
 ## 从一个可访问的后台页面开始
 
-在本仓库执行 `./pear-admin-laravel install`，将 `~/.local/bin` 加入 PATH。然后在用于存放新工程的目录执行以下命令。
+以下示例使用 v2.1 原生脚手架。crates.io 尚未发布 2.1.0，请先在本仓库根目录执行 `cargo install --path tools --locked`，用 `pear-admin-laravel --version` 确认当前命令版本。详细说明见[项目脚手架](../README.md#项目脚手架)。
+
+切换到用于存放新工程的目录，创建仅含核心功能的项目，再添加一个示例插件。
 
 ```sh
 pear-admin-laravel init demo-admin --minimal
@@ -23,11 +25,11 @@ plugins/article/
 └── resources/views/plugins/article/index.html
 ```
 
-尝试修改上面的 HTML，运行 `pear-admin-laravel plugin sync` 和 `pear-admin-laravel start`，重新打开页面。添加新路由时，同时维护 Rust 路由和策略。可用 `tools/pear-local artisan check auth` 核对当前生效的规则。
+尝试修改上面的 HTML，运行 `pear-admin-laravel plugin sync` 和 `pear-admin-laravel start`，重新打开页面。添加新路由时，同时维护 Rust 路由和策略。可用 `pear-admin-laravel artisan check auth` 核对当前生效的规则。
 
 ## 生命周期
 
-在含有 `pear-project.json` 的项目根目录执行以下命令。仅安装经过审查的源码，插件可执行 Rust 代码、数据库迁移和本机辅助脚本。
+在含有 `pear-project.json` 的项目根目录执行以下命令。插件可执行 Rust 代码和数据库迁移，请仅安装经过审查的源码。
 
 | 命令 | 对工程的影响 |
 | --- | --- |
@@ -80,9 +82,24 @@ url = "2"
 | 个人中心 | `profile` 提供模板数据，`resources/views/plugins/<id>/profile_panel.html` 与 `profile_script.html` 提供可选片段。参见[图片](../plugins/photo)和[日志](../plugins/log) |
 | 页面与事件 | `homepage`、`client_ip` 采用首个提供者。审计、投递失败和个人中心按依赖顺序调用各个提供者 |
 | 资源与测试 | `resources/views/`、`public/static/` 按原相对路径发布。优先使用插件自己的子目录。只有内容完全相同的资源可以共享发布路径。`tests/*.rs` 会纳入应用测试 |
-| 本机辅助服务 | 可在 `tools/local.py` 提供 `configure(env)`、`start(env, launch, private)`。仅启用时加载，示例见[本机收件箱](../plugins/mail/tools/local.py) |
+| 本机辅助服务 | 在 `plugin.toml` 的 `[local]` 中声明内置服务。目前支持 [mailbox 收件箱](../plugins/mail/plugin.toml) |
 
 手动编辑插件目录中的原件。由 `plugin sync` 维护的文件包括 `plugins/mod.rs`、`tests/pear_packages.rs`、发布副本、插件迁移入口、Cargo.toml 中标记的依赖区和 `pear-project.json`。同步前会检查路径和文件校验值。若发布副本被手改，先保留改动并合并到插件内，再恢复受管副本并同步。应用自己的依赖写在标记区外。
+
+## 本机测试收件箱
+
+[邮件管理插件](../plugins/mail/README.md)在清单中声明了脚手架内置的 [Rust SMTP 服务](../tools/cargo/local/mail.rs)。同一项目只能启用一个提供该服务的插件。
+
+```toml
+[local]
+service = "mailbox"
+```
+
+启用插件后，运行 `pear-admin-laravel start` 会启动仅监听 `127.0.0.1` 的测试收件箱。邮件原文保存在 `storage/pear-local/mailbox/new/`，不会投递到外部邮箱。默认端口 `11026` 被占用时自动换用可用端口。通过 `PEAR_SMTP_PORT` 指定的端口若不可用，启动会报错。运行 `pear-admin-laravel stop` 可同时停止应用和收件箱。
+
+需要对外发信时，在启动命令的终端中设置非空的 `MAIL_HOST`，脚手架将跳过本机收件箱。其他 SMTP 配置见[邮件配置示例](../plugins/mail/.env.example)。
+
+旧工程安装新版邮件插件后，请直接用 v2.1 的 `pear-admin-laravel start` 启动。旧版 `tools/pear-local` 无法启动新版测试收件箱。对于旧版内置 `mail` 插件，v2.1 命令即使未找到 `[local]` 声明也会识别收件箱。脚手架不再执行插件的 `tools/local.py`，其他自定义辅助服务请独立管理。
 
 ## 迁移与权限
 
@@ -93,13 +110,15 @@ url = "2"
 ```sh
 pear-admin-laravel plugin sync
 pear-admin-laravel start
-tools/pear-local artisan admin init
+pear-admin-laravel artisan admin init
 ```
 
 ## 从 v1.0 升级
 
 先备份完整 PostgreSQL 数据库、应用密钥、配置、上传目录和自定义代码。基础数据导出的 JSON 只覆盖组织、用户与权限相关数据。建议先在还原出的副本上验证升级。
 
-使用包含九个插件的 v2.0 完整源码连接已有数据库，先运行迁移。使用本机脚本时，在同一工程保留原来的 `storage/` 和端口设置后执行 `tools/pear-local start`。自管部署可在正确的环境下运行 `cargo run --locked -- migrate --force`。这一步为原有菜单建立插件归属。核对账号、授权、菜单和业务数据后再裁减插件。
+使用包含九个插件的完整工程连接已有数据库，先运行迁移。使用本机命令时，在同一工程保留原来的 `storage/` 和端口设置后执行 `pear-admin-laravel start`。自管部署可在正确的环境下运行 `cargo run --locked -- migrate --force`。这一步为原有菜单建立插件归属。核对账号、授权、菜单和业务数据后再裁减插件。
 
-日常升级请勿运行 `admin init --force` 或 `admin import --force`，这两条命令会重置基础数据。回退版本时使用升级前的备份与匹配源码。命令行工具自身可用 `./pear-admin-laravel install --upgrade` 更新，这一步不会自动更新已经生成的工程。
+日常升级请勿运行 `admin init --force` 或 `admin import --force`，这两条命令会重置基础数据。回退版本时使用升级前的备份与匹配源码。
+
+使用 `pear-admin-laravel update --check` 检查 GitHub 正式版，运行 `pear-admin-laravel update` 升级本机命令。已有工程和插件源码保持不变。旧版首次升级步骤见[更新脚手架](../README.md#更新脚手架)。

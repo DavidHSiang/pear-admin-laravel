@@ -1,4 +1,4 @@
-// This test runs inside the disposable application built by test_plugin_flow.py.
+// This test runs inside the disposable application built by tools/tests/plugin_flow.rs.
 use laravel::testing::prelude::*;
 
 #[tokio::test]
