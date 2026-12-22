@@ -4,7 +4,7 @@
 
 ## 从一个可访问的后台页面开始
 
-以下示例使用 v2.1 原生脚手架。crates.io 尚未发布 2.1.0，请先在本仓库根目录执行 `cargo install --path tools --locked`，用 `pear-admin-laravel --version` 确认当前命令版本。详细说明见[项目脚手架](../README.md#项目脚手架)。
+以下示例使用 v2.1 原生脚手架。请先按[安装说明](../README.md#项目脚手架)下载 v2.1.0，或在本仓库根目录执行 `cargo install --path tools --locked`。使用 `pear-admin-laravel --version` 确认当前命令版本。
 
 切换到用于存放新工程的目录，创建仅含核心功能的项目，再添加一个示例插件。
 

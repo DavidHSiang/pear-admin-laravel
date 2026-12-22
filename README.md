@@ -29,42 +29,63 @@ v2.1 将脚手架迁移到 Rust，保留 v2.0 的九个源码插件。创建项�
 
 ### 安装 v2.1 原生脚手架
 
-v2.1 的命令行、向导服务、插件管理和本机测试邮箱均由 Rust 实现，安装和运行无需 Python，也无需调用 curl。支持 macOS 和 Linux。
+v2.1 的命令行、向导服务、插件管理和本机测试邮箱均由 Rust 实现，安装和运行无需 Python。支持 macOS 和 Linux。查看 [v2.1.0 中文更新说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.1.0)。
 
-**从当前源码安装**。在仓库根目录使用 Cargo 编译 [tools/Cargo.toml](tools/Cargo.toml) 中的脚手架。根目录的 Cargo 清单用于构建后台。
+#### 直接下载安装（推荐）
+
+无需克隆仓库。请下载适合自己平台的安装文件和同一行的校验文件，放在同一目录。
+
+| 适用平台 | v2.1.0 安装文件 | SHA-256 |
+| --- | --- | --- |
+| Apple 芯片的 Mac | [原生可执行文件（32.5 MiB）](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.0/pear-admin-laravel-aarch64-apple-darwin) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.0/pear-admin-laravel-aarch64-apple-darwin.sha256) |
+| macOS 或 Linux，已安装 Rust 和 Cargo | [Cargo 源码包（139 KiB）](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.0/pear-admin-laravel-2.1.0.crate) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.0/pear-admin-laravel-2.1.0.crate.sha256) |
+
+**Apple 芯片的 Mac** 可在下载目录直接校验并安装。可执行文件已内嵌向导、核心模板和九个插件。
 
 ```sh
-cargo install --path tools --locked
+shasum -a 256 -c pear-admin-laravel-aarch64-apple-darwin.sha256 &&
+chmod +x pear-admin-laravel-aarch64-apple-darwin &&
+./pear-admin-laravel-aarch64-apple-darwin install
+```
+
+默认安装到 `~/.local/bin`，可使用 `install --bin-dir <目录>` 指定其他位置。已有旧版单文件的用户请参阅[更新脚手架](#更新脚手架)。
+
+**用 Cargo 源码包安装**时，在下载目录中执行以下命令。Linux 上也可用 `sha256sum -c` 校验。
+
+```sh
+shasum -a 256 -c pear-admin-laravel-2.1.0.crate.sha256 &&
+tar -xzf pear-admin-laravel-2.1.0.crate &&
+cargo install --path pear-admin-laravel-2.1.0 --locked
+```
+
+#### 通过 Cargo 安装
+
+确认 [crates.io 版本列表](https://crates.io/crates/pear-admin-laravel/versions) 已包含 2.1.0 后，可在任意目录安装最新版。若列表仍显示 2.0.5，请使用上面的 GitHub 安装包。
+
+```sh
+cargo install pear-admin-laravel
+```
+
+Cargo 发行版首次创建项目、列出插件或安装内置插件时，会从 GitHub 下载约 26 MiB 的固定提交快照。脚手架逐个校验模板文件的 SHA-256，默认缓存到 `~/.local/share/pear-admin-laravel/templates/`。可通过绝对路径 `XDG_DATA_HOME` 更改数据目录。缓存通过校验后可离线复用。构建项目仍需下载或提前缓存 Cargo 和 npm 依赖。
+
+如果已克隆仓库，在仓库根目录执行 `cargo install --path tools --locked` 即可安装内嵌模板的脚手架。也可直接执行 `./pear-admin-laravel init`。
+
+#### 确认安装
+
+```sh
 command -v pear-admin-laravel
 pear-admin-laravel --version
 ```
 
-确认显示 `pear-admin-laravel 2.1.0`。源码安装会内嵌浏览器向导、核心模板和九个插件。也可以在仓库根目录直接执行 `./pear-admin-laravel init`。
-
-**从 crates.io 安装**。待 [2.1.0 发布](https://crates.io/crates/pear-admin-laravel)后，可以在任意目录运行以下命令。指定版本能避免装到仍依赖 Python 的旧版。
-
-```sh
-cargo install pear-admin-laravel --version 2.1.0 --locked
-```
-
-crates.io 版首次创建项目、列出插件或安装内置插件时，会从 GitHub 下载约 26 MiB 的固定提交快照。脚手架按清单逐个校验 SHA-256，只缓存模板文件。默认缓存位置为 `~/.local/share/pear-admin-laravel/templates/`，可通过绝对路径 `XDG_DATA_HOME` 更改数据目录。缓存通过校验后即可离线复用。构建项目仍需下载或提前缓存 Cargo 和 npm 依赖。
-
-**直接安装可执行文件**。[GitHub Releases](https://github.com/DavidHSiang/pear-admin-laravel/releases) 提供 v2.1 的对应平台文件后，下载与本机匹配的二进制及同名 `.sha256`。例如在 Apple 芯片的 Mac 上，进入下载目录执行以下命令。
-
-```sh
-shasum -a 256 -c pear-admin-laravel-aarch64-apple-darwin.sha256
-chmod +x pear-admin-laravel-aarch64-apple-darwin
-./pear-admin-laravel-aarch64-apple-darwin install
-```
-
-默认安装到 `~/.local/bin`，可用 `install --bin-dir <目录>` 指定其他位置。请将安装目录放在 PATH 中旧命令所在目录之前。
+安装本版后应显示 `pear-admin-laravel 2.1.0`。若仍显示旧版，请检查 PATH 中 `~/.local/bin` 和 `~/.cargo/bin` 的先后顺序。
 
 ### 更新脚手架
 
-如果以前按单文件方式安装到 `~/.local/bin`，旧命令可能排在 Cargo 安装目录之前。请先执行 `command -v pear-admin-laravel` 核对路径。可以在 v2.1 源码根目录执行一次以下命令，备份旧文件并用原生程序替换。
+从 2.0.x 升级时，Cargo 用户可按上面的方式重新安装。对于 `~/.local/bin` 下的旧版单文件，请先执行 `command -v pear-admin-laravel` 确认路径。Apple 芯片的 Mac 用户下载并校验新版可执行文件后，在下载目录执行以下命令，脚手架会先备份旧命令。
 
 ```sh
-./pear-admin-laravel install --upgrade
+chmod +x pear-admin-laravel-aarch64-apple-darwin
+./pear-admin-laravel-aarch64-apple-darwin install --upgrade
 pear-admin-laravel --version
 ```
 
