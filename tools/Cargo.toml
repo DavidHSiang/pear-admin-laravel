@@ -1,6 +1,6 @@
 [package]
 name = "pear-admin-laravel"
-version = "2.1.0"
+version = "2.1.1"
 edition = "2021"
 rust-version = "1.88"
 description = "Native Rust CLI for Pear Admin projects with Laravel for Rust and selectable source plugins"
@@ -31,6 +31,7 @@ httparse = "1"
 libc = "0.2"
 rand = "0.9"
 regex = "1"
+ring = "0.17"
 rpassword = "7"
 rustix = { version = "1", features = ["fs"] }
 ctrlc = "3"

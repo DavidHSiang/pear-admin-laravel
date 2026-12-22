@@ -7,11 +7,14 @@ use serde_json::Value;
 use std::env;
 use std::ffi::OsStr;
 use std::fs;
+use std::io::Write;
 use std::net::{Ipv4Addr, TcpListener};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 const SITE: &str = "extension-site";
+const ADMIN_USER: &str = "运营负责人";
+const ADMIN_PASSWORD: &str = " 临时+测试&2026! ";
 
 fn run(cmd: &mut Command) -> Result<String> {
     // Never print the command environment, which includes disposable credentials.
@@ -70,15 +73,25 @@ impl Site {
             .command(env!("CARGO_BIN_EXE_pear-admin-laravel"))
             .current_dir(work)
             .args(["install", "--bin-dir", "bin"]))?;
-        run(site.command(&site.cli).current_dir(work).args([
-            "init",
-            SITE,
-            "--minimal",
-            "--db-mode",
-            "local",
-            "--db-port",
-            &site.port.to_string(),
-        ]))?;
+        let mut init = site
+            .command(&site.cli)
+            .current_dir(work)
+            .args([
+                "init",
+                SITE,
+                "--minimal",
+                "--db-mode",
+                "local",
+                "--db-port",
+                &site.port.to_string(),
+                "--admin-user",
+                ADMIN_USER,
+                "--admin-password-stdin",
+            ])
+            .stdin(Stdio::piped())
+            .spawn()?;
+        writeln!(init.stdin.take().unwrap(), "{ADMIN_PASSWORD}")?;
+        ensure!(init.wait()?.success(), "project creation failed");
         fs::copy(
             tools.join("scaffold/integration/lifecycle.rs"),
             site.project.join("tests/lifecycle.rs"),
@@ -198,6 +211,26 @@ impl Site {
         Ok(())
     }
 
+    fn verify_login(&self, test: &str) -> Result<()> {
+        let output = run(self
+            .app("cargo")
+            .env("PEAR_FLOW_USER", ADMIN_USER)
+            .env("PEAR_FLOW_PASSWORD", ADMIN_PASSWORD)
+            .args([
+                "test",
+                "--locked",
+                "--test",
+                "lifecycle",
+                "--quiet",
+                "--",
+                "--ignored",
+                "--exact",
+                test,
+            ]))?;
+        ensure!(output.contains("1 passed"), "login test {test} did not run");
+        Ok(())
+    }
+
     fn stop(&self) -> Result<()> {
         run(self.command(&self.cli).args(["stop", "--all"]))?;
         ensure!(
@@ -229,6 +262,7 @@ fn lifecycle_preserves_grants_and_data_across_reinstallation() -> Result<()> {
     site.plugin(&["make", "article"])?;
     site.build()?;
     site.verify(&["article"])?;
+    site.verify_login("configured_admin_can_sign_in_and_change_password")?;
 
     let menu = site.project.join("plugins/article/permissions/menu.json");
     let mut data: Value = serde_json::from_slice(&fs::read(&menu)?)?;
@@ -258,6 +292,7 @@ fn lifecycle_preserves_grants_and_data_across_reinstallation() -> Result<()> {
     site.sql("INSERT INTO admin_dict_type(type_name,type_code,enable) VALUES ('Preserve','v2',1)")?;
     site.plugin(&["enable", "dict"])?;
     site.verify(&["article", "dict"])?;
+    site.verify_login("changed_password_survives_reinit_and_restart")?;
     site.plugin(&["disable", "dict"])?;
     site.verify(&["article"])?;
     for id in ["dict", "article"] {

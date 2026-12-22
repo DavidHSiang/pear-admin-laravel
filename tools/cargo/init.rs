@@ -1,8 +1,13 @@
 //! Create a project from the same staged tree for both command-line and browser input.
+mod admin;
 mod wizard;
 
+pub(crate) use admin::prepare_for_start;
+use admin::{Admin, AdminArgs};
+
 use crate::plugins::{self, Catalog};
-use crate::settings::Settings;
+use crate::settings::{Driver, Settings};
+use crate::templates::driver;
 use anyhow::{bail, ensure, Context, Result};
 use clap::Args;
 use rustix::fs::{renameat_with, RenameFlags, CWD};
@@ -32,25 +37,30 @@ pub struct InitArgs {
     /// 用逗号分隔插件 ID，通过 plugin list 查看可用插件
     #[arg(long = "plugins", visible_alias = "modules", group = "selection")]
     modules: Option<String>,
-    #[command(flatten, next_help_heading = "数据库和网页端口（非交互式创建）")]
+    #[command(flatten, next_help_heading = "后台管理员（命令行创建）")]
+    admin: AdminArgs,
+    #[command(flatten, next_help_heading = "数据库和网页端口（命令行创建）")]
     connection: Connection,
 }
 
 #[derive(Args, Default, PartialEq)]
 struct Connection {
+    /// 数据库驱动，默认 postgres
+    #[arg(long = "db-driver", value_parser = ["postgres", "sqlite", "mysql"])]
+    driver: Option<String>,
     /// 本机独立实例或已有 PostgreSQL
     #[arg(long = "db-mode", value_parser = ["local", "external"])]
     mode: Option<String>,
-    /// PostgreSQL 主机名或 IP，默认 127.0.0.1
+    /// PostgreSQL 或 MySQL 主机名或 IP，默认 127.0.0.1
     #[arg(long = "db-host")]
     host: Option<String>,
-    /// 数据库端口，本机默认 15433，已有实例默认 5432
+    /// 数据库端口，PostgreSQL 默认 15433（本机）或 5432，MySQL 默认 3306
     #[arg(long)]
     db_port: Option<String>,
-    /// 专用数据库名，默认 pear_app
+    /// 专用数据库名，默认 pear_app，SQLite 文件名默认 pear_app.sqlite
     #[arg(long = "db-name")]
     database: Option<String>,
-    /// 数据库用户名，默认 pear_local
+    /// 数据库用户名，PostgreSQL 默认 pear_local，MySQL 默认 root
     #[arg(long = "db-user")]
     username: Option<String>,
     /// 从标准输入读取一行密码，本机默认自动生成
@@ -59,19 +69,40 @@ struct Connection {
     /// 网页端口，默认 18082
     #[arg(long = "port")]
     http_port: Option<String>,
+    /// 使用 Redis 存储会话和缓存
+    #[arg(long)]
+    redis: bool,
+    /// Redis 主机名或 IP，默认 127.0.0.1
+    #[arg(long, requires = "redis")]
+    redis_host: Option<String>,
+    /// Redis 端口，默认 6379
+    #[arg(long, requires = "redis")]
+    redis_port: Option<String>,
+    /// Redis ACL 用户名
+    #[arg(long, requires = "redis")]
+    redis_user: Option<String>,
+    /// 从标准输入读取 Redis 密码（数据库密码之后，管理员密码之前）
+    #[arg(long, requires = "redis")]
+    redis_password_stdin: bool,
+    /// Redis 会话库号，默认 0
+    #[arg(long, requires = "redis")]
+    redis_db: Option<String>,
+    /// Redis 缓存库号，默认 1
+    #[arg(long, requires = "redis")]
+    redis_cache_db: Option<String>,
 }
 
-fn read_password(reader: impl BufRead) -> Result<String> {
+fn read_password(reader: impl BufRead, label: &str) -> Result<String> {
     let mut line = String::new();
     // Only one line, up to 512 bytes of password plus CRLF.
-    ensure!(reader.take(514).read_line(&mut line)? != 0, "没有读到数据库密码。");
+    ensure!(reader.take(514).read_line(&mut line)? != 0, "没有读到{label}密码。");
     if line.ends_with('\n') {
         line.pop();
         if line.ends_with('\r') {
             line.pop();
         }
     }
-    ensure!(line.len() <= 512, "请填写单行数据库密码，最多 512 字节。");
+    ensure!(line.len() <= 512, "请填写单行{label}密码，最多 512 字节。");
     Ok(line)
 }
 
@@ -82,8 +113,11 @@ impl Connection {
         }
         let mut fields = Map::new();
         if self.db_password_stdin {
-            fields.insert("password".into(), Value::String(read_password(io::stdin().lock())?));
-        } else if self.mode.as_deref() == Some("external") {
+            fields.insert(
+                "password".into(),
+                Value::String(read_password(io::stdin().lock(), "数据库")?),
+            );
+        } else if self.mode.as_deref() == Some("external") || self.driver.as_deref() == Some("mysql") {
             ensure!(
                 io::stdin().is_terminal(),
                 "请用 --db-password-stdin 从标准输入读取数据库密码。"
@@ -93,7 +127,29 @@ impl Connection {
                 Value::String(rpassword::prompt_password("数据库密码：")?),
             );
         }
+        if self.redis {
+            let mut redis = Map::new();
+            if self.redis_password_stdin {
+                redis.insert(
+                    "password".into(),
+                    Value::String(read_password(io::stdin().lock(), "Redis")?),
+                );
+            }
+            for (name, value) in [
+                ("host", self.redis_host),
+                ("port", self.redis_port),
+                ("username", self.redis_user),
+                ("db", self.redis_db),
+                ("cache_db", self.redis_cache_db),
+            ] {
+                if let Some(value) = value {
+                    redis.insert(name.to_owned(), Value::String(value));
+                }
+            }
+            fields.insert("redis".into(), Value::Object(redis));
+        }
         for (name, value) in [
+            ("driver", self.driver),
             ("mode", self.mode),
             ("host", self.host),
             ("db_port", self.db_port),
@@ -151,8 +207,8 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
     let batch = args.all || args.minimal || args.modules.is_some();
     ensure!(!batch || args.directory.is_some(), "非交互模式需指定项目目录。");
     ensure!(
-        batch || args.connection == Connection::default(),
-        "命令行配置数据库时请同时指定 --minimal、--all 或 --plugins。也可直接运行 init 在浏览器中配置。"
+        batch || (args.connection == Connection::default() && args.admin == AdminArgs::default()),
+        "命令行配置数据库或管理员时请同时指定 --minimal、--all 或 --plugins。也可直接运行 init 在浏览器中配置。"
     );
     let (parent, name) = destination(args.directory.as_deref().unwrap_or(Path::new("my-admin")))?;
     let settings = args.connection.settings()?;
@@ -173,7 +229,14 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
         } else {
             BTreeSet::new()
         };
-        project.create(&name, &modules, settings)?
+        let admin = args.admin.read()?;
+        let dest = project.create(&name, &modules, settings, admin.as_ref())?;
+        if admin.is_none() {
+            eprintln!(
+                "尚未设置后台管理员。请在终端首次启动时设置，或创建时使用 --admin-user 和 --admin-password-stdin。"
+            );
+        }
+        dest
     } else {
         wizard::serve(&project, &name, !args.no_open)?
     };
@@ -213,6 +276,16 @@ impl Project {
         Ok(())
     }
 
+    fn checked_destination(&self, name: &str) -> Result<PathBuf> {
+        validate(name)?;
+        let dest = self.parent.join(name);
+        ensure!(
+            !dest.try_exists()? && !dest.is_symlink(),
+            "{name} 已存在，请换一个项目名。"
+        );
+        Ok(dest)
+    }
+
     fn copy_core(&self, root: &Path) -> Result<()> {
         for entry in WalkDir::new(&self.core).follow_root_links(false) {
             self.check_cancel()?;
@@ -229,13 +302,14 @@ impl Project {
         Ok(())
     }
 
-    fn create(&self, name: &str, modules: &BTreeSet<String>, settings: Option<Settings>) -> Result<PathBuf> {
-        validate(name)?;
-        let dest = self.parent.join(name);
-        ensure!(
-            !dest.try_exists()? && !dest.is_symlink(),
-            "{name} 已存在，请换一个项目名。"
-        );
+    fn create(
+        &self,
+        name: &str,
+        modules: &BTreeSet<String>,
+        settings: Option<Settings>,
+        admin: Option<&Admin>,
+    ) -> Result<PathBuf> {
+        let dest = self.checked_destination(name)?;
         plugins::validate(&self.packages, modules)?;
         let selected = modules
             .iter()
@@ -247,17 +321,24 @@ impl Project {
             .tempdir_in(&self.parent)?;
         let root = stage.path().join(name);
         self.copy_core(&root)?;
+        let driver = settings.as_ref().map(|s| s.driver).unwrap_or_default();
+        driver::core(&root, driver, settings.as_ref().is_some_and(|s| s.redis.is_some()))?;
         let folder = root.join("plugins");
         fs::create_dir(&folder)?;
         for (key, plugin) in selected {
             self.check_cancel()?;
-            plugins::copy_plugin(&plugin.path, &folder.join(key))?;
+            plugins::copy_plugin(&plugin.path, &folder.join(&key))?;
+            driver::plugin(&folder.join(&key), &key, driver)?;
         }
         fs::write(
             folder.join("enabled.json"),
             format!("{}\n", serde_json::to_string(&enabled)?),
         )?;
-        fs::write(root.join("pear-project.json"), "{\"format\":2}\n")?;
+        let mut marker = serde_json::json!({"format":2});
+        if driver != Driver::Postgres {
+            marker["driver"] = serde_json::json!(driver);
+        }
+        fs::write(root.join("pear-project.json"), serde_json::to_vec(&marker)?)?;
         for file in ["Cargo.toml", "package-lock.json"] {
             let path = root.join(file);
             let text = fs::read_to_string(&path)?;
@@ -270,6 +351,9 @@ impl Project {
         plugins::sync(&root)?;
         if let Some(settings) = settings {
             settings.save(&root)?;
+        }
+        if let Some(admin) = admin {
+            admin.save(&root)?;
         }
         let readme = root.join("README.md");
         fs::write(&readme, fs::read_to_string(&readme)?.replace("__PROJECT__", name))?;
@@ -314,10 +398,10 @@ mod tests {
 
     #[test]
     fn password_input_is_one_bounded_line() -> Result<()> {
-        assert_eq!(read_password("  空格 \r\nsecond".as_bytes())?, "  空格 ");
-        assert_eq!(read_password("x".repeat(512).as_bytes())?.len(), 512);
-        assert!(read_password("x".repeat(513).as_bytes()).is_err());
-        assert!(read_password("".as_bytes()).is_err());
+        assert_eq!(read_password("  空格 \r\nsecond".as_bytes(), "管理员")?, "  空格 ");
+        assert_eq!(read_password("x".repeat(512).as_bytes(), "数据库")?.len(), 512);
+        assert!(read_password("x".repeat(513).as_bytes(), "数据库").is_err());
+        assert!(read_password("".as_bytes(), "管理员").is_err());
         Ok(())
     }
 
@@ -358,7 +442,7 @@ mod tests {
             packages: Catalog::new(),
             interrupted: Arc::default(),
         };
-        let attempt = || project.create("demo", &BTreeSet::new(), None);
+        let attempt = || project.create("demo", &BTreeSet::new(), None, None);
         assert!(attempt().is_err());
         project.interrupted.store(true, Ordering::Relaxed);
         assert!(attempt().unwrap_err().to_string().contains("取消"));
@@ -389,7 +473,7 @@ mod tests {
             packages: Catalog::new(),
             interrupted: Arc::default(),
         };
-        let dest = project.create("native-demo", &BTreeSet::new(), Some(Settings::default()))?;
+        let dest = project.create("native-demo", &BTreeSet::new(), Some(Settings::default()), None)?;
         assert_eq!(fs::read_to_string(dest.join("README.md"))?, "# native-demo");
         assert_eq!(
             fs::read_to_string(dest.join("package-lock.json"))?,

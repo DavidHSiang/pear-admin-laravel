@@ -73,15 +73,26 @@ fn external_password_is_read_from_stdin_and_saved_privately() -> Result<()> {
         "--db-host",
         "::1",
         "--db-password-stdin",
+        "--admin-user",
+        "运营@example.com",
+        "--admin-password-stdin",
     ];
     let no_input = init(work.path()).args(args).output()?;
     assert!(!no_input.status.success());
     assert!(!work.path().join("demo").exists());
     let secret = "p@ss:字/+%";
+    let admin_secret = "私有 with spaces  ";
+    let mut incomplete = init(work.path()).args(args).stdin(Stdio::piped()).spawn()?;
+    writeln!(incomplete.stdin.take().unwrap(), "{secret}")?;
+    let missing = incomplete.wait_with_output()?;
+    assert!(!missing.status.success());
+    password_is_private(&missing, secret);
+    assert!(!work.path().join("demo").exists());
     let mut child = init(work.path()).args(args).stdin(Stdio::piped()).spawn()?;
-    writeln!(child.stdin.take().unwrap(), "{secret}")?;
+    writeln!(child.stdin.take().unwrap(), "{secret}\r\n{admin_secret}")?;
     let output = child.wait_with_output()?;
     password_is_private(&output, secret);
+    password_is_private(&output, admin_secret);
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let path = work.path().join("demo/storage/pear-local/settings.json");
     assert_eq!(path.metadata()?.permissions().mode() & 0o777, 0o600);
@@ -90,7 +101,122 @@ fn external_password_is_read_from_stdin_and_saved_privately() -> Result<()> {
     assert_eq!(settings["mode"], "external");
     assert_eq!(settings["host"], "::1");
     assert_eq!(settings["db_port"], 5432);
+    let project = work.path().join("demo");
+    let private = project.join("storage/pear-local");
+    let admin_path = private.join("admin.json");
+    assert_eq!(private.metadata()?.permissions().mode() & 0o777, 0o700);
+    assert_eq!(admin_path.metadata()?.permissions().mode() & 0o777, 0o600);
+    let admin: Value = serde_json::from_slice(&fs::read(admin_path)?)?;
+    assert_eq!(admin["username"], "运营@example.com");
+    assert_eq!(admin.as_object().unwrap().len(), 2);
+    let hash = admin["password_hash"].as_str().unwrap();
+    assert!(hash.starts_with("pbkdf2:sha256:600000$"));
+    assert!(!admin.to_string().contains(admin_secret));
+    for name in [
+        "resources/pear/seed.json",
+        "README.md",
+        "pear-project.json",
+        "storage/pear-local/settings.json",
+        "src/testing.rs",
+    ] {
+        let text = fs::read_to_string(project.join(name))?;
+        assert!(!text.contains(admin_secret) && !text.contains(hash) && !text.contains("运营@example.com"));
+    }
+    let seed: Value = serde_json::from_slice(&fs::read(project.join("resources/pear/seed.json"))?)?;
+    let owner = &seed["users"][0];
+    assert_eq!(owner["initial_admin"], true);
+    assert!(owner.get("password_hash").is_none() && owner.get("username").is_none());
     no_staging_dirs(work.path())
+}
+
+#[test]
+fn sqlite_creates_a_file_only_at_runtime_and_installs_portable_plugins() -> Result<()> {
+    let work = workspace()?;
+    let output = init(work.path())
+        .args(["--minimal", "--db-driver", "sqlite", "--db-name", "local.db"])
+        .output()?;
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let project = work.path().join("demo");
+    assert!(!project.join("storage/pear-local/local.db").exists());
+    assert!(!project.join("plugins/dict").exists());
+    let settings: Value = serde_json::from_slice(&fs::read(project.join("storage/pear-local/settings.json"))?)?;
+    assert_eq!(settings["driver"], "sqlite");
+    assert!(settings.get("username").is_none() && settings.get("redis").is_none());
+    let output = Command::new(env!("CARGO_BIN_EXE_pear-admin-laravel"))
+        .current_dir(&project)
+        .env("PATH", work.path())
+        .args(["plugin", "install", "dict", "--enable"])
+        .output()?;
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let manifest = fs::read_to_string(project.join("Cargo.toml"))?;
+    assert!(manifest.contains("database-sqlite") && !manifest.contains("database-postgres"));
+    let marker: Value = serde_json::from_slice(&fs::read(project.join("pear-project.json"))?)?;
+    assert_eq!(marker["driver"], "sqlite");
+    let plugin = fs::read_to_string(project.join("plugins/dict/src/mod.rs"))?;
+    assert!(!plugin.contains("::text") && plugin.contains("crate::portable::row"));
+    assert!(!project.join("plugins/mail").exists());
+    Ok(())
+}
+
+#[test]
+fn mysql_and_redis_use_independent_private_credentials() -> Result<()> {
+    let work = workspace()?;
+    let mut child = init(work.path())
+        .args([
+            "--all",
+            "--db-driver",
+            "mysql",
+            "--db-password-stdin",
+            "--redis",
+            "--redis-host",
+            "cache.example.test",
+            "--redis-port",
+            "6380",
+            "--redis-user",
+            "cache",
+            "--redis-password-stdin",
+            "--redis-db",
+            "4",
+            "--redis-cache-db",
+            "5",
+            "--admin-user",
+            "operator",
+            "--admin-password-stdin",
+        ])
+        .stdin(Stdio::piped())
+        .spawn()?;
+    let secrets = ["mysql-secret", "redis-secret", "admin-secret"];
+    writeln!(child.stdin.take().unwrap(), "{}", secrets.join("\n"))?;
+    let output = child.wait_with_output()?;
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let project = work.path().join("demo");
+    let path = project.join("storage/pear-local/settings.json");
+    assert_eq!(path.metadata()?.permissions().mode() & 0o777, 0o600);
+    let settings: Value = serde_json::from_slice(&fs::read(path)?)?;
+    assert_eq!(settings["password"], secrets[0]);
+    assert_eq!(settings["redis"]["password"], secrets[1]);
+    assert_eq!(settings["redis"]["db"], 4);
+    assert_eq!(settings["redis"]["cache_db"], 5);
+    for secret in secrets {
+        password_is_private(&output, secret);
+        for file in [
+            "Cargo.toml",
+            "pear-project.json",
+            "README.md",
+            ".env.example",
+            "src/config/database.rs",
+        ] {
+            assert!(!fs::read_to_string(project.join(file))?.contains(secret));
+        }
+    }
+    let env = fs::read_to_string(project.join(".env.example"))?;
+    assert!(
+        env.contains("DB_CONNECTION=mysql")
+            && env.contains("SESSION_DRIVER=redis")
+            && env.contains("CACHE_STORE=redis")
+    );
+    assert!(fs::read_to_string(project.join("database/pear/schema.sql"))?.contains("AUTO_INCREMENT"));
+    Ok(())
 }
 
 #[test]

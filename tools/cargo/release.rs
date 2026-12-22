@@ -1,4 +1,6 @@
 //! Native executable distribution. No downloaded program is run for version detection.
+mod cargo;
+
 use crate::{NAME, VERSION};
 use anyhow::{ensure, Context, Result};
 use sha2::{Digest, Sha256};
@@ -6,6 +8,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{Cursor, Read, Write};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::Duration;
 use tempfile::NamedTempFile;
 
@@ -34,7 +37,7 @@ fn network<T>(redirects: u32, request: impl Fn(&ureq::Agent) -> Result<T>) -> Re
                         Some(ureq::Error::StatusCode(400..=499))
                     ) =>
             {
-                return Err(err).context("无法从 GitHub 获取数据，请检查网络或稍后重试")
+                return Err(err).context("无法获取远程数据，请检查网络或稍后重试")
             }
             Err(_) => std::thread::sleep(Duration::from_secs(1)),
         }
@@ -77,7 +80,7 @@ fn release_tag(url: &str) -> Result<&str> {
     Ok(tag)
 }
 
-fn latest() -> Result<String> {
+fn github_latest() -> Result<String> {
     network(0, |agent| {
         let response = agent.get(format!("{RELEASES}/latest")).call()?;
         ensure!(response.status().is_redirection(), "未找到最新正式版");
@@ -220,9 +223,32 @@ fn verified_binary(tag: &str, mut fetch: impl FnMut(&str, usize) -> Result<Vec<u
     Ok(data)
 }
 
-fn upgrade(dest: &Path, tag: &str, check: bool, fetch: impl FnMut(&str, usize) -> Result<Vec<u8>>) -> Result<()> {
-    match version(tag)?.cmp(&version(VERSION)?) {
-        std::cmp::Ordering::Less => println!("本机版本高于 GitHub 最新正式版 {tag}，保留当前版本。"),
+fn update_at(
+    dest: &Path,
+    check: bool,
+    github: impl FnOnce() -> Result<String>,
+    mut fetch: impl FnMut(&str, usize) -> Result<Vec<u8>>,
+    cargo: &mut Command,
+) -> Result<()> {
+    let current = identity(&dest.symlink_metadata()?);
+    let installation = cargo::detect(dest)?;
+    let source = if installation.is_some() {
+        "Cargo（crates.io）"
+    } else {
+        "GitHub Release"
+    };
+    println!("当前版本 {VERSION}，正在检查 {source} 的最新正式版…");
+    let tag = if installation.is_some() {
+        cargo::latest(&mut fetch).context("检查 crates.io 版本失败")?
+    } else {
+        github().context("检查 GitHub 版本失败")?
+    };
+    ensure!(
+        identity(&dest.symlink_metadata()?) == current && cargo::detect(dest)? == installation,
+        "当前命令或安装记录已被替换，请重新检查版本。"
+    );
+    match version(&tag)?.cmp(&version(VERSION)?) {
+        std::cmp::Ordering::Less => println!("本机版本高于 {source} 的最新正式版 {tag}，保留当前版本。"),
         std::cmp::Ordering::Equal => println!("已是最新版本 {tag}。"),
         std::cmp::Ordering::Greater if check => println!("发现新版本 {tag}。运行 {NAME} update 即可升级。"),
         _ => {
@@ -232,8 +258,19 @@ fn upgrade(dest: &Path, tag: &str, check: bool, fetch: impl FnMut(&str, usize) -
                 !(target == Some("target".as_ref()) && build.is_some_and(|b| b == "debug" || b == "release")),
                 "这是源码构建目录。请更新仓库源码，或先运行 {NAME} install 后再使用已安装的命令更新。"
             );
-            println!("正在下载并校验 {NAME} {tag}…");
-            replace(dest, true, || verified_binary(tag, fetch))?;
+            if let Some(installation) = installation {
+                installation.upgrade(dest, &tag, cargo)?;
+            } else {
+                println!("正在下载并校验 {NAME} {tag}…");
+                replace(dest, true, || {
+                    let data = verified_binary(&tag, fetch)?;
+                    ensure!(
+                        cargo::detect(dest)?.is_none(),
+                        "下载期间命令已由 Cargo 接管，请重新检查版本。"
+                    );
+                    Ok(data)
+                })?;
+            }
             println!("已升级 {NAME} {VERSION} → {tag}（{}）。", dest.display());
         }
     }
@@ -241,15 +278,8 @@ fn upgrade(dest: &Path, tag: &str, check: bool, fetch: impl FnMut(&str, usize) -
 }
 
 pub fn update(check: bool) -> Result<()> {
-    let exe = std::env::current_exe()?;
-    println!("当前版本 {VERSION}，正在检查 GitHub 最新正式版…");
-    let current = identity(&exe.symlink_metadata()?);
-    let tag = latest()?;
-    ensure!(
-        identity(&exe.symlink_metadata()?) == current,
-        "当前命令已被替换，请重新检查版本。"
-    );
-    upgrade(&exe, &tag, check, download)
+    let exe = std::env::current_exe()?.canonicalize()?;
+    update_at(&exe, check, github_latest, download, &mut Command::new("cargo"))
 }
 
 pub fn identify() {
@@ -263,6 +293,16 @@ mod tests {
     use std::os::unix::fs::symlink;
 
     const NEXT: &str = "2.100.0";
+
+    fn upgrade(dest: &Path, tag: &str, check: bool, fetch: impl FnMut(&str, usize) -> Result<Vec<u8>>) -> Result<()> {
+        update_at(
+            dest,
+            check,
+            || Ok(tag.to_owned()),
+            fetch,
+            &mut Command::new("unused-cargo"),
+        )
+    }
 
     fn executable(target: &str, tag: &str) -> Vec<u8> {
         let mut data = if cfg!(target_os = "macos") {
@@ -300,17 +340,14 @@ mod tests {
         ] {
             assert!(release_tag(&url).is_err());
         }
-        let path = Path::new("unused");
+        let tmp = tempfile::tempdir()?;
+        let path = tmp.path().join("target/debug/pear-admin-laravel");
+        fs::create_dir_all(path.parent().unwrap())?;
+        fs::write(&path, executable(TARGET, VERSION))?;
         for (tag, check) in [("2.0.5", false), (VERSION, false), (NEXT, true)] {
-            upgrade(path, tag, check, |_, _| panic!("unexpected download"))?;
+            upgrade(&path, tag, check, |_, _| panic!("unexpected download"))?;
         }
-        assert!(upgrade(
-            Path::new("target/debug/pear-admin-laravel"),
-            NEXT,
-            false,
-            |_, _| panic!()
-        )
-        .is_err());
+        assert!(upgrade(&path, NEXT, false, |_, _| panic!()).is_err());
         Ok(())
     }
 
@@ -337,6 +374,29 @@ mod tests {
             .find(|p| p.is_dir())
             .context("missing backup")?;
         assert_eq!(fs::read(backup.join(NAME))?, old);
+        Ok(())
+    }
+
+    #[test]
+    fn a_new_cargo_record_prevents_a_pending_github_replacement() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let bin = temp.path().join("bin");
+        fs::create_dir(&bin)?;
+        let dest = bin.join(NAME);
+        let current = executable(TARGET, VERSION);
+        fs::write(&dest, &current)?;
+        let new = executable(TARGET, NEXT);
+        let mut fetch = assets(&new, hex::encode(Sha256::digest(&new)));
+        let err = upgrade(&dest, NEXT, false, |url, size| {
+            fs::write(
+                temp.path().join(".crates.toml"),
+                format!("[v1]\n\"{NAME} {VERSION} (path+file:///local)\" = [\"{NAME}\"]\n"),
+            )?;
+            fetch(url, size)
+        })
+        .unwrap_err();
+        assert!(err.to_string().contains("Cargo 接管"));
+        assert_eq!(fs::read(dest)?, current);
         Ok(())
     }
 

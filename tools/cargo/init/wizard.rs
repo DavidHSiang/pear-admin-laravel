@@ -1,9 +1,9 @@
 //! One project per short-lived, same-origin loopback session.
 
-use super::{instructions, Project};
+use super::{instructions, Admin, Project};
 use crate::plugins;
 use crate::settings::{available_port, Settings, DB_PORT, HTTP_PORT};
-use anyhow::{ensure, Context, Result};
+use anyhow::{ensure, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -44,17 +44,58 @@ fn page(project: &Project, name: &str, db_port: u16, http_port: u16) -> Result<S
     Ok(WIZARD.replace("__CONFIG__", &payload))
 }
 
-#[derive(Deserialize)]
-struct Form {
-    name: String,
-    modules: BTreeSet<String>,
-    settings: Option<Value>,
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Operation {
+    Validate,
+    #[default]
+    Create,
 }
 
-fn submit(project: &Project, body: &[u8]) -> Result<PathBuf> {
-    let form: Form = serde_json::from_slice(body).context("请输入项目名称并选择有效模块。")?;
-    let settings = form.settings.map(Settings::parse).transpose()?;
-    project.create(&form.name, &form.modules, settings)
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Form {
+    #[serde(default)]
+    action: Operation,
+    name: String,
+    settings: Option<Value>,
+    modules: Option<BTreeSet<String>>,
+    admin: Option<AdminForm>,
+}
+
+#[derive(Deserialize)]
+struct AdminForm {
+    username: String,
+    password: String,
+    confirm_password: String,
+}
+
+fn submit(project: &Project, body: &[u8]) -> Result<Option<PathBuf>, Value> {
+    let first_step = |error: anyhow::Error| json!({"error":error.to_string(),"step":1});
+    let form: Form = serde_json::from_slice(body)
+        .map_err(|_| json!({"error":"请填写项目名称、管理员账号和密码，并选择有效模块。"}))?;
+    let settings = form.settings.map(Settings::parse).transpose().map_err(first_step)?;
+    if matches!(form.action, Operation::Validate) {
+        if settings.is_none() {
+            return Err(json!({"error":"请填写数据库设置。","step":1}));
+        }
+        project.checked_destination(&form.name).map_err(first_step)?;
+        return Ok(None);
+    }
+    let admin = form
+        .admin
+        .ok_or_else(|| json!({"error":"请填写管理员账号和密码。","step":2}))?;
+    let modules = form.modules.ok_or_else(|| json!({"error":"请选择有效模块。"}))?;
+    let admin = Admin::confirmed(admin.username, &admin.password, &admin.confirm_password)
+        .map_err(|error| json!({"error":error.to_string(),"step":2}))?;
+    project
+        .create(&form.name, &modules, settings, Some(&admin))
+        .map(Some)
+        .map_err(|error| match project.checked_destination(&form.name) {
+            // A competing project can claim the directory even during the final rename.
+            Err(conflict) => first_step(conflict),
+            Ok(_) => json!({"error":error.to_string()}),
+        })
 }
 
 enum Action {
@@ -147,8 +188,7 @@ impl Session {
     }
 }
 
-fn reply(stream: &mut impl Write, status: u16, body: &[u8]) -> io::Result<()> {
-    let mime = if status == 200 { "text/html" } else { "application/json" };
+fn reply(stream: &mut impl Write, status: u16, mime: &str, body: &[u8]) -> io::Result<()> {
     let reason = match status {
         200 => "OK",
         201 => "Created",
@@ -172,6 +212,20 @@ fn reply(stream: &mut impl Write, status: u16, body: &[u8]) -> io::Result<()> {
     stream.write_all(body)
 }
 
+fn post(project: &Project, body: &[u8], stream: &mut impl Write) -> Option<PathBuf> {
+    let (status, response, dest) = match submit(project, body) {
+        Err(error) => (400, error, None),
+        Ok(None) => (200, json!({"ok":true}), None),
+        Ok(Some(dest)) => {
+            let response = json!({"directory":dest.to_string_lossy(), "commands":instructions(&dest)});
+            (201, response, Some(dest))
+        }
+    };
+    // A committed project ends the session even if the browser closes before reading the response.
+    let _ = reply(stream, status, "application/json", response.to_string().as_bytes());
+    dest
+}
+
 fn handle(
     session: &Session,
     project: &Project,
@@ -193,23 +247,12 @@ fn handle(
     });
     match action {
         Err(status) => {
-            let _ = reply(&mut stream, status, b"{}");
+            let _ = reply(&mut stream, status, "application/json", b"{}");
         }
         Ok(Action::Page) => {
-            let _ = reply(&mut stream, 200, page.as_bytes());
+            let _ = reply(&mut stream, 200, "text/html", page.as_bytes());
         }
-        Ok(Action::Submit(body)) => match submit(project, &body) {
-            Err(error) => {
-                let response = json!({"error":error.to_string()});
-                let _ = reply(&mut stream, 400, response.to_string().as_bytes());
-            }
-            Ok(dest) => {
-                let response = json!({"directory":dest.to_string_lossy(), "commands":instructions(&dest)});
-                // The transaction is already committed, even if the browser closes here.
-                let _ = reply(&mut stream, 201, response.to_string().as_bytes());
-                return Ok(Some(dest));
-            }
-        },
+        Ok(Action::Submit(body)) => return Ok(post(project, &body, &mut stream)),
     }
     Ok(None)
 }
@@ -225,7 +268,7 @@ pub(super) fn serve(project: &Project, name: &str, open: bool) -> Result<PathBuf
     listener.set_nonblocking(true)?;
     let session = Session::new(listener.local_addr()?.port());
     let url = format!("{}{}", session.origin, session.path);
-    println!("请在本机打开以下地址选择模块（15 分钟内有效，Ctrl+C 取消）\n{url}");
+    println!("请在本机打开以下地址设置数据库、管理员和功能模块（15 分钟内有效，Ctrl+C 取消）\n{url}");
     io::stdout().flush()?;
     if open {
         thread::spawn(move || {
@@ -260,6 +303,79 @@ mod tests {
     use super::*;
 
     #[test]
+    fn validation_checks_the_destination_and_database_without_creating_a_project() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let project = Project {
+            parent: dir.path().to_owned(),
+            core: PathBuf::new(),
+            packages: Default::default(),
+            interrupted: Default::default(),
+        };
+        let secret = "private-db-secret";
+        let settings = json!({"mode":"external","host":"db.example.invalid","password":secret});
+        let validate = |name: &str, settings: &Value, status: u16| -> Result<Value> {
+            let body = json!({"action":"validate","name":name,"settings":settings});
+            let mut bytes = Vec::new();
+            assert!(post(&project, &serde_json::to_vec(&body)?, &mut bytes).is_none());
+            let text = std::str::from_utf8(&bytes)?;
+            assert!(text.starts_with(&format!("HTTP/1.1 {status} ")));
+            assert!(text.contains("Content-Type: application/json"));
+            assert!(!text.contains(secret));
+            Ok(serde_json::from_str(text.split_once("\r\n\r\n").unwrap().1)?)
+        };
+        assert_eq!(validate("demo", &settings, 200)?, json!({"ok":true}));
+        for invalid in [
+            json!(null),
+            json!({"mode":"external"}),
+            json!({"database":"template1","password":secret}),
+        ] {
+            assert_eq!(validate("demo", &invalid, 400)?["step"], 1);
+        }
+        assert_eq!(std::fs::read_dir(dir.path())?.count(), 0);
+        std::fs::write(dir.path().join("demo"), "occupied")?;
+        std::fs::create_dir(dir.path().join("folder"))?;
+        std::os::unix::fs::symlink("missing", dir.path().join("link"))?;
+        for name in ["../invalid", "build", "demo", "folder", "link"] {
+            let result = validate(name, &settings, 400)?;
+            assert_eq!(result["step"], 1);
+            assert!(result["error"].is_string());
+        }
+        let form = json!({"name":"demo","settings":settings,"modules":[],
+            "admin":{"username":"owner","password":"temporary","confirm_password":"temporary"}});
+        let err = submit(&project, &serde_json::to_vec(&form)?).unwrap_err();
+        assert_eq!(err["step"], 1);
+        assert!(!err.to_string().contains(secret));
+        assert_eq!(std::fs::read_to_string(dir.path().join("demo"))?, "occupied");
+        Ok(())
+    }
+
+    #[test]
+    fn post_requires_valid_confirmed_admin_without_disclosing_input() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let project = Project {
+            parent: dir.path().to_owned(),
+            core: PathBuf::new(),
+            packages: Default::default(),
+            interrupted: Default::default(),
+        };
+        let password = "sensitive text";
+        let mut body = json!({"name":"demo", "modules":[]});
+        assert!(submit(&project, &serde_json::to_vec(&body)?)
+            .unwrap_err()
+            .to_string()
+            .contains("管理员"));
+        for (name, confirm) in [("test", password), ("owner", "mismatch")] {
+            body["admin"] = json!({"username":name,"password":password,"confirm_password":confirm});
+            let err = submit(&project, &serde_json::to_vec(&body)?).unwrap_err();
+            assert!(!err.to_string().contains(password));
+            assert_eq!(err["step"], 2);
+            assert!(err.to_string().contains("内置用户") || err.to_string().contains("不一致"));
+        }
+        assert_eq!(std::fs::read_dir(dir.path())?.count(), 0);
+        Ok(())
+    }
+
+    #[test]
     fn enforce_origin_host_session_and_request_limits() {
         let session = Session::new(18080);
         let parse = |wire: &str| {
@@ -271,6 +387,10 @@ mod tests {
             session.path, session.host, session.origin
         );
         assert!(matches!(parse(&post), Ok(Action::Submit(bytes)) if bytes == b"{}"));
+        let limit = post
+            .replace("Content-Length: 2", &format!("Content-Length: {MAX_BODY}"))
+            .replace("{}", &" ".repeat(MAX_BODY));
+        assert!(matches!(parse(&limit), Ok(Action::Submit(bytes)) if bytes.len() == MAX_BODY));
         for (from, to, status) in [
             (session.path.as_str(), "/", 403),
             (session.host.as_str(), "localhost:18080", 403),
@@ -308,7 +428,7 @@ mod tests {
         assert!(!html.contains("</script><script>injected"));
         assert!(html.contains(r#"\u003c/script>\u003cscript>injected"#));
         let mut bytes = Vec::new();
-        reply(&mut bytes, 200, html.as_bytes())?;
+        reply(&mut bytes, 200, "text/html", html.as_bytes())?;
         let headers = std::str::from_utf8(&bytes)?.split("\r\n\r\n").next().unwrap();
         assert!(headers.contains("Cache-Control: no-store"));
         assert!(headers.contains("Referrer-Policy: no-referrer"));

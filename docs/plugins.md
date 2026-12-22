@@ -4,7 +4,9 @@
 
 ## 从一个可访问的后台页面开始
 
-以下示例使用 v2.1 原生脚手架。请先按[安装说明](../README.md#项目脚手架)下载 v2.1.0，或在本仓库根目录执行 `cargo install --path tools --locked`。使用 `pear-admin-laravel --version` 确认当前命令版本。
+以下示例使用 v2.1 原生脚手架。请先按[安装说明](../README.md#项目脚手架)下载 v2.1.1，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
+
+v2.1.1 创建的工程支持 PostgreSQL、SQLite 和 MySQL。安装内置插件时，脚手架会根据工程的数据库类型生成相应代码和迁移。仓库根目录的演示后台使用 PostgreSQL。
 
 切换到用于存放新工程的目录，创建仅含核心功能的项目，再添加一个示例插件。
 
@@ -14,6 +16,8 @@ cd demo-admin
 pear-admin-laravel plugin make article
 pear-admin-laravel start
 ```
+
+可在第一条命令后添加 `--db-driver sqlite`，用项目内的 SQLite 文件运行示例。也可用 `--db-driver mysql --db-name pear_app --db-user pear_dev` 连接已有 MySQL 8.0 或更高版本。请提前创建专用库并授予账号迁移权限。
 
 用管理员账号登录，在「系统管理」打开 `article`。未登录时访问 `/system/article/` 会跳转，未获得 `system:article:main` 的普通用户会被拒绝。可在角色管理中分配权限。
 
@@ -101,9 +105,19 @@ service = "mailbox"
 
 旧工程安装新版邮件插件后，请直接用 v2.1 的 `pear-admin-laravel start` 启动。旧版 `tools/pear-local` 无法启动新版测试收件箱。对于旧版内置 `mail` 插件，v2.1 命令即使未找到 `[local]` 声明也会识别收件箱。脚手架不再执行插件的 `tools/local.py`，其他自定义辅助服务请独立管理。
 
+## 数据库兼容性
+
+v2.1.1 创建项目时会将数据库类型记录在 `pear-project.json` 中。未写入 `driver` 的项目使用 PostgreSQL，`sqlite` 和 `mysql` 对应各自的驱动。更改标记无法转换已有数据库和项目代码。
+
+- **内置插件**在 `init` 和 `plugin install <id>` 时使用项目对应的业务代码、迁移及测试。SQLite 和 MySQL 项目可直接执行 `pear-admin-laravel plugin install dict --enable`，随后重启并执行迁移。
+- **本地插件或源码备份**通过 `plugin install --path` 原样复制。安装前请检查插件的查询、迁移、初始化命令和测试是否与目标数据库兼容。跨项目复用时，特别注意自增主键、保留字、日期类型和冲突处理。`plugin sync` 不会翻译 SQL。
+- **Redis** 由项目在创建时按需启用，也可在私有的 `storage/pear-local/settings.json` 中配置。它只用于登录会话和缓存，插件业务表仍在所选关系数据库中。请勿将连接密码写入插件清单或迁移。
+
+修改插件后可执行 `pear-admin-laravel test pear_packages`，测试不使用 Redis。PostgreSQL 使用本机隔离测试库，SQLite 使用独立文件。MySQL 需先创建以 `pear_test_` 开头的专用测试库，并允许账号创建带编号的副本，例如 `pear_test_cli_1`。运行 `PEAR_TEST_MYSQL_DATABASE=pear_test_cli pear-admin-laravel test pear_packages`。完整准备步骤见[测试与验收](../README.md#测试与验收)。
+
 ## 迁移与权限
 
-1. 将 PostgreSQL 迁移放在插件的 `database/migrations/`，例如 `2026_12_22_000001_create_articles.sql`。同一工程的迁移名称应唯一。已执行的迁移按名称记录，结构变更请追加新文件。
+1. 将适用于目标数据库的 SQL 迁移放在插件的 `database/migrations/`，例如 `2026_12_22_000001_create_articles.sql`。同一工程的迁移名称应唯一。已执行的迁移按名称记录，结构变更请追加新文件。
 2. 在 `permissions/menu.json` 维护 `powers`。菜单类型为 `"1"`，按钮为 `"2"`，每项使用稳定的权限码及正整数 ID。对应角色的初始授权可写入 `roles`。参见[字典权限](../plugins/dict/permissions/menu.json)。
 3. 首次安装时迁移会写入菜单及归属，停用状态下隐藏。对于已迁移的插件，追加菜单后依次运行下面的命令，增量补入新项。现有菜单名称、手工授权和撤权会保留。修改已存在的记录请通过管理页面或显式的前向迁移完成。
 
@@ -121,4 +135,4 @@ pear-admin-laravel artisan admin init
 
 日常升级请勿运行 `admin init --force` 或 `admin import --force`，这两条命令会重置基础数据。回退版本时使用升级前的备份与匹配源码。
 
-使用 `pear-admin-laravel update --check` 检查 GitHub 正式版，运行 `pear-admin-laravel update` 升级本机命令。已有工程和插件源码保持不变。旧版首次升级步骤见[更新脚手架](../README.md#更新脚手架)。
+使用 `pear-admin-laravel update --check` 查看更新来源和可用版本，运行 `pear-admin-laravel update` 升级本机命令。从 v2.1.1 起，Cargo 版通过 crates.io 更新，独立版通过 GitHub Release 更新。已有工程和插件源码保持不变。旧版首次升级步骤见[更新脚手架](../README.md#更新脚手架)。

@@ -28,8 +28,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
-    /// 打开本机选配页面，或指定模块直接创建项目
-    Init(init::InitArgs),
+    /// 分步配置数据库、管理员和功能模块，或指定模块在终端创建
+    Init(Box<init::InitArgs>),
     /// 在当前项目根目录构建、迁移并启动后台
     Start,
     /// 停止当前项目的应用和插件服务
@@ -38,7 +38,7 @@ enum Action {
         #[arg(long)]
         all: bool,
     },
-    /// 启动项目专用 PostgreSQL 或检查已有数据库连接
+    /// 启动项目专用 PostgreSQL 或检查选定的数据库连接
     Db,
     /// 停止服务并永久删除生成的项目
     Destroy {
@@ -61,9 +61,9 @@ enum Action {
         #[arg(long)]
         upgrade: bool,
     },
-    /// 检查 GitHub 正式版并升级本机脚手架
+    /// 按安装来源升级脚手架（Cargo 使用 crates.io，独立安装使用 GitHub Release）
     Update {
-        /// 仅检查版本
+        /// 只检查对应来源的最新稳定版，不安装
         #[arg(long)]
         check: bool,
     },
@@ -98,7 +98,7 @@ fn require_root(root: &Path) -> Result<()> {
 fn dispatch(cli: Cli) -> Result<()> {
     let root = std::env::current_dir()?;
     match cli.command {
-        Action::Init(args) => init::run(args, templates::load(true)?.path()),
+        Action::Init(args) => init::run(*args, templates::load(true)?.path()),
         Action::Plugin(args) => {
             let library = args.needs_library().then(|| templates::load(false)).transpose()?;
             let path = library.as_ref().map(|l| l.path().join("plugins")).unwrap_or_default();

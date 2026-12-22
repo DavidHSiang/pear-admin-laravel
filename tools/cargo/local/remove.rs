@@ -223,6 +223,8 @@ mod tests {
         assert!(!root.join("storage/pear-local").exists());
         let lock = service::lock(&root).unwrap();
         assert!(destroy(&root, true, false).is_err());
+        // Parallel Cargo tests can briefly inherit the descriptor before exec.
+        fs2::FileExt::unlock(&lock).unwrap();
         drop(lock);
         destroy(&root, true, false).unwrap();
         assert!(!root.exists());

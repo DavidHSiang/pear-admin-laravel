@@ -1,4 +1,6 @@
 //! Only exact, allowlisted data files can enter a project. The downloaded snapshot is never executed.
+mod admin;
+
 use crate::{plugins, release};
 use anyhow::{ensure, Context, Result};
 use sha2::{Digest, Sha256};
@@ -100,6 +102,7 @@ fn unpack<T: Read + Seek>(reader: T, core: bool) -> Result<TempDir> {
     fs::write(root.join("plugins/mail/README.md"), include_str!("templates/mail.md"))?;
     if core {
         let core = root.join("core");
+        admin::configure(&core)?;
         let manifest = core.join("Cargo.toml");
         fs::write(
             &manifest,
@@ -180,3 +183,4 @@ mod tests {
         Ok(())
     }
 }
+pub(crate) mod driver;

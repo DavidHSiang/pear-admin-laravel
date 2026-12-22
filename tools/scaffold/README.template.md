@@ -4,33 +4,73 @@
 
 ## 本机运行
 
-在 macOS 或 Linux 上准备 Rust 1.99+、Cargo、npm 和 Node.js（22.x ≥ 22.18、24.x ≥ 24.11 或 26 及以上）。脚手架和本机服务无需 Python。本机独立数据库模式需要完整的 PostgreSQL 服务端。脚手架会跳过只有客户端工具的 libpq，也可用 `PEAR_PG_BIN` 指定服务端的 `bin` 目录。
+在 macOS 或 Linux 上准备 Rust 1.99+、Cargo、npm 和 Node.js（22.x ≥ 22.18、24.x ≥ 24.11 或 26 及以上）。脚手架和本机服务无需 Python。启动前请根据[项目的数据库类型](#数据库与-redis)准备相应服务。
 
-在本项目根目录确认使用 v2.1 原生命令并启动项目。
+在本项目根目录确认使用 v2.1.1 或更新版本的原生命令并启动项目。
 
 ```sh
 pear-admin-laravel --version
 pear-admin-laravel start
 ```
 
-换到新机器后，请按[脚手架安装说明](https://github.com/DavidHSiang/pear-admin-laravel#项目脚手架)安装原生命令。crates.io 发布 2.1.0 之前，请在脚手架源码仓库的根目录运行 `cargo install --path tools --locked`，安装后再切回本项目。
+在新机器上可用 `cargo install pear-admin-laravel` 安装脚手架，或按[安装说明](https://github.com/DavidHSiang/pear-admin-laravel#项目脚手架)下载独立版。
 
-首次启动安装依赖、构建并执行迁移。使用「本机独立数据库」时会在项目内初始化独立的 PostgreSQL 实例，密码留空则自动生成。使用「已有 PostgreSQL」时，请提前创建专用数据库及有迁移权限的角色，启动命令会直接迁移指定库。
+首次启动安装依赖、构建并执行迁移。网页端口默认为 `18082`，可用 `PEAR_PORT` 临时覆盖。从终端显示的地址打开后台，使用创建项目时设置的管理员账号、密码和图片验证码登录。后台账号与数据库账号独立。首次迁移会从 `storage/pear-local/admin.json` 读取管理员账号和加盐密码哈希。该文件权限为 `0600`，已排除在 Git 之外，请妥善保管。
 
-如果创建时配置了连接信息，设置保存在 `storage/pear-local/settings.json`。该文件含明文密码，权限为 `0600`，已排除在 Git 之外。修改此文件不会重置数据库中的角色和密码。未配置时使用本机模式，默认库名 `pear_app`、用户名 `pear_local`、数据库端口 `15433`、网页端口 `18082`。可用 `PEAR_PORT`、`PEAR_PG_PORT` 临时覆盖网页和数据库端口。
+如果从 Git 克隆项目或自动生成源码时未提供管理员凭据，请在交互式终端运行 `pear-admin-laravel start`，按提示设置本机的初始管理员。已迁移的数据库仍沿用原有账号和密码。日常改密请使用后台「基本资料 → 更改密码」。普通重启或增量执行 `admin init` 会保留已修改的密码，`admin init --force` 会重置系统数据并重新使用初始凭据。
 
-从终端显示的地址打开后台，使用 `admin`、初始密码 `123456` 和图片验证码登录。请及时更改密码，勿将本机测试配置直接暴露到公网。
+## 数据库与 Redis
 
-## 数据库与停机
+项目在创建时已选定数据库驱动。查看 `pear-project.json` 中的 `driver` 了解项目类型，省略时为 PostgreSQL。请只准备对应的数据库。更换连接参数不会转换代码和数据，也不会重置数据库账号或密码。
+
+| 项目类型 | 启动要求 |
+| --- | --- |
+| PostgreSQL（默认） | 本机独立模式需要完整服务端，可用 `PEAR_PG_BIN` 指定服务端 `bin` 目录。首次启动自动创建实例，默认端口 `15433`、库名 `pear_app`、用户名 `pear_local`，密码留空则自动生成。已有 PostgreSQL 使用 `"mode": "external"`，默认端口 `5432`。可用 `PEAR_PG_PORT` 临时覆盖端口。 |
+| SQLite（`sqlite`） | 无需另装数据库服务。首次启动会在 `storage/pear-local/` 下创建文件，默认 `pear_app.sqlite`。`database` 只填写文件名，支持 `.sqlite`、`.sqlite3` 和 `.db`。 |
+| MySQL（`mysql`） | 需自行准备 MySQL 8.0 或更高版本，默认地址 `127.0.0.1:3306`。连接已有服务，密码必填。 |
+
+本机设置保存在 `storage/pear-local/settings.json`。该文件含明文密码，权限为 `0600`，已排除在 Git 之外。新机器上缺少此文件时，PostgreSQL 和 SQLite 项目使用本机默认配置。MySQL 项目需先创建该文件。外接 PostgreSQL 和 MySQL 时请先创建专用库和有迁移权限的账号。
+
+手动创建配置时，先执行 `mkdir -p -m 700 storage/pear-local`，保存后执行 `chmod 600 storage/pear-local/settings.json`。以下示例适用于 MySQL 项目，请替换连接信息。PostgreSQL 项目外接数据库时请填写 `"driver": "postgres"` 和相应端口。SQLite 项目可从 `{"driver":"sqlite","database":"pear_app.sqlite"}` 开始配置。
+
+```json
+{
+  "driver": "mysql",
+  "mode": "external",
+  "host": "127.0.0.1",
+  "db_port": 3306,
+  "database": "pear_app",
+  "username": "pear_dev",
+  "password": "替换为数据库密码",
+  "http_port": 18082
+}
+```
+
+**Redis 可选。** 默认使用项目数据库存储登录会话和缓存。如需启用，请准备 Redis 服务，在 `settings.json` 顶层加入以下 `redis` 字段，按需填写用户名和密码。会话库号 `db` 和缓存库号 `cache_db` 需在服务端可用。删除整个 `redis` 字段即可关闭。配置变更后重新运行 `pear-admin-laravel start`，切换会话存储后可能需要重新登录。
+
+```json
+{
+  "redis": {
+    "host": "127.0.0.1",
+    "port": 6379,
+    "username": "",
+    "password": "",
+    "db": 0,
+    "cache_db": 1
+  }
+}
+```
+
+## 启动与停机
 
 在项目根目录使用以下命令。`tools/pear-local` 是兼容入口，会调用 `PATH` 中的 `pear-admin-laravel`。如果安装在其他位置，可将环境变量 `PEAR_ADMIN_CLI` 设为原生命令的绝对路径。
 
 | 脚手架命令 | 兼容入口 | 效果 |
 | --- | --- | --- |
 | `pear-admin-laravel start` | `tools/pear-local start` | 构建、迁移并启动或重启应用及已启用的本机服务 |
-| `pear-admin-laravel db` | `tools/pear-local db` | 启动本机专用数据库，或用 `psql` 检查外接数据库连接，不执行应用迁移 |
+| `pear-admin-laravel db` | `tools/pear-local db` | 启动本机专用 PostgreSQL，或用 `psql` 检查外接 PostgreSQL。SQLite 和 MySQL 查询迁移状态，均不执行迁移 |
 | `pear-admin-laravel stop` | `tools/pear-local stop` | 停止应用和插件服务，保持数据库的运行状态 |
-| `pear-admin-laravel stop --all` | `tools/pear-local stop --all` | 同时停止项目专用 PostgreSQL，保留数据，不停止外接数据库 |
+| `pear-admin-laravel stop --all` | `tools/pear-local stop --all` | 同时停止项目专用 PostgreSQL，保留数据。外部数据库和 Redis 继续运行 |
 
 ## 删除项目
 
@@ -42,13 +82,19 @@ pear-admin-laravel destroy __PROJECT__ --dry-run
 pear-admin-laravel destroy __PROJECT__
 ```
 
-预览不会停止服务。最后一条命令要求输入目录名确认，随后停止服务并**永久删除整个目录**，包括未提交的代码、上传文件和本机专用数据库。外接 PostgreSQL 及其数据不受影响。
+预览不会停止服务。最后一条命令要求输入目录名确认，随后停止服务并**永久删除整个目录**，包括未提交的代码、上传文件、本机专用 PostgreSQL 数据目录和 SQLite 文件。外接 PostgreSQL、MySQL 和 Redis 的数据不受影响。
 
 ## 测试与插件
 
-运行 `pear-admin-laravel update --check` 可检查脚手架版本。运行 `pear-admin-laravel update` 会在有新正式版时自动校验、备份并升级本机命令，保留本项目的源码、插件和数据。
+运行 `pear-admin-laravel update --check` 只检查版本。从 v2.1.1 起，`pear-admin-laravel update` 会按安装方式升级。Cargo 安装的命令通过 Cargo 从 crates.io 升级到原目录，独立版通过 GitHub Release 校验、备份并替换。两种方式均保留本项目的源码、插件和数据。
 
-使用 `pear-admin-laravel test` 运行测试。即使项目连接外部数据库，测试也使用本机独立的 PostgreSQL 测试库，需要完整服务端。外接模式下可用 `PEAR_TEST_PG_PORT` 指定本机测试端口。
+使用 `pear-admin-laravel test` 运行测试。测试不连接 Redis，各数据库的准备方式如下。
+
+- PostgreSQL 使用本机隔离测试库，需要完整服务端。外接模式下可用 `PEAR_TEST_PG_PORT` 指定本机测试端口。
+- SQLite 使用独立的 `storage/pear-local/pear_test_*.sqlite` 测试文件。
+- MySQL 需在当前服务上创建专用测试库，例如 `pear_test_cli`。测试库名必须以 `pear_test_` 开头，账号还需有权限创建 `pear_test_cli_1` 等带编号的测试库副本。运行 `PEAR_TEST_MYSQL_DATABASE=pear_test_cli pear-admin-laravel test`。
+
+安装内置插件时，脚手架会按本项目的数据库类型提供相应的源码和迁移。使用 `plugin install --path` 安装本地插件时，请先确认其 SQL 和迁移兼容当前驱动。
 
 本机启用的插件列在 `plugins/enabled.json`，部署时可用 `PEAR_PLUGINS` 追加，`PEAR_DISABLED_PLUGINS` 优先禁用。部分插件的运行要求见各自的 `plugins/<id>/README.md`。以下示例创建并启用一个文章管理页面。
 

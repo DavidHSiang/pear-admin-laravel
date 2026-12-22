@@ -6,7 +6,7 @@ mod service;
 
 pub use remove::destroy;
 
-use crate::settings::Settings;
+use crate::settings::{Driver, Settings};
 use anyhow::{bail, ensure, Context, Result};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use mail::Mailbox;
@@ -87,10 +87,19 @@ fn package_name(root: &Path) -> Result<String> {
     Ok(name.to_owned())
 }
 
+struct Redis {
+    url: String,
+    db: u16,
+    cache_db: u16,
+    prefix: String,
+}
+
 struct Runtime<'a> {
     root: &'a Path,
     port: u16,
     database: String,
+    driver: Driver,
+    redis: Option<Redis>,
     key: String,
     mail: Option<Mailbox>,
 }
@@ -101,18 +110,30 @@ impl Runtime<'_> {
         command
             .current_dir(self.root)
             .env("DATABASE_URL", &self.database)
-            .env("DB_CONNECTION", "postgres")
+            .env("DB_CONNECTION", self.driver.name())
             .env("APP_KEY", &self.key)
             .env("APP_ENV", "local")
             .env("APP_DEBUG", "false")
             .env("APP_URL", format!("http://localhost:{}", self.port))
             .env("SERVER_HOST", "127.0.0.1")
             .env("SERVER_PORT", self.port.to_string())
+            .env("CACHE_STORE", "database")
             .env("SESSION_DRIVER", "database")
             .env("SESSION_LIFETIME", "10080")
             .env("SESSION_ENCRYPT", "true")
             .env("SESSION_EXPIRE_ON_CLOSE", "true")
             .env("INERTIA_SSR", "false");
+        if let Some(redis) = &self.redis {
+            command
+                .env("REDIS_URL", &redis.url)
+                .env("REDIS_DB", redis.db.to_string())
+                .env("REDIS_CACHE_DB", redis.cache_db.to_string())
+                .env("SESSION_DRIVER", "redis")
+                .env("SESSION_CONNECTION", "default")
+                .env("CACHE_STORE", "redis")
+                .env("REDIS_CACHE_CONNECTION", "cache")
+                .env("CACHE_PREFIX", &redis.prefix);
+        }
         if let Some(mail) = &self.mail {
             mail.configure(&mut command);
         }
@@ -178,6 +199,46 @@ fn live(port: u16) -> Result<bool> {
             .is_some_and(|value| !value.is_null()))
 }
 
+fn test_settings(mut settings: Settings, private: &Path, suite: &OsStr) -> Result<Settings> {
+    settings.redis = None;
+    match settings.driver {
+        Driver::Postgres => return postgres::for_tests(settings, private, suite),
+        Driver::Sqlite => {
+            use sha2::{Digest, Sha256};
+            let digest = hex::encode(Sha256::digest(suite.as_encoded_bytes()));
+            settings.database = format!("pear_test_{}.sqlite", &digest[..12]);
+        }
+        Driver::Mysql => {
+            let name = env::var("PEAR_TEST_MYSQL_DATABASE")
+                .context("请创建独立的 MySQL 测试库，并设置 PEAR_TEST_MYSQL_DATABASE=pear_test_cli。")?;
+            ensure!(
+                name.starts_with("pear_test_")
+                    && name.len() <= 64
+                    && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'),
+                "MySQL 测试库名必须以 pear_test_ 开头，仅允许字母、数字和下划线，最多 64 字节。"
+            );
+            settings.database = name;
+        }
+    }
+    Ok(settings)
+}
+
+fn sqlite_file(private: &Path, name: &str) -> Result<()> {
+    let file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(private.join(name))
+        .context("无法打开 SQLite 数据库文件。")?;
+    let metadata = file.metadata()?;
+    ensure!(
+        metadata.is_file() && metadata.nlink() == 1 && metadata.uid() == unsafe { libc::getuid() },
+        "SQLite 数据库须为当前用户拥有的独立文件。"
+    );
+    Ok(())
+}
+
 pub fn run(root: &Path, action: &str, args: &[OsString]) -> Result<()> {
     if action == "__mailbox" {
         return mail::serve(args);
@@ -191,7 +252,7 @@ pub fn run(root: &Path, action: &str, args: &[OsString]) -> Result<()> {
         let all = !args.is_empty();
         service::stop(root, all)?;
         if all {
-            println!("项目服务和本机专用数据库已停止，数据已保留。");
+            println!("项目服务已停止，数据已保留。如有本机专用 PostgreSQL，也已停止。");
         } else {
             println!("项目服务已停止，数据库运行状态未改变。");
         }
@@ -208,10 +269,11 @@ pub fn run(root: &Path, action: &str, args: &[OsString]) -> Result<()> {
             .first()
             .map(OsString::as_os_str)
             .unwrap_or_else(|| OsStr::new("full"));
-        settings = postgres::for_tests(settings, &private, suite)?;
+        settings = test_settings(settings, &private, suite)?;
     }
     if action == "start" {
         check_port(root, settings.http_port)?;
+        crate::init::prepare_for_start(root)?;
     }
     let mail = Mailbox::configured(root)?;
     let config = instance(root)?;
@@ -220,24 +282,47 @@ pub fn run(root: &Path, action: &str, args: &[OsString]) -> Result<()> {
     } else {
         &settings.password
     };
-    if settings.mode == "local" {
-        postgres::start(root, &settings, password)?;
-    } else if action == "db" {
-        postgres::check_external(&settings)?;
+    match settings.driver {
+        Driver::Postgres if settings.mode == "local" => postgres::start(root, &settings, password)?,
+        Driver::Postgres if action == "db" => postgres::check_external(&settings)?,
+        Driver::Sqlite => sqlite_file(&private, &settings.database)?,
+        _ => {}
     }
+    let redis = if let Some(redis) = &settings.redis {
+        Some(Redis {
+            url: redis.url()?,
+            db: redis.db,
+            cache_db: redis.cache_db,
+            prefix: format!("{}:cache:", package_name(root)?),
+        })
+    } else {
+        None
+    };
     let mut runtime = Runtime {
         root,
         port: settings.http_port,
         database: settings.url(password),
+        driver: settings.driver,
+        redis,
         key: config.key,
         mail,
     };
     match action {
         "db" => {
-            println!(
-                "PostgreSQL on {}:{}, database {}",
-                settings.host, settings.db_port, settings.database
-            );
+            match settings.driver {
+                Driver::Postgres => println!(
+                    "PostgreSQL on {}:{}, database {}",
+                    settings.host, settings.db_port, settings.database
+                ),
+                driver => {
+                    execute(
+                        runtime
+                            .command("cargo")
+                            .args(["run", "--locked", "--", "migrate:status", "-q"]),
+                    )?;
+                    println!("{} database {}", driver.name(), settings.database);
+                }
+            }
             Ok(())
         }
         "test" => {
@@ -257,6 +342,66 @@ pub fn run(root: &Path, action: &str, args: &[OsString]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sqlite_test_files_are_private_and_do_not_share_the_application_database() -> Result<()> {
+        let directory = tempfile::tempdir()?;
+        let app = Settings::parse(serde_json::json!({"driver":"sqlite","database":"sales.db","redis":{}}))?;
+        let test = test_settings(app, directory.path(), OsStr::new("pear_access"))?;
+        assert!(test.redis.is_none());
+        assert!(test.database.starts_with("pear_test_") && test.database.ends_with(".sqlite"));
+        sqlite_file(directory.path(), &test.database)?;
+        assert!(!directory.path().join("sales.db").exists());
+        let db = directory.path().join(&test.database);
+        assert_eq!(db.metadata()?.mode() & 0o777, 0o600);
+        std::os::unix::fs::symlink(db, directory.path().join("sales.db"))?;
+        assert!(sqlite_file(directory.path(), "sales.db").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn runtime_selects_the_driver_and_routes_cache_and_sessions_to_redis() {
+        let mut runtime = Runtime {
+            root: Path::new("."),
+            port: 18082,
+            driver: Driver::Mysql,
+            database: "mysql://localhost/app".into(),
+            key: "test-key".into(),
+            mail: None,
+            redis: None,
+        };
+        let environment = |runtime: &Runtime<'_>| {
+            runtime
+                .command("cargo")
+                .get_envs()
+                .map(|(name, value)| {
+                    (
+                        name.to_string_lossy().into_owned(),
+                        value.unwrap().to_string_lossy().into_owned(),
+                    )
+                })
+                .collect::<std::collections::HashMap<_, _>>()
+        };
+        let plain = environment(&runtime);
+        assert_eq!(plain["DB_CONNECTION"], "mysql");
+        assert_eq!(plain["SESSION_DRIVER"], "database");
+        assert_eq!(plain["CACHE_STORE"], "database");
+        assert!(!plain.contains_key("REDIS_URL"));
+        runtime.redis = Some(Redis {
+            url: "redis://localhost:6380".into(),
+            db: 3,
+            cache_db: 6,
+            prefix: "sales:cache:".into(),
+        });
+        let config = environment(&runtime);
+        assert_eq!(config["SESSION_DRIVER"], "redis");
+        assert_eq!(config["CACHE_STORE"], "redis");
+        assert_eq!(config["REDIS_URL"], "redis://localhost:6380");
+        assert_eq!(config["REDIS_DB"], "3");
+        assert_eq!(config["REDIS_CACHE_DB"], "6");
+        assert_eq!(config["CACHE_PREFIX"], "sales:cache:");
+    }
+
     #[test]
     fn instance_credentials_are_private_persistent_and_project_specific() {
         let tmp = tempfile::tempdir().unwrap();

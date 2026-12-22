@@ -171,9 +171,11 @@ fn source(id: Option<String>, path: Option<PathBuf>, root: &Path, available: &Pa
     }
     let id = id.context("请指定插件 ID 或 --path 本地插件目录。")?;
     check_id(&id)?;
-    discover(available)?
+    let plugin = discover(available)?
         .remove(&id)
-        .with_context(|| format!("找不到内置插件 {id}，可使用 --path 安装本地插件。"))
+        .with_context(|| format!("找不到内置插件 {id}，可使用 --path 安装本地插件。"))?;
+    crate::templates::driver::plugin(&plugin.path, &id, crate::settings::Driver::project(root)?)?;
+    read(&plugin.path)
 }
 
 fn required_by_active(id: &str, installed: &Catalog, active: &BTreeSet<String>) -> bool {

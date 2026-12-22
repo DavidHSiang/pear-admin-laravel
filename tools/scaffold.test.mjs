@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
+import { pbkdf2Sync } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -54,40 +55,57 @@ test(
             if (screenshotDir) await page.screenshot({ path: join(screenshotDir, name + '.png'), fullPage: true });
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
         }
-        await capture('wizard');
-        await page.getByRole('button', { name: '仅基础功能' }).click();
-        assert.equal(await page.getByRole('checkbox', { checked: true, includeHidden: true }).count(), 0);
-        await page.getByRole('button', { name: '全部功能' }).click();
-        await page.locator('#pluginBox summary').click();
-        assert.equal(await page.getByRole('checkbox', { checked: true }).count(), 9);
-        await page.getByLabel('日志管理', { exact: true }).uncheck();
-        const proxy = page.getByLabel('真实 IP', { exact: true });
-        assert.equal(await proxy.isChecked(), false);
-        assert.equal(await proxy.isDisabled(), true);
-        await page.locator('#pluginsActions').getByText('清空').click();
-        await page.locator('#featuresActions').getByText('清空').click();
-        await page.getByLabel('数据字典', { exact: true }).check();
-        await page.getByLabel('邮件管理', { exact: true }).check();
-        assert.equal(await page.locator('#selectedCount').textContent(), '2 项');
-        assert.equal(await page.locator('#extrasCount').textContent(), '0 项');
-        const name = page.getByLabel('项目名称');
+        const next = page.getByRole('button', { name: '下一步' });
+        const back = page.getByRole('button', { name: '上一步' });
         const submit = page.getByRole('button', { name: '创建项目' });
+        const name = page.getByLabel('项目名称');
+        async function expectStep(step) {
+            const panel = page.locator('.panel:visible');
+            await page.locator('#' + step).waitFor();
+            assert.equal(await panel.count(), 1);
+            assert.equal(
+                await page.locator('.steps [aria-current="step"] span').textContent(),
+                { project: '1', admin: '2', modules: '3' }[step],
+            );
+            assert.equal(await submit.isVisible(), step === 'modules');
+            assert.equal(await back.isVisible(), step !== 'project');
+            assert.ok(!existsSync(join(parent, 'demo-admin')));
+        }
+        await expectStep('project');
+        await capture('wizard');
         await name.fill('../escape');
-        await submit.click();
+        await next.click();
         await page.getByRole('alert').waitFor();
         mkdirSync(join(parent, 'already-exists'));
         await name.fill('already-exists');
-        await submit.click();
+        await next.click();
         await page.getByText(/已存在/).waitFor();
         await name.fill('demo-admin');
-        const connection = page.locator('#connection summary');
         const database = page.getByLabel('数据库名', { exact: true });
         const username = page.getByLabel('数据库用户名');
         const password = page.getByLabel('数据库密码');
         const host = page.getByLabel('数据库地址');
         const dbPort = page.getByLabel('数据库端口');
         const httpPort = page.getByLabel('应用端口');
-        await connection.click();
+        const driver = page.getByRole('combobox', { name: '数据库类型' });
+        const redis = page.getByLabel('启用 Redis');
+        const redisHost = page.getByLabel('Redis 地址');
+        const redisPort = page.getByLabel('Redis 端口');
+        const redisUsername = page.getByLabel('Redis 用户名');
+        const redisPassword = page.getByLabel('Redis 密码');
+        const sessionDb = page.getByLabel('会话库编号');
+        const cacheDb = page.getByLabel('缓存库编号');
+        async function validateSelection() {
+            const request = page.waitForRequest((r) => r.url() === url && r.method() === 'POST');
+            await next.click();
+            await expectStep('admin');
+            await back.click();
+            await expectStep('project');
+            return (await request).postDataJSON().settings;
+        }
+        assert.equal(await driver.inputValue(), 'postgres');
+        assert.ok(!(await redis.isChecked()));
+        assert.ok(await redisHost.isHidden());
         assert.ok(await page.getByRole('radio', { name: '本机独立数据库' }).isChecked());
         assert.ok(await host.isHidden());
         assert.equal(await database.inputValue(), 'pear_app');
@@ -97,13 +115,96 @@ test(
         const webPort = Number(await httpPort.inputValue());
         assert.ok(suggested >= 15433 && suggested < 15533);
         assert.ok(webPort >= 18082 && webPort < 18182);
-        await capture('wizard-local');
         await httpPort.fill(String(suggested));
-        await connection.click();
-        await submit.click();
+        await next.click();
         assert.ok(await httpPort.isVisible());
         assert.ok(await httpPort.evaluate((input) => input.validity.customError));
         await httpPort.fill('18982');
+        await password.fill('discard-on-driver-change');
+        await driver.selectOption('sqlite');
+        const sqliteFile = page.getByLabel('数据库文件名');
+        assert.equal(await sqliteFile.inputValue(), 'pear_app.sqlite');
+        assert.equal(await password.inputValue(), '');
+        for (const field of [host, dbPort, username, password]) {
+            assert.ok(await field.isHidden());
+            assert.ok(await field.isDisabled());
+        }
+        assert.equal(await page.getByRole('radio').count(), 0);
+        await sqliteFile.fill('../outside.db');
+        await next.click();
+        assert.ok(await sqliteFile.evaluate((input) => input.validity.customError));
+        await sqliteFile.fill('test_admin.sqlite3');
+        await capture('sqlite');
+        assert.deepEqual(await validateSelection(), {
+            driver: 'sqlite',
+            mode: 'local',
+            database: 'test_admin.sqlite3',
+            http_port: 18982,
+        });
+        await redis.check();
+        assert.equal(await redisHost.inputValue(), '127.0.0.1');
+        assert.equal(await redisPort.inputValue(), '6379');
+        assert.equal(await sessionDb.inputValue(), '0');
+        assert.equal(await cacheDb.inputValue(), '1');
+        assert.equal(await redisPassword.getAttribute('type'), 'password');
+        await redisPort.fill('18982');
+        assert.ok(await redisPort.evaluate((input) => input.validity.customError));
+        await redisPort.fill('6379');
+        await cacheDb.fill('65536');
+        assert.ok(await cacheDb.evaluate((input) => input.validity.rangeOverflow));
+        await cacheDb.fill('1');
+        await sqliteFile.fill('app.db');
+        assert.deepEqual((await validateSelection()).redis, {
+            host: '127.0.0.1',
+            port: 6379,
+            username: '',
+            password: '',
+            db: 0,
+            cache_db: 1,
+        });
+        await driver.selectOption('mysql');
+        assert.equal(await page.getByRole('radio').count(), 0);
+        assert.equal(await dbPort.inputValue(), '3306');
+        assert.equal(await username.inputValue(), 'root');
+        assert.ok(await password.evaluate((input) => input.validity.valueMissing));
+        await database.fill('mysql');
+        assert.ok(await database.evaluate((input) => input.validity.customError));
+        await database.fill('mysql_admin');
+        await password.fill('mysql-test-only');
+        await redisPort.fill('3306');
+        assert.ok(await redisPort.evaluate((input) => input.validity.customError));
+        await redisPort.fill('6380');
+        await redisHost.fill('cache.example.invalid');
+        await sessionDb.fill('2');
+        await cacheDb.fill('5');
+        await redisUsername.fill('cache-user');
+        const redisSecret = 'redis-test-#字/+%';
+        await redisPassword.fill(redisSecret);
+        assert.ok(!(await page.locator('aside').innerText()).includes(redisSecret));
+        assert.equal(await page.locator('#redisPreview').innerText(), 'cache.example.invalid:6380');
+        await capture('mysql-redis');
+        await page.setViewportSize({ width: 320, height: 780 });
+        await capture('mysql-redis-mobile');
+        const redisConfig = { host: 'cache.example.invalid', port: 6380, username: 'cache-user', db: 2, cache_db: 5 };
+        assert.deepEqual(await validateSelection(), {
+            driver: 'mysql',
+            mode: 'external',
+            host: '127.0.0.1',
+            db_port: 3306,
+            database: 'mysql_admin',
+            username: 'root',
+            password: 'mysql-test-only',
+            http_port: 18982,
+            redis: { ...redisConfig, password: redisSecret },
+        });
+        await redis.uncheck();
+        assert.ok(await redisHost.isHidden());
+        assert.equal(await redisPassword.inputValue(), '');
+        assert.ok(!('redis' in (await validateSelection())));
+        await driver.selectOption('postgres');
+        assert.equal(await dbPort.inputValue(), String(suggested));
+        assert.equal(await password.inputValue(), '');
+        assert.equal(await username.inputValue(), 'pear_local');
         await password.fill('discard-on-mode-change');
         await page.getByRole('radio', { name: '已有 PostgreSQL' }).check();
         assert.ok(await host.isVisible());
@@ -117,23 +218,125 @@ test(
         await dbPort.fill('16544');
         await page.setViewportSize({ width: 390, height: 844 });
         await capture('wizard-mobile');
+        await redis.check();
+        await redisPassword.fill(redisSecret);
         const secret = 'p@ss:#字/+%';
         await password.fill(secret);
         assert.ok(!(await page.locator('aside').innerText()).includes(secret));
+        await next.click();
+        await expectStep('admin');
+        await capture('admin-mobile');
+        await page.setViewportSize({ width: 1440, height: 940 });
+        await capture('admin');
+        const account = page.getByLabel('管理员账号');
+        const adminPassword = page.getByLabel('管理员密码');
+        const confirmation = page.getByLabel('确认密码');
+        for (const field of [account, adminPassword, confirmation]) {
+            assert.equal(await field.inputValue(), '');
+            assert.ok(await field.evaluate((input) => input.validity.valueMissing));
+        }
+        for (const field of [adminPassword, confirmation]) {
+            assert.equal(await field.getAttribute('type'), 'password');
+            assert.equal(await field.getAttribute('autocomplete'), 'new-password');
+        }
+        const adminSecret = ' 字符 &+%=密碼# ';
+        await account.fill('test');
+        await adminPassword.fill('123456');
+        for (const field of [account, adminPassword]) {
+            assert.ok(await field.evaluate((input) => input.validity.customError));
+        }
+        await account.fill('运营.owner');
+        await adminPassword.fill(adminSecret);
+        await confirmation.fill('mismatch');
+        await next.click();
+        assert.ok(await confirmation.evaluate((input) => input.validity.customError));
+        assert.ok(!existsSync(join(parent, 'my-admin')));
+        await confirmation.fill(adminSecret);
+        await confirmation.press('Enter');
+        await expectStep('modules');
+        await capture('modules');
+        await page.getByRole('button', { name: '仅基础功能' }).click();
+        assert.equal(
+            await page.locator('#modules').getByRole('checkbox', { checked: true, includeHidden: true }).count(),
+            0,
+        );
+        await page.getByRole('button', { name: '全部功能' }).click();
+        await page.locator('#pluginBox summary').click();
+        assert.equal(await page.getByRole('checkbox', { checked: true }).count(), 9);
+        await page.getByLabel('日志管理', { exact: true }).uncheck();
+        const proxy = page.getByLabel('真实 IP', { exact: true });
+        assert.equal(await proxy.isChecked(), false);
+        assert.equal(await proxy.isDisabled(), true);
+        await page.locator('#pluginsActions').getByText('清空').click();
+        await page.locator('#featuresActions').getByText('清空').click();
+        await page.getByLabel('数据字典', { exact: true }).check();
+        await page.getByLabel('邮件管理', { exact: true }).check();
+        assert.equal(await page.locator('#selectedCount').textContent(), '2 项');
+        assert.equal(await page.locator('#extrasCount').textContent(), '0 项');
+        await back.click();
+        await expectStep('admin');
+        assert.equal(await account.inputValue(), '运营.owner');
+        assert.ok((await adminPassword.inputValue()) === adminSecret);
+        await back.click();
+        await expectStep('project');
+        assert.ok((await password.inputValue()) === secret);
+        assert.ok((await redisPassword.inputValue()) === redisSecret);
+        assert.equal(await host.inputValue(), 'db.example.invalid');
+        await next.click();
+        await expectStep('admin');
+        await next.click();
+        await expectStep('modules');
+        assert.equal(await page.locator('#selectedCount').textContent(), '2 项');
+        assert.equal(await page.locator('#adminPreview').textContent(), '运营.owner');
+        assert.ok(!(await page.locator('aside').innerText()).includes(adminSecret));
+        assert.ok(!(await page.locator('aside').innerText()).includes(secret));
+        // A race after the initial check must return to the first page with all choices preserved.
+        mkdirSync(join(parent, 'demo-admin'));
+        await submit.click();
+        await page.getByText(/已存在/).waitFor();
+        assert.ok(await name.isVisible());
+        rmSync(join(parent, 'demo-admin'), { recursive: true });
+        await next.click();
+        await expectStep('admin');
+        await next.click();
+        await expectStep('modules');
+        await page.setViewportSize({ width: 390, height: 844 });
+        await capture('modules-mobile');
         await submit.click();
         await page.getByText('项目已创建').waitFor();
         assert.equal(await page.locator('#commands').textContent(), 'cd demo-admin\npear-admin-laravel start');
         assert.equal(await page.locator('#appUrl').textContent(), 'http://localhost:18982/');
         assert.ok(!(await page.locator('#done').innerText()).includes(secret));
+        assert.ok(!(await page.locator('#done').innerText()).includes(adminSecret));
+        assert.ok(!(await page.locator('#done').innerText()).includes(redisSecret));
+        assert.equal(await adminPassword.inputValue(), '');
+        assert.equal(await redisPassword.inputValue(), '');
+        assert.equal(await confirmation.inputValue(), '');
         assert.equal(page.url(), url);
         assert.ok((await password.inputValue()).length === 0);
         await capture('created');
         assert.deepEqual(await exited, [0, null]);
         const dir = join(parent, 'demo-admin');
+        const adminPath = join(dir, 'storage/pear-local/admin.json');
+        assert.equal(statSync(adminPath).mode & 0o777, 0o600);
+        const admin = JSON.parse(readFileSync(adminPath, 'utf8'));
+        assert.deepEqual(Object.keys(admin).sort(), ['password_hash', 'username']);
+        assert.equal(admin.username, '运营.owner');
+        const [method, salt, hash] = admin.password_hash.split('$');
+        assert.equal(method, 'pbkdf2:sha256:600000');
+        assert.ok(pbkdf2Sync(adminSecret, salt, 600000, 32, 'sha256').toString('hex') === hash);
+        for (const path of ['resources/views/system/login.html', 'resources/js/pages/PearLogin.tsx']) {
+            assert.doesNotMatch(readFileSync(join(dir, path), 'utf8'), /(?:value|defaultValue)="(?:admin|123456)"/);
+        }
         const settingsPath = join(dir, 'storage/pear-local/settings.json');
         assert.equal(statSync(settingsPath).mode & 0o777, 0o600);
-        const { password: savedPassword, ...settings } = JSON.parse(readFileSync(settingsPath, 'utf8'));
+        const {
+            password: savedPassword,
+            redis: savedRedis,
+            ...settings
+        } = JSON.parse(readFileSync(settingsPath, 'utf8'));
         assert.ok(savedPassword === secret);
+        assert.deepEqual(savedRedis, { ...redisConfig, password: redisSecret });
         assert.deepEqual(settings, {
             mode: 'external',
             host: 'db.example.invalid',
