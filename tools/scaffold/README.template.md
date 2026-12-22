@@ -2,11 +2,15 @@
 
 由 Pear Admin v2.1 原生脚手架生成的独立 Laravel for Rust 后台。登录、工作台、个人中心和组织权限管理随核心提供。
 
+## 系统显示名称
+
+`pear-project.json` 的 `display_name` 决定登录页、后台页眉和浏览器标签的标题。创建时留空会使用项目目录名。修改后重新执行 `pear-admin-laravel start` 即可生效，项目目录和 Cargo 包名保持不变。可通过环境变量 `APP_NAME` 为不同部署环境覆盖显示名称。
+
 ## 本机运行
 
 在 macOS 或 Linux 上准备 Rust 1.99+、Cargo、npm 和 Node.js（22.x ≥ 22.18、24.x ≥ 24.11 或 26 及以上）。脚手架和本机服务无需 Python。启动前请根据[项目的数据库类型](#数据库与-redis)准备相应服务。
 
-在本项目根目录确认使用 v2.1.1 或更新版本的原生命令并启动项目。
+在本项目根目录确认使用 v2.1.2 或更新版本的原生命令并启动项目。
 
 ```sh
 pear-admin-laravel --version

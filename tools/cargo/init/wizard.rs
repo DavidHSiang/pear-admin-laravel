@@ -18,11 +18,12 @@ const WIZARD: &str = include_str!("../../scaffold/wizard.html");
 const MAX_HEADERS: usize = 16 * 1024;
 const MAX_BODY: usize = 8192;
 
-fn page(project: &Project, name: &str, db_port: u16, http_port: u16) -> Result<String> {
+fn page(project: &Project, name: &str, display_name: &str, db_port: u16, http_port: u16) -> Result<String> {
     let active = plugins::defaults(&project.packages)?;
     let mut config = json!({
         "parent": project.parent.to_string_lossy(),
         "name": name,
+        "displayName": display_name,
         "features": {},
         "plugins": {},
         "required": {},
@@ -58,6 +59,8 @@ struct Form {
     #[serde(default)]
     action: Operation,
     name: String,
+    #[serde(default)]
+    display_name: String,
     settings: Option<Value>,
     modules: Option<BTreeSet<String>>,
     admin: Option<AdminForm>,
@@ -73,7 +76,8 @@ struct AdminForm {
 fn submit(project: &Project, body: &[u8]) -> Result<Option<PathBuf>, Value> {
     let first_step = |error: anyhow::Error| json!({"error":error.to_string(),"step":1});
     let form: Form = serde_json::from_slice(body)
-        .map_err(|_| json!({"error":"请填写项目名称、管理员账号和密码，并选择有效模块。"}))?;
+        .map_err(|_| json!({"error":"请填写项目目录名、管理员账号和密码，并选择有效模块。"}))?;
+    let display_name = super::display_name(&form.display_name).map_err(first_step)?;
     let settings = form.settings.map(Settings::parse).transpose().map_err(first_step)?;
     if matches!(form.action, Operation::Validate) {
         if settings.is_none() {
@@ -89,7 +93,7 @@ fn submit(project: &Project, body: &[u8]) -> Result<Option<PathBuf>, Value> {
     let admin = Admin::confirmed(admin.username, &admin.password, &admin.confirm_password)
         .map_err(|error| json!({"error":error.to_string(),"step":2}))?;
     project
-        .create(&form.name, &modules, settings, Some(&admin))
+        .create(&form.name, display_name, &modules, settings, Some(&admin))
         .map(Some)
         .map_err(|error| match project.checked_destination(&form.name) {
             // A competing project can claim the directory even during the final rename.
@@ -257,10 +261,11 @@ fn handle(
     Ok(None)
 }
 
-pub(super) fn serve(project: &Project, name: &str, open: bool) -> Result<PathBuf> {
+pub(super) fn serve(project: &Project, name: &str, display_name: &str, open: bool) -> Result<PathBuf> {
     let page = page(
         project,
         name,
+        display_name,
         available_port(DB_PORT, &[])?,
         available_port(HTTP_PORT, &[])?,
     )?;
@@ -324,6 +329,13 @@ mod tests {
             Ok(serde_json::from_str(text.split_once("\r\n\r\n").unwrap().1)?)
         };
         assert_eq!(validate("demo", &settings, 200)?, json!({"ok":true}));
+        for action in ["validate", "create"] {
+            let body = json!({"action":action,"name":"demo","settings":settings,"display_name":"<b>Admin</b>"});
+            let error = submit(&project, &serde_json::to_vec(&body)?).unwrap_err();
+            assert_eq!(error["step"], 1);
+            assert!(error["error"].as_str().unwrap().contains("系统显示名称"));
+            assert!(!dir.path().join("demo").exists());
+        }
         for invalid in [
             json!(null),
             json!({"mode":"external"}),
@@ -423,7 +435,7 @@ mod tests {
             packages: Default::default(),
             interrupted: Default::default(),
         };
-        let html = page(&project, "default", DB_PORT, HTTP_PORT)?;
+        let html = page(&project, "default", "Test Admin 1.0", DB_PORT, HTTP_PORT)?;
         assert!(!html.contains("__CONFIG__"));
         assert!(!html.contains("</script><script>injected"));
         assert!(html.contains(r#"\u003c/script>\u003cscript>injected"#));

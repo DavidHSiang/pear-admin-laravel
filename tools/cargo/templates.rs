@@ -1,5 +1,7 @@
 //! Only exact, allowlisted data files can enter a project. The downloaded snapshot is never executed.
 mod admin;
+pub(crate) mod driver;
+mod title;
 
 use crate::{plugins, release};
 use anyhow::{ensure, Context, Result};
@@ -79,6 +81,20 @@ fn cache_snapshot(bytes: &[u8], dest: &Path) -> Result<()> {
     Ok(())
 }
 
+fn edit(core: &Path, name: &str, changes: &[(&str, &str, usize)]) -> Result<()> {
+    let file = core.join(name);
+    let mut text = fs::read_to_string(&file)?;
+    for &(before, after, count) in changes {
+        ensure!(
+            text.matches(before).count() == count,
+            "项目模板与 {name} 不匹配，请检查模板版本。"
+        );
+        text = text.replace(before, after);
+    }
+    fs::write(file, text)?;
+    Ok(())
+}
+
 fn unpack<T: Read + Seek>(reader: T, core: bool) -> Result<TempDir> {
     let mut zip = ZipArchive::new(reader)?;
     let temp = tempfile::Builder::new().prefix("pear-library-").tempdir()?;
@@ -100,9 +116,11 @@ fn unpack<T: Read + Seek>(reader: T, core: bool) -> Result<TempDir> {
         include_str!("templates/mail.toml"),
     )?;
     fs::write(root.join("plugins/mail/README.md"), include_str!("templates/mail.md"))?;
+    title::plugins(&root.join("plugins"))?;
     if core {
         let core = root.join("core");
         admin::configure(&core)?;
+        title::core(&core)?;
         let manifest = core.join("Cargo.toml");
         fs::write(
             &manifest,
@@ -183,4 +201,3 @@ mod tests {
         Ok(())
     }
 }
-pub(crate) mod driver;

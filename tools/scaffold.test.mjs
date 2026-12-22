@@ -58,7 +58,12 @@ test(
         const next = page.getByRole('button', { name: '下一步' });
         const back = page.getByRole('button', { name: '上一步' });
         const submit = page.getByRole('button', { name: '创建项目' });
-        const name = page.getByLabel('项目名称');
+        const project = page.getByRole('group', { name: '项目设置' });
+        const name = project.getByLabel('项目目录名');
+        const displayName = project.getByLabel('系统显示名称');
+        const httpPort = project.getByLabel('应用端口');
+        const title = 'Test Admin 1.0';
+        const preview = page.locator('#displayNamePreview');
         async function expectStep(step) {
             const panel = page.locator('.panel:visible');
             await page.locator('#' + step).waitFor();
@@ -69,9 +74,15 @@ test(
             );
             assert.equal(await submit.isVisible(), step === 'modules');
             assert.equal(await back.isVisible(), step !== 'project');
-            assert.ok(!existsSync(join(parent, 'demo-admin')));
+            assert.ok(!existsSync(join(parent, 'test-admin')));
         }
         await expectStep('project');
+        assert.equal(await displayName.inputValue(), '');
+        assert.equal(await preview.textContent(), 'my-admin');
+        assert.ok(await page.locator('#folder').isHidden());
+        assert.ok(await page.locator('#adminPreview').isHidden());
+        assert.equal(await page.locator('#connection').getByLabel('应用端口').count(), 0);
+        assert.ok(await page.locator('#connection').getByLabel('数据库端口').isVisible());
         await capture('wizard');
         await name.fill('../escape');
         await next.click();
@@ -80,13 +91,27 @@ test(
         await name.fill('already-exists');
         await next.click();
         await page.getByText(/已存在/).waitFor();
-        await name.fill('demo-admin');
+        await name.fill('test-admin');
+        assert.equal(await preview.textContent(), 'test-admin');
+        for (const invalid of ['<b>系统名</b>', '名'.repeat(65)]) {
+            await displayName.fill(invalid);
+            await next.click();
+            assert.ok(await displayName.evaluate((input) => input.validity.customError));
+            assert.equal(await preview.textContent(), invalid);
+            await expectStep('project');
+        }
+        await displayName.fill('运营 & "销售"');
+        assert.ok(await displayName.evaluate((input) => input.validity.valid));
+        await displayName.fill(' ' + title + ' ');
+        assert.equal(await preview.textContent(), title);
+        assert.ok(await page.locator('#folder').isVisible());
+        assert.equal(await page.locator('#folder').textContent(), 'test-admin/');
+        assert.ok((await page.locator('#path').textContent()).endsWith('/test-admin'));
         const database = page.getByLabel('数据库名', { exact: true });
         const username = page.getByLabel('数据库用户名');
         const password = page.getByLabel('数据库密码');
         const host = page.getByLabel('数据库地址');
         const dbPort = page.getByLabel('数据库端口');
-        const httpPort = page.getByLabel('应用端口');
         const driver = page.getByRole('combobox', { name: '数据库类型' });
         const redis = page.getByLabel('启用 Redis');
         const redisHost = page.getByLabel('Redis 地址');
@@ -101,10 +126,16 @@ test(
             await expectStep('admin');
             await back.click();
             await expectStep('project');
-            return (await request).postDataJSON().settings;
+            const submitted = (await request).postDataJSON();
+            assert.equal(submitted.action, 'validate');
+            assert.equal(submitted.name, 'test-admin');
+            assert.equal(submitted.display_name, title);
+            assert.equal((await displayName.inputValue()).trim(), title);
+            return submitted.settings;
         }
         assert.equal(await driver.inputValue(), 'postgres');
         assert.ok(!(await redis.isChecked()));
+        assert.ok(await page.locator('#redisPreview').isHidden());
         assert.ok(await redisHost.isHidden());
         assert.ok(await page.getByRole('radio', { name: '本机独立数据库' }).isChecked());
         assert.ok(await host.isHidden());
@@ -120,8 +151,11 @@ test(
         assert.ok(await httpPort.isVisible());
         assert.ok(await httpPort.evaluate((input) => input.validity.customError));
         await httpPort.fill('18982');
+        assert.equal(await page.locator('#urlPreview').textContent(), 'http://localhost:18982');
         await password.fill('discard-on-driver-change');
         await driver.selectOption('sqlite');
+        assert.equal(await httpPort.inputValue(), '18982');
+        assert.ok(await httpPort.isVisible());
         const sqliteFile = page.getByLabel('数据库文件名');
         assert.equal(await sqliteFile.inputValue(), 'pear_app.sqlite');
         assert.equal(await password.inputValue(), '');
@@ -142,6 +176,7 @@ test(
             http_port: 18982,
         });
         await redis.check();
+        assert.ok(await page.locator('#redisPreview').isVisible());
         assert.equal(await redisHost.inputValue(), '127.0.0.1');
         assert.equal(await redisPort.inputValue(), '6379');
         assert.equal(await sessionDb.inputValue(), '0');
@@ -254,25 +289,44 @@ test(
         await confirmation.fill(adminSecret);
         await confirmation.press('Enter');
         await expectStep('modules');
+        const minimal = page.getByRole('button', { name: '仅基础功能' });
+        const full = page.getByRole('button', { name: '全部功能' });
+        const checkedModules = page.locator('#modules input:checked');
+        assert.equal(await minimal.getAttribute('aria-pressed'), 'true');
+        assert.equal(await full.getAttribute('aria-pressed'), 'false');
+        assert.equal(await checkedModules.count(), 0);
+        assert.equal(await page.locator('#featureCount').textContent(), '0 / 5');
+        assert.equal(await page.locator('#pluginCount').textContent(), '0 / 4');
         await capture('modules');
-        await page.getByRole('button', { name: '仅基础功能' }).click();
-        assert.equal(
-            await page.locator('#modules').getByRole('checkbox', { checked: true, includeHidden: true }).count(),
-            0,
-        );
-        await page.getByRole('button', { name: '全部功能' }).click();
+        const core = page.locator('#selectionPreview details');
+        assert.ok(await core.locator('p').isHidden());
+        await core.locator('summary').click();
+        assert.ok(await core.locator('p').isVisible());
+        await core.locator('summary').click();
+        await page.getByLabel('数据字典', { exact: true }).check();
+        assert.equal(await checkedModules.count(), 1);
+        assert.equal(await minimal.getAttribute('aria-pressed'), 'false');
+        await minimal.click();
+        assert.ok(await page.locator('#selectedCount').isHidden());
+        assert.ok(await page.locator('#extrasCount').isHidden());
+        assert.equal(await checkedModules.count(), 0);
+        await full.click();
+        assert.ok(await page.locator('#extrasCount').isVisible());
         await page.locator('#pluginBox summary').click();
         assert.equal(await page.getByRole('checkbox', { checked: true }).count(), 9);
         await page.getByLabel('日志管理', { exact: true }).uncheck();
         const proxy = page.getByLabel('真实 IP', { exact: true });
         assert.equal(await proxy.isChecked(), false);
         assert.equal(await proxy.isDisabled(), true);
+        assert.ok(await page.getByText('依赖日志管理').isVisible());
         await page.locator('#pluginsActions').getByText('清空').click();
         await page.locator('#featuresActions').getByText('清空').click();
         await page.getByLabel('数据字典', { exact: true }).check();
         await page.getByLabel('邮件管理', { exact: true }).check();
         assert.equal(await page.locator('#selectedCount').textContent(), '2 项');
         assert.equal(await page.locator('#extrasCount').textContent(), '0 项');
+        assert.ok(await page.locator('#extrasCount').isHidden());
+        assert.ok(await page.locator('#selectedCount').isVisible());
         await back.click();
         await expectStep('admin');
         assert.equal(await account.inputValue(), '运营.owner');
@@ -280,6 +334,9 @@ test(
         await back.click();
         await expectStep('project');
         assert.ok((await password.inputValue()) === secret);
+        assert.equal(await name.inputValue(), 'test-admin');
+        assert.equal((await displayName.inputValue()).trim(), title);
+        assert.equal(await httpPort.inputValue(), '18982');
         assert.ok((await redisPassword.inputValue()) === redisSecret);
         assert.equal(await host.inputValue(), 'db.example.invalid');
         await next.click();
@@ -288,24 +345,30 @@ test(
         await expectStep('modules');
         assert.equal(await page.locator('#selectedCount').textContent(), '2 项');
         assert.equal(await page.locator('#adminPreview').textContent(), '运营.owner');
+        assert.equal(await preview.textContent(), title);
         assert.ok(!(await page.locator('aside').innerText()).includes(adminSecret));
         assert.ok(!(await page.locator('aside').innerText()).includes(secret));
         // A race after the initial check must return to the first page with all choices preserved.
-        mkdirSync(join(parent, 'demo-admin'));
+        mkdirSync(join(parent, 'test-admin'));
         await submit.click();
         await page.getByText(/已存在/).waitFor();
         assert.ok(await name.isVisible());
-        rmSync(join(parent, 'demo-admin'), { recursive: true });
+        rmSync(join(parent, 'test-admin'), { recursive: true });
         await next.click();
         await expectStep('admin');
         await next.click();
         await expectStep('modules');
         await page.setViewportSize({ width: 390, height: 844 });
         await capture('modules-mobile');
+        const creation = page.waitForRequest((r) => r.url() === url && r.method() === 'POST');
         await submit.click();
+        assert.equal((await creation).postDataJSON().display_name, title);
         await page.getByText('项目已创建').waitFor();
-        assert.equal(await page.locator('#commands').textContent(), 'cd demo-admin\npear-admin-laravel start');
+        assert.ok(await page.locator('.steps').isHidden());
+        assert.ok(await page.locator('#optionalNotice').isHidden());
+        assert.equal(await page.locator('#commands').textContent(), 'cd test-admin\npear-admin-laravel start');
         assert.equal(await page.locator('#appUrl').textContent(), 'http://localhost:18982/');
+        assert.equal(await page.locator('#appUrl').getAttribute('href'), 'http://localhost:18982/');
         assert.ok(!(await page.locator('#done').innerText()).includes(secret));
         assert.ok(!(await page.locator('#done').innerText()).includes(adminSecret));
         assert.ok(!(await page.locator('#done').innerText()).includes(redisSecret));
@@ -316,7 +379,9 @@ test(
         assert.ok((await password.inputValue()).length === 0);
         await capture('created');
         assert.deepEqual(await exited, [0, null]);
-        const dir = join(parent, 'demo-admin');
+        const dir = join(parent, 'test-admin');
+        assert.equal(JSON.parse(readFileSync(join(dir, 'pear-project.json'), 'utf8')).display_name, title);
+        assert.match(readFileSync(join(dir, 'Cargo.toml'), 'utf8'), /^name = "test-admin"$/m);
         const adminPath = join(dir, 'storage/pear-local/admin.json');
         assert.equal(statSync(adminPath).mode & 0o777, 0o600);
         const admin = JSON.parse(readFileSync(adminPath, 'utf8'));

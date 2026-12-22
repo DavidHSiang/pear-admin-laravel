@@ -13,14 +13,14 @@ v2.1 的脚手架和本机测试邮箱均使用 Rust，无需安装 Python 或 c
 
 ### 创建项目
 
-1. 填写项目名和应用端口，在下拉框中选择 PostgreSQL、SQLite 或 MySQL。需要 Redis 时打开「启用 Redis」并配置连接。
+1. 在项目设置中填写项目目录名、系统显示名称和应用端口。再选择 PostgreSQL、SQLite 或 MySQL，按需启用 Redis。
 2. 设置后台管理员账号并确认密码。
-3. 选择数据字典、图片上传、邮件管理、日志管理、系统监控等模块。未选插件的源码不会写入项目。
+3. 默认仅保留基础功能。按需勾选数据字典、图片上传、邮件管理、日志管理、系统监控等模块。未选插件的源码不会写入项目。
 
-也可跳过向导，在终端设置管理员。以下命令创建一个使用 SQLite 的精简后台。
+目录名用于项目文件夹和 Cargo 包名。显示名称用于登录页、后台页眉和浏览器标签，留空时使用目录名。也可跳过向导，在终端设置管理员。
 
 ```sh
-pear-admin-laravel init lite-admin --minimal --db-driver sqlite
+pear-admin-laravel init test-admin --display-name "Test Admin 1.0" --minimal --db-driver sqlite
 ```
 
 `--db-driver` 支持 `postgres`（默认）、`sqlite` 和 `mysql`。`--redis` 可让登录会话和缓存使用已有 Redis，默认地址为 `127.0.0.1:6379`，会话库号为 `0`，缓存库号为 `1`。数据库和 Redis 连接信息保存在 Git 忽略的 `storage/pear-local/settings.json`，该文件含明文密码，权限为 `0600`。

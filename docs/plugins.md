@@ -4,9 +4,9 @@
 
 ## 从一个可访问的后台页面开始
 
-以下示例使用 v2.1 原生脚手架。请先按[安装说明](../README.md#项目脚手架)下载 v2.1.1，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
+以下示例使用 v2.1 原生脚手架。请先按[安装说明](../README.md#项目脚手架)下载 v2.1.2，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
 
-v2.1.1 创建的工程支持 PostgreSQL、SQLite 和 MySQL。安装内置插件时，脚手架会根据工程的数据库类型生成相应代码和迁移。仓库根目录的演示后台使用 PostgreSQL。
+从 v2.1.1 起，新工程支持 PostgreSQL、SQLite 和 MySQL。安装内置插件时，脚手架会根据工程的数据库类型生成相应代码和迁移。仓库根目录的演示后台使用 PostgreSQL。
 
 切换到用于存放新工程的目录，创建仅含核心功能的项目，再添加一个示例插件。
 
@@ -73,7 +73,7 @@ url = "2"
 - `required` 控制安装和启用。先装依赖，后装使用方。卸载顺序相反。若一次新增多个必需依赖，先安装并启用它们，再改清单。单个缺失依赖可用 `install log --enable` 补齐，已安装时用 `enable log` 修复。
 - `optional` 控制已安装插件的顺序。插件须能在可选依赖缺席时工作。例如邮件可以独立发送，启用日志时才记录失败。
 - 注册按依赖排序。循环、缺失依赖或不兼容的 Cargo 声明会阻止同步。同名 crate 要使用一致的版本与特性。支持版本字符串及包含 `version`、`package`、`features`、`default-features` 的 TOML 表。
-- 向导按实际默认启用状态分组。勾选默认关闭的插件只安装源码。如果必需依赖默认关闭，依赖方也等到显式启用时才生效。
+- 向导默认选中「仅基础功能」。勾选后，第一组插件随项目启用，第二组只安装源码。如果必需依赖默认关闭，依赖方也等到显式启用时才生效。
 
 ## 添加业务能力
 
@@ -107,7 +107,7 @@ service = "mailbox"
 
 ## 数据库兼容性
 
-v2.1.1 创建项目时会将数据库类型记录在 `pear-project.json` 中。未写入 `driver` 的项目使用 PostgreSQL，`sqlite` 和 `mysql` 对应各自的驱动。更改标记无法转换已有数据库和项目代码。
+从 v2.1.1 起，创建项目时会将数据库类型记录在 `pear-project.json` 中。未写入 `driver` 的项目使用 PostgreSQL，`sqlite` 和 `mysql` 对应各自的驱动。更改标记无法转换已有数据库和项目代码。
 
 - **内置插件**在 `init` 和 `plugin install <id>` 时使用项目对应的业务代码、迁移及测试。SQLite 和 MySQL 项目可直接执行 `pear-admin-laravel plugin install dict --enable`，随后重启并执行迁移。
 - **本地插件或源码备份**通过 `plugin install --path` 原样复制。安装前请检查插件的查询、迁移、初始化命令和测试是否与目标数据库兼容。跨项目复用时，特别注意自增主键、保留字、日期类型和冲突处理。`plugin sync` 不会翻译 SQL。

@@ -25,6 +25,9 @@ use walkdir::WalkDir;
 pub struct InitArgs {
     /// 新项目目录，默认在当前路径下创建 my-admin
     directory: Option<PathBuf>,
+    /// 系统显示名称，留空时使用项目目录名
+    #[arg(long, default_value = "", hide_default_value = true, help_heading = "项目设置")]
+    display_name: String,
     /// 仅打印选择页地址
     #[arg(long, group = "selection")]
     no_open: bool,
@@ -39,7 +42,7 @@ pub struct InitArgs {
     modules: Option<String>,
     #[command(flatten, next_help_heading = "后台管理员（命令行创建）")]
     admin: AdminArgs,
-    #[command(flatten, next_help_heading = "数据库和网页端口（命令行创建）")]
+    #[command(flatten, next_help_heading = "数据库和 Redis（命令行创建）")]
     connection: Connection,
 }
 
@@ -66,8 +69,8 @@ struct Connection {
     /// 从标准输入读取一行密码，本机默认自动生成
     #[arg(long)]
     db_password_stdin: bool,
-    /// 网页端口，默认 18082
-    #[arg(long = "port")]
+    /// 命令行创建时的应用端口，默认 18082
+    #[arg(long = "port", help_heading = "项目设置")]
     http_port: Option<String>,
     /// 使用 Redis 存储会话和缓存
     #[arg(long)]
@@ -208,9 +211,10 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
     ensure!(!batch || args.directory.is_some(), "非交互模式需指定项目目录。");
     ensure!(
         batch || (args.connection == Connection::default() && args.admin == AdminArgs::default()),
-        "命令行配置数据库或管理员时请同时指定 --minimal、--all 或 --plugins。也可直接运行 init 在浏览器中配置。"
+        "命令行配置端口、数据库、Redis 或管理员时请同时指定 --minimal、--all 或 --plugins。也可直接运行 init 在浏览器中配置。"
     );
     let (parent, name) = destination(args.directory.as_deref().unwrap_or(Path::new("my-admin")))?;
+    let display_name = display_name(&args.display_name)?;
     let settings = args.connection.settings()?;
     let interrupted = Arc::new(AtomicBool::new(false));
     let flag = interrupted.clone();
@@ -230,7 +234,7 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
             BTreeSet::new()
         };
         let admin = args.admin.read()?;
-        let dest = project.create(&name, &modules, settings, admin.as_ref())?;
+        let dest = project.create(&name, display_name, &modules, settings, admin.as_ref())?;
         if admin.is_none() {
             eprintln!(
                 "尚未设置后台管理员。请在终端首次启动时设置，或创建时使用 --admin-user 和 --admin-password-stdin。"
@@ -238,7 +242,7 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
         }
         dest
     } else {
-        wizard::serve(&project, &name, !args.no_open)?
+        wizard::serve(&project, &name, display_name, !args.no_open)?
     };
     println!("项目已创建于 {}\n\n{}", dest.display(), instructions(&dest));
     Ok(())
@@ -251,6 +255,15 @@ struct Project {
     interrupted: Arc<AtomicBool>,
 }
 
+fn display_name(value: &str) -> Result<&str> {
+    let name = value.trim();
+    ensure!(
+        name.chars().count() <= 64 && !name.chars().any(|c| c.is_control() || matches!(c, '<' | '>')),
+        "系统显示名称最多 64 个字符，不能包含控制字符或尖括号。"
+    );
+    Ok(name)
+}
+
 pub(crate) fn validate(name: &str) -> Result<()> {
     ensure!(
         (1..=64).contains(&name.len())
@@ -258,14 +271,14 @@ pub(crate) fn validate(name: &str) -> Result<()> {
             && name
                 .bytes()
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-'),
-        "项目名须以小写字母开头，最多 64 位，可用小写字母、数字、短横线和下划线。"
+        "项目目录名须以小写字母开头，最多 64 位，可用小写字母、数字、短横线和下划线。"
     );
     ensure!(
         !matches!(
             name,
             "deps" | "examples" | "build" | "incremental" | "test" | "proc-macro"
         ),
-        "项目名与 Cargo 保留名称冲突。"
+        "项目目录名与 Cargo 保留名称冲突。"
     );
     Ok(())
 }
@@ -281,7 +294,7 @@ impl Project {
         let dest = self.parent.join(name);
         ensure!(
             !dest.try_exists()? && !dest.is_symlink(),
-            "{name} 已存在，请换一个项目名。"
+            "{name} 已存在，请换一个项目目录名。"
         );
         Ok(dest)
     }
@@ -305,6 +318,7 @@ impl Project {
     fn create(
         &self,
         name: &str,
+        display_name: &str,
         modules: &BTreeSet<String>,
         settings: Option<Settings>,
         admin: Option<&Admin>,
@@ -330,11 +344,11 @@ impl Project {
             plugins::copy_plugin(&plugin.path, &folder.join(&key))?;
             driver::plugin(&folder.join(&key), &key, driver)?;
         }
-        fs::write(
-            folder.join("enabled.json"),
-            format!("{}\n", serde_json::to_string(&enabled)?),
-        )?;
-        let mut marker = serde_json::json!({"format":2});
+        plugins::save_enabled(&folder, &enabled)?;
+        let mut marker = serde_json::json!({
+            "format": 2,
+            "display_name": if display_name.is_empty() { name } else { display_name },
+        });
         if driver != Driver::Postgres {
             marker["driver"] = serde_json::json!(driver);
         }
@@ -406,6 +420,19 @@ mod tests {
     }
 
     #[test]
+    fn display_names_are_independent_of_directory_names() -> Result<()> {
+        assert_eq!(display_name("  Test Admin 1.0  ")?, "Test Admin 1.0");
+        assert_eq!(display_name("运营 & 销售")?, "运营 & 销售");
+        assert_eq!(display_name("   ")?, "");
+        assert!(display_name(&"名".repeat(64)).is_ok());
+        for value in ["<script>", "line\nbreak", &"名".repeat(65)] {
+            assert!(display_name(value).is_err());
+        }
+        assert!(validate("Test Admin 1.0").is_err());
+        Ok(())
+    }
+
+    #[test]
     fn project_names_and_quoted_paths() {
         for bad in [
             "",
@@ -442,7 +469,7 @@ mod tests {
             packages: Catalog::new(),
             interrupted: Arc::default(),
         };
-        let attempt = || project.create("demo", &BTreeSet::new(), None, None);
+        let attempt = || project.create("demo", "", &BTreeSet::new(), None, None);
         assert!(attempt().is_err());
         project.interrupted.store(true, Ordering::Relaxed);
         assert!(attempt().unwrap_err().to_string().contains("取消"));
@@ -473,7 +500,9 @@ mod tests {
             packages: Catalog::new(),
             interrupted: Arc::default(),
         };
-        let dest = project.create("native-demo", &BTreeSet::new(), Some(Settings::default()), None)?;
+        let dest = project.create("native-demo", "", &BTreeSet::new(), Some(Settings::default()), None)?;
+        let marker: Value = serde_json::from_slice(&fs::read(dest.join("pear-project.json"))?)?;
+        assert_eq!(marker["display_name"], "native-demo");
         assert_eq!(fs::read_to_string(dest.join("README.md"))?, "# native-demo");
         assert_eq!(
             fs::read_to_string(dest.join("package-lock.json"))?,

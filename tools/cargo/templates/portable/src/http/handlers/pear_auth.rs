@@ -376,7 +376,7 @@ async fn messages() -> Json<Value> {
 
 async fn config() -> Json<Value> {
     Json(json!({
-        "logo":{"title":"Pear Admin","image":"/static/system/admin/images/logo.png"},
+        "logo":{"title":laravel::config().app.name,"image":"/static/system/admin/images/logo.png"},
         "menu":{"data":"/system/rights/menu","collaspe":false,"accordion":true,"method":"GET","control":false,
             "controlWidth":500,"select":"0","async":true},
         "tab":{"enable":true,"keepState":true,"session":true,"preload":false,"max":30,

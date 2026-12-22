@@ -79,6 +79,8 @@ impl Site {
             .args([
                 "init",
                 SITE,
+                "--display-name",
+                "Test Admin 1.0",
                 "--minimal",
                 "--db-mode",
                 "local",

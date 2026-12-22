@@ -7,6 +7,7 @@ mod sync;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use lifecycle::save as save_enabled;
 pub use lifecycle::{run, PluginArgs};
 pub use registration::manifest;
 pub use sync::sync;

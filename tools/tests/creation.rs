@@ -132,8 +132,10 @@ fn external_password_is_read_from_stdin_and_saved_privately() -> Result<()> {
 #[test]
 fn sqlite_creates_a_file_only_at_runtime_and_installs_portable_plugins() -> Result<()> {
     let work = workspace()?;
+    let display_name = r#"运营 & "销售" {{ 123 }}"#;
     let output = init(work.path())
         .args(["--minimal", "--db-driver", "sqlite", "--db-name", "local.db"])
+        .args(["--display-name", display_name])
         .output()?;
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let project = work.path().join("demo");
@@ -152,6 +154,9 @@ fn sqlite_creates_a_file_only_at_runtime_and_installs_portable_plugins() -> Resu
     assert!(manifest.contains("database-sqlite") && !manifest.contains("database-postgres"));
     let marker: Value = serde_json::from_slice(&fs::read(project.join("pear-project.json"))?)?;
     assert_eq!(marker["driver"], "sqlite");
+    assert_eq!(marker["display_name"], display_name);
+    assert!(manifest.contains(r#"name = "demo""#));
+    assert!(!manifest.contains("运营"));
     let plugin = fs::read_to_string(project.join("plugins/dict/src/mod.rs"))?;
     assert!(!plugin.contains("::text") && plugin.contains("crate::portable::row"));
     assert!(!project.join("plugins/mail").exists());

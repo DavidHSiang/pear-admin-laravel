@@ -1,22 +1,9 @@
 //! Adapt the pinned v2.0.4 snapshot after verification, for both embedded and downloaded templates.
-use anyhow::{ensure, Context, Result};
+use super::edit;
+use anyhow::{Context, Result};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::Path;
-
-fn edit(core: &Path, name: &str, changes: &[(&str, &str, usize)]) -> Result<()> {
-    let file = core.join(name);
-    let mut text = fs::read_to_string(&file)?;
-    for &(before, after, count) in changes {
-        ensure!(
-            text.matches(before).count() == count,
-            "管理员模板与 {name} 不匹配，请检查模板版本。"
-        );
-        text = text.replace(before, after);
-    }
-    fs::write(file, text)?;
-    Ok(())
-}
 
 pub(super) fn configure(core: &Path) -> Result<()> {
     let path = core.join("resources/pear/seed.json");

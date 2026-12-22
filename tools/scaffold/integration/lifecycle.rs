@@ -27,6 +27,16 @@ async fn configured_admin_can_sign_in_and_change_password() {
 
     let admin = login(&app, &username, &password, "configured").await;
     admin.assert_json_path("success", true);
+    app.get("/")
+        .with_cookies_from(&admin)
+        .await
+        .assert_ok()
+        .assert_see_html("<title>Test Admin 1.0</title>");
+    app.get("/system/rights/configs")
+        .with_cookies_from(&admin)
+        .await
+        .assert_ok()
+        .assert_json_path("logo.title", "Test Admin 1.0");
     app.get("/system/role/")
         .with_cookies_from(&admin)
         .await

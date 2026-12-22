@@ -184,7 +184,7 @@ fn required_by_active(id: &str, installed: &Catalog, active: &BTreeSet<String>) 
         .any(|p| active.contains(&p.id) && p.required.iter().any(|dep| dep == id))
 }
 
-fn save(folder: &Path, active: &BTreeSet<String>) -> Result<()> {
+pub(crate) fn save(folder: &Path, active: &BTreeSet<String>) -> Result<()> {
     let names = active
         .iter()
         .map(|id| format!("\"{id}\""))

@@ -27,20 +27,20 @@ v2.1 将脚手架迁移到 Rust，保留 v2.0 的九个源码插件。创建项�
 
 用 `pear-admin-laravel init` 可以在浏览器中选择功能，生成一个独立的 Laravel for Rust 后台。要直接运行仓库里的完整后台，请看[快速开始](#快速开始)。
 
-> **v2.1.1** 在创建项目时支持选择 PostgreSQL、SQLite 或 MySQL，并可启用 Redis 存储会话和缓存。仓库根目录的演示后台仍使用 PostgreSQL。
+> **v2.1.2** 可分别设置项目目录名和系统显示名称。向导默认仅创建基础功能，按需勾选插件。新项目支持 PostgreSQL、SQLite 或 MySQL，可选用 Redis 存储会话和缓存。仓库根目录的演示后台仍使用 PostgreSQL。
 
 ### 安装 v2.1 原生脚手架
 
-v2.1 的命令行、向导服务、插件管理和本机测试邮箱均由 Rust 实现，安装和运行无需 Python。支持 macOS 和 Linux。查看 [v2.1.1 中文更新说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.1.1)。
+v2.1 的命令行、向导服务、插件管理和本机测试邮箱均由 Rust 实现，安装和运行无需 Python。支持 macOS 和 Linux。查看 [v2.1.2 中文更新说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.1.2)。
 
 #### 直接下载安装（推荐）
 
 无需克隆仓库。请下载适合自己平台的安装文件和同一行的校验文件，放在同一目录。
 
-| 适用平台 | v2.1.1 安装文件 | SHA-256 |
+| 适用平台 | v2.1.2 安装文件 | SHA-256 |
 | --- | --- | --- |
-| Apple 芯片的 Mac | [原生可执行文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.1/pear-admin-laravel-aarch64-apple-darwin) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.1/pear-admin-laravel-aarch64-apple-darwin.sha256) |
-| macOS 或 Linux，已安装 Rust 和 Cargo | [Cargo 源码包](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.1/pear-admin-laravel-2.1.1.crate) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.1/pear-admin-laravel-2.1.1.crate.sha256) |
+| Apple 芯片的 Mac | [原生可执行文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.2/pear-admin-laravel-aarch64-apple-darwin) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.2/pear-admin-laravel-aarch64-apple-darwin.sha256) |
+| macOS 或 Linux，已安装 Rust 和 Cargo | [Cargo 源码包](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.2/pear-admin-laravel-2.1.2.crate) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.2/pear-admin-laravel-2.1.2.crate.sha256) |
 
 **Apple 芯片的 Mac** 可在下载目录直接校验并安装。可执行文件已内嵌向导、核心模板和九个插件。
 
@@ -55,9 +55,9 @@ chmod +x pear-admin-laravel-aarch64-apple-darwin &&
 **用 Cargo 源码包安装**时，在下载目录中执行以下命令。Linux 上也可用 `sha256sum -c` 校验。
 
 ```sh
-shasum -a 256 -c pear-admin-laravel-2.1.1.crate.sha256 &&
-tar -xzf pear-admin-laravel-2.1.1.crate &&
-cargo install --path pear-admin-laravel-2.1.1 --locked
+shasum -a 256 -c pear-admin-laravel-2.1.2.crate.sha256 &&
+tar -xzf pear-admin-laravel-2.1.2.crate &&
+cargo install --path pear-admin-laravel-2.1.2 --locked
 ```
 
 #### 通过 Cargo 安装
@@ -79,7 +79,7 @@ command -v pear-admin-laravel
 pear-admin-laravel --version
 ```
 
-使用上方的 v2.1.1 附件时应显示 `pear-admin-laravel 2.1.1`。若仍显示旧版，请检查 PATH 中 `~/.local/bin` 和 `~/.cargo/bin` 的先后顺序。
+使用上方的 v2.1.2 附件时应显示 `pear-admin-laravel 2.1.2`。若仍显示旧版，请检查 PATH 中 `~/.local/bin` 和 `~/.cargo/bin` 的先后顺序。
 
 ### 更新脚手架
 
@@ -91,7 +91,7 @@ chmod +x pear-admin-laravel-aarch64-apple-darwin
 pear-admin-laravel --version
 ```
 
-**v2.1.1** 会根据当前命令的安装记录选择升级方式。先用 `--check` 查看检查来源和可用版本，确认后再运行第二条命令。
+从 **v2.1.1** 起，脚手架会根据当前命令的安装记录选择升级方式。先用 `--check` 查看检查来源和可用版本，确认后再运行第二条命令。
 
 ```sh
 pear-admin-laravel update --check
@@ -107,7 +107,7 @@ pear-admin-laravel update
 
 通过 `cargo install --path` 安装的命令也由 Cargo 管理，执行升级时会切换到 crates.io 正式版。要继续跟随本地源码，请在源码根目录重新执行 `cargo install --path tools --locked`。使用 Git 或其他注册表安装的版本，请沿用原安装命令升级。
 
-**从 v2.1.0 升级的 Cargo 用户**请先执行一次 `cargo install pear-admin-laravel`。旧版 `update` 只检查 GitHub，升级至 v2.1.1 后即可用 `pear-admin-laravel update` 从 crates.io 升级。
+**从 v2.1.0 升级的 Cargo 用户**请先执行一次 `cargo install pear-admin-laravel`。旧版 `update` 只检查 GitHub，升级到当前版本后即可用 `pear-admin-laravel update` 从 crates.io 升级。
 
 **已有 v2 工程**可直接使用新版命令。进入工程目录运行 `pear-admin-laravel stop`，再运行 `pear-admin-laravel start`。保留自定义端口时，在启动前设置原有的 `PEAR_PORT`。旧工程里的 Python 启动脚本不会自动重写，安装新版邮件插件后请始终使用原生命令启动本机测试邮箱。自定义插件的 `tools/local.py` 不再执行，迁移方式见[插件指南](docs/plugins.md)。
 
@@ -121,14 +121,22 @@ pear-admin-laravel init
 
 本机向导分三步。可以点「上一步」修改配置，已填写的内容和模块选择会保留。只有最后点击「创建项目」才会写入项目目录。
 
-1. **[项目与数据库](docs/scaffold-database.png)**　填写项目名（默认 `my-admin`），在「数据库类型」下拉框中选择 PostgreSQL、SQLite 或 MySQL，配置应用端口。需要 Redis 时打开「启用 Redis」并填写连接信息。点击「下一步」检查目录冲突和参数格式。项目名以小写字母开头，最多 64 个字符，可包含小写字母、数字、短横线和下划线。
-2. **[后台管理员](docs/scaffold-admin.png)**　设置登录账号，输入至少 8 个字符的密码并再次确认。账号支持中文，最多 64 个字符，不能与内置用户 `test`、`wind` 重名。
-3. **[启用模块](docs/scaffold.png)**　选择「仅基础功能」或「全部功能」，也可以逐一勾选插件。核对生成预览，点击「创建项目」。
+1. **[项目与数据库](docs/scaffold-database.png)**　在「项目设置」中填写项目目录名、系统显示名称和应用端口。再选择 PostgreSQL、SQLite 或 MySQL，按需启用 Redis。点击「下一步」检查目录冲突和配置格式。
+2. **[管理员](docs/scaffold-admin.png)**　设置登录账号，输入至少 8 个字符的密码并再次确认。账号支持中文，最多 64 个字符，不能与内置用户 `test`、`wind` 重名。
+3. **[功能模块](docs/scaffold.png)**　向导默认选中「仅基础功能」。可按需勾选插件，或选择「全部功能」安装全部插件。核对项目预览后点击「创建项目」。
+
+**项目命名**　项目目录名决定文件夹和 Cargo 包名，默认 `my-admin`，以小写字母开头，最多 64 位，可用小写字母、数字、短横线和下划线。系统显示名称用于登录页、后台页眉和浏览器标签，最多 64 个字符，留空时使用目录名。应用端口用于访问后台，与数据库端口独立。
+
+从 v2.1.2 起，可在打开向导时预填目录名和显示名称。例如，下面的命令将目录名设为 `test-admin`，将登录页、后台页眉和浏览器标题设为 **Test Admin 1.0**。
+
+```sh
+pear-admin-laravel init test-admin --display-name "Test Admin 1.0"
+```
 
 准备好[运行环境](#准备环境)后，按页面提示进入新目录并启动。
 
 ```sh
-cd my-admin
+cd test-admin
 pear-admin-laravel start
 ```
 
@@ -174,7 +182,7 @@ pear-admin-laravel start
 
 生成器先写入核心，再复制勾选的插件，生成相应路由注册、页面、数据库迁移、菜单权限、专用依赖和测试。未勾选的插件源码不会进入新工程。生成结果不会复制原仓库的 Git 历史、本地配置、运行数据、GSD 记录或脚手架本身。
 
-全选安装九个插件。前五项默认启用，后四项按需启用，保留 v1.0 的默认后台体验。每个工程的启用列表保存在 `plugins/enabled.json`。停用保留源码，卸载将源码备份到工程外并移除注册和发布文件，两种操作都保留已有数据库记录。
+选择「全部功能」会安装九个插件。前五项随项目启用，后四项按需启用，保留 v1.0 的默认后台体验。每个工程的启用列表保存在 `plugins/enabled.json`。停用保留源码，卸载将源码备份到工程外并移除注册和发布文件，两种操作都保留已有数据库记录。
 
 ### 无界面创建
 
