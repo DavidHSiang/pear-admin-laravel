@@ -10,7 +10,7 @@ v2.0 把生成、编译和启用分成三个步骤。脚手架在创建工程时
 pear-admin-laravel init demo-admin --minimal
 cd demo-admin
 pear-admin-laravel plugin make article
-tools/pear-local start
+pear-admin-laravel start
 ```
 
 用管理员账号登录，在「系统管理」打开 `article`。未登录时访问 `/system/article/` 会跳转，未获得 `system:article:main` 的普通用户会被拒绝。可在角色管理中分配权限。
@@ -23,7 +23,7 @@ plugins/article/
 └── resources/views/plugins/article/index.html
 ```
 
-尝试修改上面的 HTML，运行 `pear-admin-laravel plugin sync` 和 `tools/pear-local start`，重新打开页面。添加新路由时，同时维护 Rust 路由和策略。可用 `tools/pear-local artisan check auth` 核对当前生效的规则。
+尝试修改上面的 HTML，运行 `pear-admin-laravel plugin sync` 和 `pear-admin-laravel start`，重新打开页面。添加新路由时，同时维护 Rust 路由和策略。可用 `tools/pear-local artisan check auth` 核对当前生效的规则。
 
 ## 生命周期
 
@@ -40,7 +40,7 @@ plugins/article/
 | `pear-admin-laravel plugin uninstall dict` | 在工程外备份源码，移除插件及其独占的发布文件、注册和依赖，保留数据库表与记录 |
 | `pear-admin-laravel plugin sync` | 按当前源码重新生成注册、迁移入口、资源、依赖与测试入口 |
 
-安装、卸载、创建插件和同步后，运行 `tools/pear-local start` 重新构建、迁移并启动。默认备份目录为 `~/.local/share/pear-admin-laravel/backups/`，可用 `--backup-dir` 指定工程外的其他目录。通过 `install --path` 指向备份内的插件目录即可恢复。源码备份不含数据库、上传文件及运行密钥。
+安装、卸载、创建插件和同步后，运行 `pear-admin-laravel start` 重新构建、迁移并启动。默认备份目录为 `~/.local/share/pear-admin-laravel/backups/`，可用 `--backup-dir` 指定工程外的其他目录。通过 `install --path` 指向备份内的插件目录即可恢复。源码备份不含数据库、上传文件及运行密钥。
 
 `plugin list` 报告的是工程配置。应用读入 `plugins/enabled.json`，再追加 `PEAR_PLUGINS`，最后应用 `PEAR_DISABLED_PLUGINS`。两个环境变量都使用逗号分隔的 ID。未安装的插件无法通过环境变量补入。缺失配置文件时采用清单中的默认值，显式空数组表示全部停用。运行时停用必需依赖会连带停用依赖方。
 
@@ -92,7 +92,7 @@ url = "2"
 
 ```sh
 pear-admin-laravel plugin sync
-tools/pear-local start
+pear-admin-laravel start
 tools/pear-local artisan admin init
 ```
 

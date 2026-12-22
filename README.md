@@ -29,19 +29,21 @@ Pear Admin v2.0 是一套基于 Rust 和 PostgreSQL 的后台管理系统和项�
 
 ### 直接下载安装（推荐）
 
-[下载脚手架 v2.0.2（20.1 MiB）](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.2/pear-admin-laravel) · [下载 SHA-256 校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.2/pear-admin-laravel.sha256) · [版本说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.0.2)
+[下载脚手架 v2.0.3（20.1 MiB）](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.3/pear-admin-laravel) · [下载 SHA-256 校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.3/pear-admin-laravel.sha256) · [版本说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.0.3)
 
 脚手架将浏览器向导、Laravel 核心模板和九个插件打包成一个文件，无需克隆仓库或解压源码。支持 macOS 和 Linux。安装需要 Python 3.11+，创建项目还需要 Cargo。
 
 将上面两个文件保存到同一个空目录，或在空目录中执行以下命令下载。
 
 ```sh
-url=https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.2
+url=https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.0.3
 curl -fLO "$url/pear-admin-laravel"
 curl -fLO "$url/pear-admin-laravel.sha256"
 ```
 
-在下载目录中校验文件。macOS 用户运行 `shasum -a 256 -c pear-admin-laravel.sha256`，Linux 用户运行 `sha256sum -c pear-admin-laravel.sha256`。确认输出 `pear-admin-laravel: OK` 后执行安装。
+在下载目录中校验文件。macOS 用户运行 `shasum -a 256 -c pear-admin-laravel.sha256`，Linux 用户运行 `sha256sum -c pear-admin-laravel.sha256`。确认输出 `pear-admin-laravel: OK` 后再安装或升级。
+
+**首次安装**时，在下载目录中执行以下命令。
 
 ```sh
 python3 ./pear-admin-laravel install
@@ -49,9 +51,9 @@ export PATH="$HOME/.local/bin:$PATH"
 pear-admin-laravel --version
 ```
 
-看到 `pear-admin-laravel 2.0.2` 即安装成功。命令安装在 `~/.local/bin/pear-admin-laravel`。如果新终端找不到该命令，请将上面的 `export` 行加入 `~/.zshrc` 或 `~/.bashrc`。
+**升级已有安装**时，在下载目录执行 `python3 ./pear-admin-laravel install --upgrade`。安装器会备份旧命令并显示备份位置。升级后，进入已有 v2 项目的根目录即可运行 `pear-admin-laravel start`，无需重新生成项目。
 
-**升级已有安装**时，在下载目录执行 `python3 ./pear-admin-laravel install --upgrade`。安装器会备份旧命令并显示备份位置。
+运行 `pear-admin-laravel --version` 应显示 `pear-admin-laravel 2.0.3`。命令安装在 `~/.local/bin/pear-admin-laravel`。如果新终端找不到该命令，请将上面的 `export` 行加入 `~/.zshrc` 或 `~/.bashrc`。
 
 <details>
 <summary>从源码安装（可选）</summary>
@@ -71,7 +73,14 @@ pear-admin-laravel init
 1. 在自动打开的本机页面填写项目名，默认是 `my-admin`。名称以小写字母开头，最多 64 个字符，支持小写字母、数字、短横线和下划线。
 2. 展开「数据库与端口」，选择本机独立数据库或已有 PostgreSQL。可填写数据库名、数据库用户名、密码、数据库端口和应用端口。选择已有实例时还可指定数据库地址。
 3. 选择「仅基础功能」或「全部功能」，也可以逐一勾选插件。核对生成预览后点击「创建项目」。已有同名文件或目录时，请换一个名字。
-4. 按页面提示进入新目录，准备好[运行环境](#准备环境)后执行 `tools/pear-local start`。打开终端打印的地址，用 `admin`、初始密码 `123456` 和图片验证码登录。
+4. 准备好[运行环境](#准备环境)后，按页面提示进入新目录并启动。以下命令使用默认项目名 `my-admin`。
+
+```sh
+cd my-admin
+pear-admin-laravel start
+```
+
+打开终端打印的地址，用 `admin`、初始密码 `123456` 和图片验证码登录。
 
 ![在脚手架中选择数据字典、图片上传和邮件管理，右侧实时显示待生成的功能](docs/scaffold.png)
 
@@ -137,7 +146,7 @@ pear-admin-laravel plugin install log --enable
 pear-admin-laravel plugin install realip
 pear-admin-laravel plugin enable realip
 pear-admin-laravel plugin make article
-tools/pear-local start
+pear-admin-laravel start
 ```
 
 登录后可在系统管理菜单打开 `article` 页面。需要停用时执行 `pear-admin-laravel plugin disable article`，需要移除源码时执行 `pear-admin-laravel plugin uninstall article`，随后重启。查看[插件指南](docs/plugins.md)了解本地安装、开发、依赖和升级。
@@ -157,8 +166,10 @@ tools/pear-local start
 
 ### 启动并登录
 
+在项目根目录执行以下命令。未安装脚手架或使用 2.0.2 及更早版本时，可直接运行 `tools/pear-local start`。
+
 ```sh
-tools/pear-local start
+pear-admin-laravel start
 ```
 
 首次启动时，脚本会生成应用密钥、安装前端依赖、构建前后端并执行数据库迁移。默认使用本机独立数据库 `pear_app`。如果在向导中选择了已有 PostgreSQL，脚本会连接指定的数据库。仓库完整版本首次迁移会写入 5 个部门、31 项权限、2 个角色和 3 个账号，无需手动执行 `admin init`。
@@ -172,7 +183,7 @@ tools/pear-local start
 可以用 `PEAR_PG_BIN` 显式指定完整服务端的 `bin` 目录。例如，使用 Homebrew 安装了 PostgreSQL 14 时，执行以下命令。
 
 ```sh
-PEAR_PG_BIN="$(brew --prefix postgresql@14)/bin" tools/pear-local start
+PEAR_PG_BIN="$(brew --prefix postgresql@14)/bin" pear-admin-laravel start
 ```
 
 如果此前设置的 `PEAR_PG_BIN` 指向 `libpq`，请先取消该环境变量再重试自动查找。
@@ -181,8 +192,8 @@ PEAR_PG_BIN="$(brew --prefix postgresql@14)/bin" tools/pear-local start
 
 | 操作 | 命令 | 效果 |
 | --- | --- | --- |
-| 启动或重启 | `tools/pear-local start` | 重新构建并启动后台，保留已有数据 |
-| 更换网页端口 | `PEAR_PORT=18083 tools/pear-local start` | 通过 [localhost:18083](http://localhost:18083/) 访问 |
+| 启动或重启 | `pear-admin-laravel start` | 重新构建并启动后台，保留已有数据 |
+| 更换网页端口 | `PEAR_PORT=18083 pear-admin-laravel start` | 通过 [localhost:18083](http://localhost:18083/) 访问 |
 | 检查数据库 | `tools/pear-local db` | 启动本机专用 PostgreSQL 或用 `psql` 验证已有库连接，不执行应用迁移 |
 | 停止应用 | `tools/pear-local stop` | 停止 Web 和插件服务，保持 PostgreSQL 的运行状态 |
 | 全部停止 | `tools/pear-local stop --all` | 同时停止项目专用 PostgreSQL，保留全部文件和数据 |
@@ -241,10 +252,10 @@ pear-admin-laravel destroy my-admin
 
 ```sh
 PEAR_PLUGINS=giftManager tools/pear-local artisan gift init
-PEAR_PLUGINS=giftManager,helloworld tools/pear-local start
+PEAR_PLUGINS=giftManager,helloworld pear-admin-laravel start
 ```
 
-刷新工作台即可查看新菜单。执行 `PEAR_PLUGINS="" tools/pear-local start` 可恢复工程保存的启用列表。使用 `PEAR_DISABLED_PLUGINS` 可在启动时优先停用对应插件，依赖它的插件也会停用。
+刷新工作台即可查看新菜单。执行 `PEAR_PLUGINS="" pear-admin-laravel start` 可恢复工程保存的启用列表。使用 `PEAR_DISABLED_PLUGINS` 可在启动时优先停用对应插件，依赖它的插件也会停用。
 
 ## 邮件与本机存储
 

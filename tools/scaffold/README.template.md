@@ -6,9 +6,13 @@
 
 准备 Rust 1.99+、Python 3.11+、Node.js 22.18+ 或 24.11+ 和 npm。本机模式需要安装完整 PostgreSQL 服务端。启动脚本会跳过仅提供客户端工具的 libpq，也可用 `PEAR_PG_BIN` 指定完整服务端的 bin 目录。
 
+在本项目根目录运行以下命令。
+
 ```sh
-tools/pear-local start
+pear-admin-laravel start
 ```
+
+该命令从脚手架 2.0.3 起提供。没有安装脚手架或使用较早版本时，也可运行 `tools/pear-local start`。
 
 首次启动安装依赖、构建并执行迁移。使用「本机独立数据库」时会在项目内初始化独立的 PostgreSQL 实例，密码留空则自动生成。使用「已有 PostgreSQL」时，请提前创建专用数据库及有迁移权限的角色，启动脚本会直接迁移指定库。可用 `tools/pear-local db` 启动本机数据库或通过 `psql` 验证已有库连接。
 
@@ -18,7 +22,7 @@ tools/pear-local start
 
 ## 停止与删除
 
-`tools/pear-local stop` 停止应用和插件服务。`tools/pear-local stop --all` 还会停止项目专用 PostgreSQL。两者均保留数据，可用 `tools/pear-local start` 重启。
+`tools/pear-local stop` 停止应用和插件服务。`tools/pear-local stop --all` 还会停止项目专用 PostgreSQL。两者均保留数据，可用 `pear-admin-laravel start` 重启。
 
 如需永久删除，先将重要内容备份到项目目录外，再从项目根目录执行以下命令。
 
@@ -37,9 +41,9 @@ pear-admin-laravel destroy __PROJECT__
 ```sh
 pear-admin-laravel plugin list
 pear-admin-laravel plugin make article
-tools/pear-local start
+pear-admin-laravel start
 ```
 
-编辑 `plugins/<id>/` 的源码。改动插件资源、依赖或迁移之后执行 `pear-admin-laravel plugin sync`，再运行 `tools/pear-local start`。已迁移插件新增菜单时，再执行 `tools/pear-local artisan admin init` 增量补入，保留已有授权。已发布的副本由 `pear-project.json` 跟踪，请在插件目录内维护原件。仅安装自己信任的源码。卸载保留数据库记录。
+编辑 `plugins/<id>/` 的源码。改动插件资源、依赖或迁移之后执行 `pear-admin-laravel plugin sync`，再运行 `pear-admin-laravel start`。已迁移插件新增菜单时，再执行 `tools/pear-local artisan admin init` 增量补入，保留已有授权。已发布的副本由 `pear-project.json` 跟踪，请在插件目录内维护原件。仅安装自己信任的源码。卸载保留数据库记录。
 
 [项目许可证](LICENSE.md) · [Pear Admin 原始许可证](resources/pear/LICENSE)

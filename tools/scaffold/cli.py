@@ -23,7 +23,7 @@ def _message(err: BaseException) -> str:
 
 def instructions(dest: Path) -> str:
     directory = dest.name if dest.parent == Path.cwd() else str(dest)
-    return f"cd {shlex.quote(directory)}\ntools/pear-local start"
+    return f"cd {shlex.quote(directory)}\n{source.COMMAND} start"
 
 
 def parse_modules(names) -> frozenset[str]:
@@ -150,7 +150,7 @@ def database_options(args, parser):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog=source.COMMAND, description="创建独立的 Pear Admin · Laravel for Rust 项目")
+    parser = argparse.ArgumentParser(prog=source.COMMAND, description="创建和管理 Pear Admin · Laravel for Rust 项目")
     parser.add_argument("--version", action="version", version=f"{source.COMMAND} {source.VERSION}")
     commands = parser.add_subparsers(dest="action", required=True)
     init = commands.add_parser("init", help="打开本机选配页面，或指定模块直接创建项目")
@@ -168,6 +168,8 @@ def main() -> int:
     db.add_argument("--db-user", dest="username", help="数据库用户名，默认 pear_local")
     db.add_argument("--db-password-stdin", action="store_true", help="从标准输入读取一行密码，本机默认自动生成")
     db.add_argument("--port", dest="http_port", help="网页端口，默认 18082")
+    commands.add_parser("start", help="在当前项目根目录构建、迁移并启动后台",
+                        description="请在包含 pear-project.json 的项目根目录运行，使用该项目的本机启动配置。")
     remove = commands.add_parser("destroy", allow_abbrev=False, help="停止服务并永久删除生成的项目")
     remove.add_argument("directory", type=Path, help="要删除的工程目录，请在项目外执行")
     confirmation = remove.add_mutually_exclusive_group()
@@ -179,6 +181,13 @@ def main() -> int:
     install.add_argument("--upgrade", action="store_true", help="备份并升级已安装的 Pear 脚手架")
     args = parser.parse_args()
     try:
+        if args.action == "start":
+            root = Path.cwd()
+            project.require_root(root)
+            launcher = root / "tools/pear-local"
+            if not launcher.is_file() or launcher.resolve() != launcher:
+                raise ValueError("请检查项目内的 tools/pear-local 启动脚本是否缺失或为符号链接。")
+            os.execv(sys.executable, [sys.executable, str(launcher), "start"])
         if args.action == "destroy":
             return destroy.run(args.directory, yes=args.yes, dry_run=args.dry_run)
         if args.action == "install":

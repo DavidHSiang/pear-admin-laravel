@@ -16,6 +16,16 @@ else:
     import pear_settings
 
 
+def require_root(root: Path) -> None:
+    marker = root / "pear-project.json"
+    if marker.is_symlink() or not marker.is_file():
+        raise ValueError("请在含 pear-project.json 的 Pear Admin v2 项目根目录中运行。")
+    metadata = json.loads(marker.read_text(encoding="utf-8"))
+    if (not isinstance(metadata, dict) or metadata.get("format") != 2
+            or not isinstance(metadata.get("files", {}), dict)):
+        raise ValueError("项目格式不兼容，请使用对应版本的脚手架。")
+
+
 def validate(name: str) -> None:
     if not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", name):
         raise ValueError("项目名须以小写字母开头，最多 64 位，可用小写字母、数字、短横线和下划线。")

@@ -122,7 +122,7 @@ test(
         assert.ok(!(await page.locator('aside').innerText()).includes(secret));
         await submit.click();
         await page.getByText('项目已创建').waitFor();
-        assert.equal(await page.locator('#commands').textContent(), 'cd demo-admin\ntools/pear-local start');
+        assert.equal(await page.locator('#commands').textContent(), 'cd demo-admin\npear-admin-laravel start');
         assert.equal(await page.locator('#appUrl').textContent(), 'http://localhost:18982/');
         assert.ok(!(await page.locator('#done').innerText()).includes(secret));
         assert.equal(page.url(), url);

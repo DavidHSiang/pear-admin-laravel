@@ -282,7 +282,7 @@ def _change(args, root, available, installed):
         print(f"已安装 {key}。运行 pear-admin-laravel plugin enable {key} 启用。")
     else:
         print(f"已创建并启用 {key}。启动后使用管理员账号访问 /system/{key}/。")
-    print("请运行 tools/pear-local start 重新构建、迁移并启动项目。")
+    print("请运行 pear-admin-laravel start 重新构建、迁移并启动项目。")
 
 
 def run(args, root: Path, available: Path) -> int:
@@ -294,12 +294,7 @@ def run(args, root: Path, available: Path) -> int:
     if action == "list" and not marker.exists():
         _list({}, set(), catalog.discover(available), args.json)
         return 0
-    if marker.is_symlink() or not marker.is_file():
-        raise ValueError("请在含 pear-project.json 的 Pear Admin v2 项目根目录中运行。")
-    metadata = json.loads(marker.read_text(encoding="utf-8"))
-    if (not isinstance(metadata, dict) or metadata.get("format") != 2
-            or not isinstance(metadata.get("files", {}), dict)):
-        raise ValueError("项目的插件格式不兼容，请使用对应版本的脚手架。")
+    project.require_root(root)
     folder = root / "plugins"
     with _locked(folder):
         if action in ("install", "uninstall", "make"):
@@ -324,6 +319,6 @@ def run(args, root: Path, available: Path) -> int:
                 print(f"已{'启用' if action == 'enable' else '禁用'} {key}，重启应用后生效。")
         else:
             project.sync(root)
-            print("已同步插件。请运行 tools/pear-local start 重新构建、迁移并启动项目。")
+            print("已同步插件。请运行 pear-admin-laravel start 重新构建、迁移并启动项目。")
             print("已迁移的插件若新增了菜单或权限，请再运行 tools/pear-local artisan admin init 补齐新增项，保留已有授权。")
     return 0
