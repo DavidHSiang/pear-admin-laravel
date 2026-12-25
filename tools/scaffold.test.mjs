@@ -338,6 +338,7 @@ test(
         assert.equal(await page.locator('#extrasCount').textContent(), '0 项');
         assert.ok(await page.locator('#extrasCount').isHidden());
         assert.ok(await page.locator('#selectedCount').isVisible());
+        await capture('market-selected');
         await back.click();
         await expectStep('admin');
         assert.equal(await account.inputValue(), '运营.owner');

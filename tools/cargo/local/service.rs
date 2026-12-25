@@ -327,7 +327,12 @@ impl Starting {
     }
 
     pub(super) fn detach(mut self) {
-        self.child.take();
+        // A foreground watcher outlives its services and must reap them between restarts.
+        if let Some(mut child) = self.child.take() {
+            thread::spawn(move || {
+                let _ = child.wait();
+            });
+        }
     }
 }
 
@@ -364,6 +369,25 @@ mod tests {
             fs::write(dir.join(format!("{name}.json")), serde_json::to_vec(&record)?)?;
         }
         assert_eq!(service_names(root)?, ["application", "legacy"]);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires local process inspection"]
+    fn foreground_watcher_can_stop_its_own_detached_service() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let root = temp.path().canonicalize()?;
+        fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(private(&root)?)?;
+        let service = Starting::launch(&root, "application", Command::new("/bin/sleep").arg("30"), Some(18082))?;
+        let marker = service.marker.clone();
+        let pid = service.child.as_ref().unwrap().id() as i32;
+        service.detach();
+        stop(&root, false)?;
+        assert!(!running(pid)?);
+        assert!(!marker.exists());
         Ok(())
     }
 

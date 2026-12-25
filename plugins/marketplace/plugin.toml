@@ -1,0 +1,8 @@
+[plugin]
+id = "marketplace"
+name = "插件市场"
+version = "1.0.0"
+description = "在后台浏览插件并下载适配当前数据库的源码包"
+category = "extension"
+default_enabled = true
+standalone = true

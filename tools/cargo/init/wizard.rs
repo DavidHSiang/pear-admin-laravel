@@ -10,7 +10,6 @@ use std::collections::BTreeSet;
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -27,6 +26,8 @@ fn page(project: &Project, name: &str, display_name: &str, db_port: u16, http_po
         "features": {},
         "plugins": {},
         "required": {},
+        "market": project.market.as_ref().map(|m| m.label()),
+        "info": {},
         "dbPort": db_port,
         "httpPort": http_port,
     });
@@ -39,6 +40,11 @@ fn page(project: &Project, name: &str, display_name: &str, db_port: u16, http_po
         }
         config[group][id] = json!([plugin.name, description]);
         config["required"][id] = json!(plugin.required);
+        config["info"][id] = json!({
+            "version": plugin.version,
+            "category": plugin.category,
+            "sizes": project.market.as_ref().and_then(|m| m.sizes(id)),
+        });
     }
     // A path or plugin name can contain e.g. </script>; keep it inside the JSON literal.
     let payload = config.to_string().replace('<', "\\u003c");
@@ -273,18 +279,10 @@ pub(super) fn serve(project: &Project, name: &str, display_name: &str, open: boo
     listener.set_nonblocking(true)?;
     let session = Session::new(listener.local_addr()?.port());
     let url = format!("{}{}", session.origin, session.path);
-    println!("请在本机打开以下地址设置数据库、管理员和功能模块（15 分钟内有效，Ctrl+C 取消）\n{url}");
+    println!("请在本机打开以下地址配置数据库、设置管理员并选择插件（15 分钟内有效，Ctrl+C 取消）\n{url}");
     io::stdout().flush()?;
     if open {
-        thread::spawn(move || {
-            let browser = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-            let _ = Command::new(browser)
-                .arg(url)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-        });
+        crate::open_browser(url);
     }
     let deadline = Instant::now() + Duration::from_secs(900);
     loop {
@@ -314,6 +312,7 @@ mod tests {
             parent: dir.path().to_owned(),
             core: PathBuf::new(),
             packages: Default::default(),
+            market: None,
             interrupted: Default::default(),
         };
         let secret = "private-db-secret";
@@ -368,6 +367,7 @@ mod tests {
             parent: dir.path().to_owned(),
             core: PathBuf::new(),
             packages: Default::default(),
+            market: None,
             interrupted: Default::default(),
         };
         let password = "sensitive text";
@@ -433,6 +433,7 @@ mod tests {
             parent: PathBuf::from("/tmp/</script><script>injected"),
             core: PathBuf::new(),
             packages: Default::default(),
+            market: None,
             interrupted: Default::default(),
         };
         let html = page(&project, "default", "Test Admin 1.0", DB_PORT, HTTP_PORT)?;

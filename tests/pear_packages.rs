@@ -15,13 +15,15 @@ mod package_002_helloworld_000;
 mod package_003_log_000;
 #[path = "../plugins/log/tests/profile.rs"]
 mod package_003_log_001;
+#[path = "../plugins/marketplace/tests/http.rs"]
+mod package_004_marketplace_000;
 #[path = "../plugins/monitor/tests/http.rs"]
-mod package_004_monitor_000;
+mod package_005_monitor_000;
 #[path = "../plugins/photo/tests/http.rs"]
-mod package_005_photo_000;
+mod package_006_photo_000;
 #[path = "../plugins/replacePage/tests/http.rs"]
-mod package_006_replacepage_000;
+mod package_007_replacepage_000;
 #[path = "../plugins/mail/tests/http.rs"]
-mod package_007_mail_000;
+mod package_008_mail_000;
 #[path = "../plugins/realip/tests/registration.rs"]
-mod package_008_realip_000;
+mod package_009_realip_000;

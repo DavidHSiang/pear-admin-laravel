@@ -1,15 +1,17 @@
 //! Create a project from the same staged tree for both command-line and browser input.
 mod admin;
+mod market;
 mod wizard;
 
-pub(crate) use admin::prepare_for_start;
-use admin::{Admin, AdminArgs};
+use admin::Admin;
+pub(crate) use admin::{prepare_for_start, AdminArgs};
 
 use crate::plugins::{self, Catalog};
 use crate::settings::{Driver, Settings};
 use crate::templates::driver;
 use anyhow::{bail, ensure, Context, Result};
 use clap::Args;
+use market::Market;
 use rustix::fs::{renameat_with, RenameFlags, CWD};
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
@@ -40,6 +42,12 @@ pub struct InitArgs {
     /// 用逗号分隔插件 ID，通过 plugin list 查看可用插件
     #[arg(long = "plugins", visible_alias = "modules", group = "selection")]
     modules: Option<String>,
+    /// 使用指定插件市场，默认读取 PEAR_MARKETPLACE_URL
+    #[arg(long, conflicts_with_all = ["minimal", "all", "no_marketplace"])]
+    marketplace_url: Option<String>,
+    /// 跳过插件市场，仅使用脚手架内置插件
+    #[arg(long)]
+    no_marketplace: bool,
     #[command(flatten, next_help_heading = "后台管理员（命令行创建）")]
     admin: AdminArgs,
     #[command(flatten, next_help_heading = "数据库和 Redis（命令行创建）")]
@@ -219,10 +227,22 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
     let interrupted = Arc::new(AtomicBool::new(false));
     let flag = interrupted.clone();
     ctrlc::set_handler(move || flag.store(true, Ordering::Relaxed))?;
+    let mut packages = plugins::discover(&templates.join("plugins"))?;
+    let url = args
+        .marketplace_url
+        .or_else(|| env::var("PEAR_MARKETPLACE_URL").ok().filter(|s| !s.is_empty()));
+    // The market builder uses --all to produce its archives from pristine templates.
+    let market = if args.no_marketplace || args.minimal || args.all || (batch && url.is_none()) {
+        None
+    } else {
+        Market::load(url.as_deref(), &mut packages)
+            .context("无法读取插件市场，请检查市场地址，或在 init 后添加 --no-marketplace 使用内置插件。")?
+    };
     let project = Project {
         parent,
         core: templates.join("core"),
-        packages: plugins::discover(&templates.join("plugins"))?,
+        packages,
+        market,
         interrupted,
     };
     let dest = if batch {
@@ -248,10 +268,33 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
     Ok(())
 }
 
+pub(crate) fn development(parent: &Path, port: u16, admin: AdminArgs) -> Result<PathBuf> {
+    let admin = admin
+        .read()?
+        .context("首次运行请在终端设置开发管理员，或使用 --admin-user 和 --admin-password-stdin。")?;
+    let settings = Settings::parse(serde_json::json!({"driver":"sqlite","http_port":port}))?;
+    let templates = crate::templates::load(true)?;
+    let project = Project {
+        parent: parent.to_owned(),
+        core: templates.path().join("core"),
+        packages: Catalog::new(),
+        market: None,
+        interrupted: Arc::new(AtomicBool::new(false)),
+    };
+    project.create(
+        "host",
+        "Pear Admin · 插件开发",
+        &BTreeSet::new(),
+        Some(settings),
+        Some(&admin),
+    )
+}
+
 struct Project {
     parent: PathBuf,
     core: PathBuf,
     packages: Catalog,
+    market: Option<Market>,
     interrupted: Arc<AtomicBool>,
 }
 
@@ -325,25 +368,30 @@ impl Project {
     ) -> Result<PathBuf> {
         let dest = self.checked_destination(name)?;
         plugins::validate(&self.packages, modules)?;
-        let selected = modules
-            .iter()
-            .map(|key| (key.clone(), self.packages[key].clone()))
-            .collect::<Catalog>();
-        let enabled = plugins::defaults(&selected)?;
+        let driver = settings.as_ref().map(|s| s.driver).unwrap_or_default();
+        if let Some(market) = &self.market {
+            market.check_selection(modules, driver)?;
+        }
         let stage = tempfile::Builder::new()
             .prefix(".pear-init-")
             .tempdir_in(&self.parent)?;
         let root = stage.path().join(name);
         self.copy_core(&root)?;
-        let driver = settings.as_ref().map(|s| s.driver).unwrap_or_default();
         driver::core(&root, driver, settings.as_ref().is_some_and(|s| s.redis.is_some()))?;
         let folder = root.join("plugins");
         fs::create_dir(&folder)?;
-        for (key, plugin) in selected {
+        for key in modules {
             self.check_cancel()?;
-            plugins::copy_plugin(&plugin.path, &folder.join(&key))?;
-            driver::plugin(&folder.join(&key), &key, driver)?;
+            let plugin = &self.packages[key];
+            if let Some(market) = self.market.as_ref().filter(|m| m.contains(key)) {
+                market.install(plugin, driver, &folder)?;
+            } else {
+                let path = folder.join(key);
+                plugins::copy_plugin(plugin, &path)?;
+                driver::plugin(&path, key, driver)?;
+            }
         }
+        let enabled = plugins::defaults(&plugins::discover(&folder)?)?;
         plugins::save_enabled(&folder, &enabled)?;
         let mut marker = serde_json::json!({
             "format": 2,
@@ -467,6 +515,7 @@ mod tests {
             parent,
             core,
             packages: Catalog::new(),
+            market: None,
             interrupted: Arc::default(),
         };
         let attempt = || project.create("demo", "", &BTreeSet::new(), None, None);
@@ -498,6 +547,7 @@ mod tests {
             parent: work.path().to_owned(),
             core,
             packages: Catalog::new(),
+            market: None,
             interrupted: Arc::default(),
         };
         let dest = project.create("native-demo", "", &BTreeSet::new(), Some(Settings::default()), None)?;

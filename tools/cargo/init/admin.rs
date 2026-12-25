@@ -8,11 +8,11 @@ use std::num::NonZeroU32;
 use std::path::Path;
 
 #[derive(Args, Default, PartialEq)]
-pub(super) struct AdminArgs {
+pub(crate) struct AdminArgs {
     /// 后台管理员账号，省略时在终端询问
     #[arg(long = "admin-user", alias = "admin-username")]
     admin_user: Option<String>,
-    /// 从标准输入读取管理员密码。若同时指定 --db-password-stdin，数据库密码在第一行
+    /// 从标准输入读取管理员密码，在其他连接密码之后单独占一行
     #[arg(long, requires = "admin_user")]
     admin_password_stdin: bool,
 }

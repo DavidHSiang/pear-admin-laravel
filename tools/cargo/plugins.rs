@@ -1,12 +1,17 @@
 //! Source plugin catalogs, including the installed subset of a project.
+mod archive;
 mod example;
+mod github;
 mod lifecycle;
 mod registration;
+mod reload;
+mod standalone;
 mod sync;
 
 #[cfg(test)]
 mod tests;
 
+pub(crate) use archive::{unpack, MAX_ARCHIVE};
 pub(crate) use lifecycle::save as save_enabled;
 pub use lifecycle::{run, PluginArgs};
 pub use registration::manifest;
@@ -32,6 +37,8 @@ pub struct Plugin {
     pub description: String,
     #[serde(default)]
     pub default_enabled: bool,
+    #[serde(default, skip_serializing)]
+    standalone: bool,
     #[serde(skip_deserializing)]
     pub required: Vec<String>,
     #[serde(skip_deserializing)]
@@ -115,6 +122,22 @@ fn check_id(id: &str) -> Result<()> {
 }
 
 fn read(path: &Path) -> Result<Plugin> {
+    let plugin = read_manifest(path, false)?;
+    ensure!(
+        path.file_name().and_then(|v| v.to_str()) == Some(&plugin.id),
+        "插件 {} 需要同名目录，当前为 {}。",
+        plugin.id,
+        path.display()
+    );
+    Ok(plugin)
+}
+
+// A checkout may have a different name from the plugin it contains.
+fn read_source(path: &Path) -> Result<Plugin> {
+    read_manifest(path, true)
+}
+
+fn read_manifest(path: &Path, source: bool) -> Result<Plugin> {
     ensure!(
         path.is_dir() && !path.is_symlink(),
         "插件路径须为真实目录 {}",
@@ -126,7 +149,11 @@ fn read(path: &Path) -> Result<Plugin> {
         "插件缺少有效的清单文件 {}",
         file.display()
     );
-    for entry in WalkDir::new(path).follow_root_links(false) {
+    for entry in WalkDir::new(path)
+        .follow_root_links(false)
+        .into_iter()
+        .filter_entry(|e| !source || !source_excluded(e.path().strip_prefix(path).unwrap()))
+    {
         let entry = entry?;
         ensure!(
             entry.file_type().is_file() || entry.file_type().is_dir(),
@@ -140,13 +167,19 @@ fn read(path: &Path) -> Result<Plugin> {
         cargo,
         local,
     } = toml::from_str(&fs::read_to_string(&file)?).with_context(|| format!("插件清单无效 {}", file.display()))?;
+    plugin.required = dependencies.required;
+    plugin.optional = dependencies.optional;
+    validate_metadata(&plugin)?;
+    validate_cargo(&cargo.dependencies)?;
+    plugin.path = path.into();
+    plugin.cargo = cargo.dependencies;
+    plugin.local_service = local.service;
+    Ok(plugin)
+}
+
+pub(crate) fn validate_metadata(plugin: &Plugin) -> Result<()> {
     let id = &plugin.id;
     check_id(id)?;
-    ensure!(
-        path.file_name().and_then(|v| v.to_str()) == Some(id),
-        "插件 {id} 需要同名目录，当前为 {}。",
-        path.display()
-    );
     for (key, value) in [("name", &plugin.name), ("version", &plugin.version)] {
         ensure!(
             !value.trim().is_empty()
@@ -161,11 +194,15 @@ fn read(path: &Path) -> Result<Plugin> {
         "插件 {id} 的 category 无效。"
     );
     let mut seen = BTreeSet::new();
-    for dep in dependencies.required.iter().chain(&dependencies.optional) {
+    for dep in plugin.required.iter().chain(&plugin.optional) {
         check_id(dep)?;
         ensure!(seen.insert(dep), "插件 {id} 重复声明了依赖。");
     }
-    for (name, spec) in &cargo.dependencies {
+    Ok(())
+}
+
+fn validate_cargo(dependencies: &toml::Table) -> Result<()> {
+    for (name, spec) in dependencies {
         check_id(name)?;
         let version = spec.as_str().or_else(|| spec.get("version")?.as_str());
         ensure!(
@@ -191,12 +228,7 @@ fn read(path: &Path) -> Result<Plugin> {
             }
         }
     }
-    plugin.required = dependencies.required;
-    plugin.optional = dependencies.optional;
-    plugin.path = path.into();
-    plugin.cargo = cargo.dependencies;
-    plugin.local_service = local.service;
-    Ok(plugin)
+    Ok(())
 }
 
 fn slug(id: &str) -> String {
@@ -317,17 +349,46 @@ pub fn excluded(relative: &Path) -> bool {
     })
 }
 
-pub fn copy_plugin(src: &Path, dest: &Path) -> Result<()> {
-    copy_tree(src, dest, true)
+fn source_excluded(relative: &Path) -> bool {
+    excluded(relative)
+        || workspace_path(relative)
+        || [
+            "dist", "storage", ".idea", ".vscode", ".github", ".cargo", ".agents", ".cache",
+        ]
+        .iter()
+        .any(|name| relative.starts_with(name))
 }
 
-fn copy_tree(src: &Path, dest: &Path, filter: bool) -> Result<()> {
+fn workspace_path(relative: &Path) -> bool {
+    relative.iter().next().is_some_and(|part| {
+        let name = part.to_string_lossy();
+        name == ".pear-dev" || name.starts_with(".pear-dev-")
+    })
+}
+
+pub fn copy_plugin(plugin: &Plugin, dest: &Path) -> Result<()> {
+    // Legacy directory installs may load files outside the standalone bundle layout.
+    if plugin.standalone {
+        copy_tree(&plugin.path, dest, archive::include)
+    } else {
+        copy_tree(&plugin.path, dest, |path| !excluded(path))
+    }
+}
+
+fn copy_tree(src: &Path, dest: &Path, include: fn(&Path) -> bool) -> Result<()> {
     ensure!(
         src.is_dir() && !src.is_symlink(),
         "插件路径须为真实目录 {}",
         src.display()
     );
-    for entry in WalkDir::new(src).follow_root_links(false) {
+    for entry in WalkDir::new(src)
+        .follow_root_links(false)
+        .into_iter()
+        .filter_entry(|e| {
+            let path = e.path().strip_prefix(src).unwrap();
+            path.as_os_str().is_empty() || (!workspace_path(path) && include(path))
+        })
+    {
         let entry = entry?;
         let path = entry.path();
         let relative = path.strip_prefix(src)?;
@@ -336,9 +397,6 @@ fn copy_tree(src: &Path, dest: &Path, filter: bool) -> Result<()> {
             "插件中不能包含符号链接或特殊文件 {}",
             path.display()
         );
-        if filter && excluded(relative) {
-            continue;
-        }
         let target = dest.join(relative);
         if entry.file_type().is_dir() {
             fs::create_dir(&target)?;

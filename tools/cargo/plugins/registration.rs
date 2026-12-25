@@ -205,7 +205,7 @@ fn migration(statement: &str) -> Vec<u8> {
     format!("{GENERATED}use laravel::db::Transaction;\n\npub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {{\n    {statement}\n}}\n").into_bytes()
 }
 
-fn migrations(plugin: &Plugin, outputs: &mut Outputs) -> Result<String> {
+pub(super) fn migrations(plugin: &Plugin, outputs: &mut Outputs) -> Result<String> {
     static SQL_NAME: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^[0-9]{4}_[0-9]{2}_[0-9]{2}_[0-9]{6}_[a-z0-9_]+\.sql$").unwrap());
     let key = &plugin.id;

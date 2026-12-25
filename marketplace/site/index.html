@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta name="theme-color" content="#113e33" />
+        <meta name="description" content="浏览 Pear Admin 插件，按项目的数据库类型下载源码包，查看依赖和安装方法。" />
+        <title>插件市场 · Pear Admin</title>
+        <link rel="icon" href="./logo.svg" />
+        <link rel="stylesheet" href="./market.css" />
+        <script defer src="./market.js"></script>
+    </head>
+    <body>
+        <header>
+            <nav class="wrap" aria-label="主导航">
+                <a class="brand" href="#"><img src="./logo.svg" width="34" height="34" alt="" />Pear Admin</a>
+                <a class="home" href="#">插件市场</a>
+                <a class="connect" href="#connect">接入后台</a>
+                <a class="guide" href="#guide"><i data-icon="book"></i>安装指南</a>
+                <a
+                    class="github"
+                    aria-label="GitHub 仓库"
+                    href="https://github.com/DavidHSiang/pear-admin-laravel"
+                    target="_blank"
+                    rel="noopener"
+                >
+                    <i data-icon="github"></i><span>GitHub</span>
+                </a>
+            </nav>
+        </header>
+        <main class="wrap">
+            <section id="market" aria-label="插件目录">
+                <div class="hero">
+                    <div class="search-area">
+                        <h1 tabindex="-1">插件市场</h1>
+                        <label class="search">
+                            <i data-icon="search"></i>
+                            <input
+                                type="search"
+                                aria-label="搜索插件"
+                                placeholder="搜索插件名称、功能或 ID"
+                                autocomplete="off"
+                                spellcheck="false"
+                            />
+                            <kbd>/</kbd>
+                        </label>
+                    </div>
+                    <div class="network" aria-hidden="true">
+                        <svg viewBox="0 0 434 208" fill="none">
+                            <g stroke="#57b89a" stroke-width="1.6">
+                                <path d="M0 146h80q12 0 21-9l22-22q11-11 22-11h243" />
+                                <path d="M4 64h129q12 0 22 10l20 20q10 10 24 10h20" />
+                                <path d="M217 104h37q13 0 24-11l32-32q9-9 22-9h105" />
+                                <path d="M249 104h14q12 0 23 11l30 30q10 10 21 10h109" />
+                                <path d="M217 104v48q0 10-9 19l-40 40M217 104V61q0-11 10-21l44-44" opacity=".65" />
+                            </g>
+                            <g fill="#b7f7bc">
+                                <circle cx="132" cy="64" r="3.5" />
+                                <circle cx="279" cy="92" r="3.5" />
+                                <circle cx="217" cy="150" r="3.5" />
+                                <circle cx="330" cy="155" r="3.5" />
+                            </g>
+                        </svg>
+                        <span class="node hub"><img src="./logo.svg" width="56" height="56" alt="" /></span>
+                        <span class="node n1"><i data-icon="mail"></i></span>
+                        <span class="node n2"><i data-icon="photo"></i></span>
+                        <span class="node n3"><i data-icon="monitor"></i></span>
+                        <span class="node n4"><i data-icon="code"></i></span>
+                    </div>
+                </div>
+                <div class="toolbar">
+                    <div id="categories" role="group" aria-label="插件分类"></div>
+                    <label class="db"
+                        ><i data-icon="db"></i
+                        ><select aria-label="项目数据库"></select
+                        ><i data-icon="chevron"></i
+                    ></label>
+                </div>
+                <div id="results" role="status" class="visually-hidden"></div>
+                <div id="plugins"></div>
+            </section>
+            <section id="details" hidden></section>
+            <noscript>请启用 JavaScript 后重新打开插件市场。</noscript>
+        </main>
+        <footer class="wrap">
+            <span>Pear Admin</span
+            ><a
+                href="https://github.com/DavidHSiang/pear-admin-laravel/blob/main/docs/plugins.md"
+                target="_blank"
+                rel="noopener"
+                >插件开发文档<i data-icon="external"></i
+            ></a>
+        </footer>
+        <!-- CATALOG -->
+    </body>
+</html>

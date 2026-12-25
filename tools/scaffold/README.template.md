@@ -1,6 +1,6 @@
 # __PROJECT__
 
-由 Pear Admin v2.1 原生脚手架生成的独立 Laravel for Rust 后台。登录、工作台、个人中心和组织权限管理随核心提供。
+由 Pear Admin v2.2.0 原生脚手架生成的独立 Laravel for Rust 后台。登录、工作台、个人中心和组织权限管理随核心提供。
 
 ## 系统显示名称
 
@@ -10,7 +10,7 @@
 
 在 macOS 或 Linux 上准备 Rust 1.99+、Cargo、npm 和 Node.js（22.x ≥ 22.18、24.x ≥ 24.11 或 26 及以上）。脚手架和本机服务无需 Python。启动前请根据[项目的数据库类型](#数据库与-redis)准备相应服务。
 
-在本项目根目录确认使用 v2.1.3 或更新版本的原生命令并启动项目。
+在本项目根目录检查脚手架版本并启动项目。建议使用 v2.2.0 或更新版本，以支持独立插件开发和直接安装 ZIP。
 
 ```sh
 pear-admin-laravel --version
@@ -109,6 +109,8 @@ pear-admin-laravel start
 ```
 
 编辑 `plugins/<id>/` 的源码。改动插件资源、依赖或迁移之后执行 `pear-admin-laravel plugin sync`，再运行 `pear-admin-laravel start`。已迁移插件新增菜单时，再执行 `pear-admin-laravel artisan admin init` 增量补入，保留已有授权。已发布的副本由 `pear-project.json` 跟踪，请在插件目录内维护原件。仅安装自己信任的源码。卸载保留数据库记录。
+
+独立插件可在项目外用 `pear-admin-laravel plugin init article` 创建，进入插件目录后用 `plugin dev --watch` 开发、`plugin build` 打包。回到本项目后执行 `pear-admin-laravel plugin install --path ../article/dist/article-0.1.0.zip --enable`，或通过 `plugin install --git` 安装可信的公开 GitHub 仓库。重新运行 `pear-admin-laravel start` 生效。详见[插件指南](https://github.com/DavidHSiang/pear-admin-laravel/blob/main/docs/plugins.md)。
 
 如果启用了邮件管理且未在终端设置 `MAIL_HOST`，启动命令会同时启动 Rust 本机测试收件箱。测试邮件保存在 `storage/pear-local/mailbox/new/`，不会对外投递。默认回环端口为 `11026`，可用 `PEAR_SMTP_PORT` 指定其他端口。
 

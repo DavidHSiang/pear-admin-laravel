@@ -28,7 +28,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
-    /// 分步配置数据库、管理员和功能模块，或指定模块在终端创建
+    /// 设置数据库和管理员，从插件市场按需勾选，或指定插件在终端创建
     Init(Box<init::InitArgs>),
     /// 在当前项目根目录构建、迁移并启动后台
     Start,
@@ -79,6 +79,22 @@ enum Action {
     },
     #[command(name = "__mailbox", hide = true)]
     Mailbox { port: OsString, folder: OsString },
+}
+
+fn open_browser(url: String) {
+    use std::process::{Command, Stdio};
+    std::thread::spawn(move || {
+        let browser = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+        let result = Command::new(browser)
+            .arg(&url)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+        if !result.is_ok_and(|status| status.success()) {
+            eprintln!("无法启动默认浏览器，请手动打开 {url}");
+        }
+    });
 }
 
 fn require_root(root: &Path) -> Result<()> {

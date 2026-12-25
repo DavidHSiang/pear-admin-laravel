@@ -10,9 +10,10 @@
         "database/migrations/2026_12_16_000000_plugin_giftmanager_menu.rs": "b34e525e7a207e21810ebf8da112b445e9ab5c72d80ee149111e34c2614a0c51",
         "database/migrations/2026_12_16_000000_plugin_log_menu.rs": "cd2d77610e1f8555956762903867f9923bfbff68aaf4f936b83994effed4c2ad",
         "database/migrations/2026_12_16_000000_plugin_mail_menu.rs": "91fc8c3c462424b27df3e3f204150302ab0d68dc3be79c77628b406d46f448c9",
+        "database/migrations/2026_12_16_000000_plugin_marketplace_menu.rs": "496b6a2dd227d5537c4cab3e21c560def542e143b4a6c04cda5cfd8fa3ed273c",
         "database/migrations/2026_12_16_000000_plugin_monitor_menu.rs": "771fa7a84c6cf60aca05f67a9e538afa06fd2d412a87bb8cb66ce012c12a3fa7",
         "database/migrations/2026_12_16_000000_plugin_photo_menu.rs": "e8befded226453cebd20ae1bccf18217f3addb173a9afaa33824ef6ef3bf6743",
-        "plugins/mod.rs": "37bc46586bf3dd1fabefa5df64c4c6de2e337d73716af66d2d81ee112d98c20e",
+        "plugins/mod.rs": "b73efc00862fdf168ad934576d392c5804ff835d450bfe16f46c03d191d1d6c5",
         "public/static/index/css/load.css": "24930a5b7d037c0d3dd481cbecf97424e4939644834f7a0ab28eed8c867add0f",
         "public/static/index/css/main.css": "bbebe92d10d0b4d7e7f8c8f9f43464eb36cfd4afd2b2742e53df3c0dfc43d850",
         "public/static/index/font/demo.css": "654cb16861f47d9bdbefbad2badb2cbbbeab2ccba2a1883ea795d9b53811fc69",
@@ -238,7 +239,7 @@
         "resources/views/system/photo/photo.html": "2c5d65e4aa56b5859e675ae87215c6e3f75d560c486722014006225826d1f243",
         "resources/views/system/photo/photo_add.html": "cf2ffe4aa36e42ab72d5357d797b941f0be6eea49cb3643e04966f39d0658764",
         "resources/views/system/user/profile.html": "80cac3d7e175e7dbd432bf1659b057b464df30080cf2c4a4546c6cc1a4ea7709",
-        "tests/pear_packages.rs": "9e2ef363183259f35946011792091276a76788e6ef4afeae462008a3f12d140c"
+        "tests/pear_packages.rs": "206de59220728a879ae20c31b7157fbdf3790b918de037c441ac407fae1e2e2f"
     },
     "dependencies_sha256": "22d8641bb0d1622f23f43f7efc07de8ef6ad657d999e1b6262ee89b55545c1bd"
 }

@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="#项目脚手架">项目脚手架</a> ·
+  <a href="#插件市场">插件市场</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#内置功能">内置功能</a> ·
   <a href="#界面预览">界面预览</a> ·
@@ -15,7 +16,7 @@
 
 ## 项目简介
 
-Pear Admin v2.1 是一套基于 Rust 的后台管理系统和项目脚手架。核心内置用户、角色和权限管理，支持按角色分配菜单与按钮权限。
+Pear Admin v2.2 是一套基于 Rust 的后台管理系统和项目脚手架。核心内置用户、角色和权限管理，支持按角色分配菜单与按钮权限。
 
 后端使用 Laravel for Rust 0.3.0，登录页使用 Inertia、React 和 TypeScript，工作台沿用 Pear Admin Layui 的多页签、主题和弹窗交互。运行本项目无需安装 Flask。
 
@@ -27,20 +28,20 @@ v2.1 将脚手架迁移到 Rust。创建项目时可选择需要的功能，生�
 
 用 `pear-admin-laravel init` 可以在浏览器中选择功能，生成一个独立的 Laravel for Rust 后台。要直接运行仓库里的完整后台，请看[快速开始](#快速开始)。
 
-> **v2.1.3** 将部门管理改为可选插件。向导默认仅创建基础功能，需要部门树和用户分组时勾选「部门管理」即可。新项目支持 PostgreSQL、SQLite 或 MySQL，可选用 Redis 存储会话和缓存。
+> **v2.2.0** 在创建向导中加入[插件市场](#插件市场)。可以按需勾选插件，也可以[独立开发插件](#独立开发插件)，在浏览器中预览改动，打包成 ZIP 或从公开 GitHub 仓库安装。
 
-### 安装 v2.1 原生脚手架
+### 安装 v2.2.0 原生脚手架
 
-v2.1 的命令行、向导服务、插件管理和本机测试邮箱均由 Rust 实现，安装和运行无需 Python。支持 macOS 和 Linux。查看 [v2.1.3 中文更新说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.1.3)。
+命令行、向导服务、插件管理和本机测试邮箱均由 Rust 实现，安装和运行无需 Python。支持 macOS 和 Linux。查看 [v2.2.0 中文更新说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.2.0)。
 
 #### 直接下载安装（推荐）
 
 无需克隆仓库。请下载适合自己平台的安装文件和同一行的校验文件，放在同一目录。
 
-| 适用平台 | v2.1.3 安装文件 | SHA-256 |
+| 适用平台 | v2.2.0 安装文件 | SHA-256 |
 | --- | --- | --- |
-| Apple 芯片的 Mac | [原生可执行文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.3/pear-admin-laravel-aarch64-apple-darwin) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.3/pear-admin-laravel-aarch64-apple-darwin.sha256) |
-| macOS 或 Linux，已安装 Rust 和 Cargo | [Cargo 源码包](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.3/pear-admin-laravel-2.1.3.crate) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.1.3/pear-admin-laravel-2.1.3.crate.sha256) |
+| Apple 芯片的 Mac | [原生可执行文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-admin-laravel-aarch64-apple-darwin) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-admin-laravel-aarch64-apple-darwin.sha256) |
+| macOS 或 Linux，已安装 Rust 和 Cargo | [Cargo 源码包](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-admin-laravel-2.2.0.crate) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-admin-laravel-2.2.0.crate.sha256) |
 
 **Apple 芯片的 Mac** 可在下载目录直接校验并安装。可执行文件已内嵌向导、核心模板和十个插件。
 
@@ -55,9 +56,9 @@ chmod +x pear-admin-laravel-aarch64-apple-darwin &&
 **用 Cargo 源码包安装**时，在下载目录中执行以下命令。Linux 上也可用 `sha256sum -c` 校验。
 
 ```sh
-shasum -a 256 -c pear-admin-laravel-2.1.3.crate.sha256 &&
-tar -xzf pear-admin-laravel-2.1.3.crate &&
-cargo install --path pear-admin-laravel-2.1.3 --locked
+shasum -a 256 -c pear-admin-laravel-2.2.0.crate.sha256 &&
+tar -xzf pear-admin-laravel-2.2.0.crate &&
+cargo install --path pear-admin-laravel-2.2.0 --locked
 ```
 
 #### 通过 Cargo 安装
@@ -79,7 +80,7 @@ command -v pear-admin-laravel
 pear-admin-laravel --version
 ```
 
-使用上方的 v2.1.3 附件时应显示 `pear-admin-laravel 2.1.3`。若仍显示旧版，请检查 PATH 中 `~/.local/bin` 和 `~/.cargo/bin` 的先后顺序。
+使用上方的 v2.2.0 附件时应显示 `pear-admin-laravel 2.2.0`。若仍显示旧版，请检查 PATH 中 `~/.local/bin` 和 `~/.cargo/bin` 的先后顺序。
 
 ### 更新脚手架
 
@@ -123,7 +124,9 @@ pear-admin-laravel init
 
 1. **[项目与数据库](docs/scaffold-database.png)**　在「项目设置」中填写项目目录名、系统显示名称和应用端口。再选择 PostgreSQL、SQLite 或 MySQL，按需启用 Redis。点击「下一步」检查目录冲突和配置格式。
 2. **[管理员](docs/scaffold-admin.png)**　设置登录账号，输入至少 8 个字符的密码并再次确认。账号支持中文，最多 64 个字符，不能与内置用户 `test`、`wind` 重名。
-3. **[功能模块](docs/scaffold.png)**　向导默认选中「仅基础功能」。可按需勾选插件，或选择「全部功能」安装全部插件。核对项目预览后点击「创建项目」。
+3. **[插件市场](docs/scaffold-market.png)**　默认仅启用基础功能。按名称、功能或 ID 搜索，按分类筛选，再勾选所需插件。点击「创建项目」时，脚手架会按第一步的数据库下载、校验并安装所选市场插件。「按需启用」组只安装源码，稍后可以手动启用。
+
+> 发行版默认使用十个内置插件。通过 [`--marketplace-url` 或 `PEAR_MARKETPLACE_URL`](#创建项目时勾选) 连接可信的市场后，向导会读取该站点的插件目录，创建项目时只下载勾选的安装包。
 
 **项目命名**　项目目录名决定文件夹和 Cargo 包名，默认 `my-admin`，以小写字母开头，最多 64 位，可用小写字母、数字、短横线和下划线。系统显示名称用于登录页、后台页眉和浏览器标签，最多 64 个字符，留空时使用目录名。应用端口用于访问后台，与数据库端口独立。
 
@@ -144,7 +147,7 @@ pear-admin-laravel start
 
 从 v2.1.1 起，新项目不再预设管理员密码。升级脚手架不会修改已有项目的登录账号和密码。
 
-![三步向导的模块选择页，右侧预览数据库、管理员账号和所选功能](docs/scaffold.png)
+![向导中的插件市场，显示数据库版本对应的安装包大小及已选插件](docs/scaffold-market.png)
 
 选择页仅监听本机，15 分钟后或创建成功后自动关闭服务。浏览器未自动打开时可复制终端中的地址。使用 `--no-open` 可只打印地址。创建时 Cargo 会优先使用本机缓存，缺少依赖索引时需要联网。
 
@@ -232,6 +235,58 @@ pear-admin-laravel start
 
 安装内置插件时，脚手架会按项目的数据库类型生成对应代码。通过 `plugin install --path` 安装的自定义插件需自行适配该数据库。登录后可在系统管理菜单打开 `article` 页面。需要停用时执行 `pear-admin-laravel plugin disable article`，需要移除源码时执行 `pear-admin-laravel plugin uninstall article`，随后重启。查看[插件指南](docs/plugins.md)了解本地安装、开发、依赖和升级。
 
+### 独立开发插件
+
+从 v2.2.0 起，可以在后台项目之外创建独立插件。在已有工程中，仍可用 `plugin make` 创建插件。
+
+```sh
+pear-admin-laravel plugin init article
+cd article
+pear-admin-laravel plugin dev --watch
+```
+
+首次启动时设置开发管理员。服务就绪后会自动打开默认浏览器，登录后在「系统管理」打开 `article`。每次保存源码并重新构建成功后，浏览器会自动刷新。使用 `--watch --no-open` 可手动打开终端显示的地址。按 Ctrl+C 停止，再运行 `pear-admin-laravel plugin build`，得到 `dist/article-0.1.0.zip`。
+
+在目标后台根目录选择一种方式安装，同一个插件只需安装一次。
+
+```sh
+pear-admin-laravel plugin install --path ../article/dist/article-0.1.0.zip --enable
+```
+
+也可从公开的 GitHub 仓库安装，替换下面的仓库名和标签。
+
+```sh
+pear-admin-laravel plugin install --git https://github.com/OWNER/article.git --rev v0.1.0 --enable
+```
+
+安装后执行 `pear-admin-laravel start`。请只安装已审查的源码，详见[独立开发与分发](docs/plugins.md#独立开发与分发)。
+
+## 插件市场
+
+### 创建项目时勾选
+
+以下示例连接本机已启动的演示市场。使用其他站点时，请替换为实际的市场首页地址。
+
+```sh
+pear-admin-laravel init my-admin --marketplace-url http://127.0.0.1:18082/marketplace/index.html
+```
+
+也可以在终端设置 `PEAR_MARKETPLACE_URL` 后直接运行 `pear-admin-laravel init`。命令行参数优先。只使用可信的市场，远程地址须为 HTTPS。`--no-marketplace` 可跳过市场，仅使用内置插件。更多用法见[市场配置](marketplace/README.md#从创建向导访问)。
+
+### 独立站与管理后台
+
+要独立部署市场，可下载 [v2.2.0 插件市场 ZIP](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-plugin-marketplace-2.2.0.zip) 和 [SHA-256 校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-plugin-marketplace-2.2.0.zip.sha256)。解压后将目录中的网页、资源和 `packages/` 一起部署到静态网站。仅创建后台项目无需下载这个 ZIP。
+
+在仓库根目录运行 `./pear-admin-laravel start`。首次启动会自动构建本地市场。按默认端口启动后，可从两个入口下载同一份插件。
+
+| [独立市场](http://localhost:18082/marketplace/index.html) | [管理后台](http://localhost:18082/) → 系统管理 → 插件市场 |
+| :---: | :---: |
+| [![独立市场，可搜索和筛选插件](docs/marketplace.png)](docs/marketplace.png) | [![后台市场，自动匹配项目数据库](docs/marketplace-admin.png)](docs/marketplace-admin.png) |
+
+独立市场无需登录。选择 PostgreSQL、SQLite 或 MySQL，点击插件名称即可查看依赖、校验值和安装命令。后台入口会自动匹配当前项目的数据库。下载 ZIP 后，由项目维护者检查源码、安装并重启。
+
+脚手架生成的项目按需接入。打开市场顶部的「接入后台」，下载入口插件，按页面说明安装。要独立部署或更新插件目录，请看[插件市场部署说明](marketplace/README.md)。
+
 ## 快速开始
 
 ### 准备环境
@@ -254,7 +309,7 @@ pear-admin-laravel start
 pear-admin-laravel start
 ```
 
-首次启动时，脚本会生成应用密钥、安装前端依赖、构建前后端并执行数据库迁移。仓库演示默认使用本机独立 PostgreSQL 数据库 `pear_app`，生成的项目使用向导中选择的数据库。仓库完整版本首次迁移会写入 5 个部门、31 项权限、2 个角色和 3 个账号，无需手动执行 `admin init`。
+首次启动时，脚本会生成应用密钥、安装前端依赖、构建前后端并执行数据库迁移。仓库演示默认使用本机独立 PostgreSQL 数据库 `pear_app`，生成的项目使用向导中选择的数据库。仓库完整版本首次迁移会写入 5 个部门、32 项权限、2 个角色和 3 个账号，无需手动执行 `admin init`。
 
 打开终端显示的后台地址，默认为 [http://localhost:18082/](http://localhost:18082/)。直接运行本仓库的演示后台时，使用账号 `admin` 和初始密码 `123456`，填入图片验证码后登录。建议首次登录后点击右上角的用户图标，选择「基本资料 → 更改密码」。使用三步向导创建的工程请用自己设置的管理员凭据。
 
@@ -376,6 +431,7 @@ PEAR_PLUGINS=giftManager,helloworld pear-admin-laravel start
 ```text
 pear-admin-laravel/
 ├── pear-admin-laravel          脚手架安装与创建命令
+├── marketplace/                插件市场网页、打包脚本与测试
 ├── plugins/                    插件源码、启用列表与生成的注册表
 ├── pear-project.json           受管文件校验值
 ├── src/
@@ -413,7 +469,7 @@ npm run types:check
 npm run build
 ```
 
-在完整仓库中，原生脚手架测试会遍历 512 种组合。带 `--include-ignored` 的测试还需要本机回环端口和完整 PostgreSQL 服务端，会实际创建工程、编译并检查插件生命周期。浏览器验收使用 Playwright 和 Chromium。
+在完整仓库中，原生脚手架测试会遍历 1,024 种组合。带 `--include-ignored` 的测试还需要本机回环端口和完整 PostgreSQL 服务端，会实际创建工程、编译并检查插件生命周期。浏览器验收使用 Playwright 和 Chromium。
 
 ```sh
 cargo test --locked --manifest-path tools/Cargo.toml

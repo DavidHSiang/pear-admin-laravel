@@ -207,6 +207,46 @@ fn refuses_untrusted_paths_nested_links_and_bad_configuration() -> Result<()> {
 }
 
 #[test]
+fn development_refresh_keeps_the_last_successful_copy_on_sync_failure() -> Result<()> {
+    let f = Fixture::new()?;
+    standalone::init(&f.library, "article")?;
+    let src = f.library.join("article");
+    let plugin = read_source(&src)?;
+    let folder = f.root.join("plugins");
+    let view = "resources/views/plugins/article/index.html";
+    let reload = || standalone::refresh(&f.root, &folder, &plugin);
+    reload()?;
+    assert!(f.enabled()?.contains("article"));
+    fs::write(src.join(view), "second")?;
+    reload()?;
+    assert_eq!(fs::read_to_string(f.root.join(view))?, "second");
+    let before = f.snapshot()?;
+    fs::write(src.join(view), "third")?;
+    fs::write(src.join("permissions/menu.json"), "{}")?;
+    assert!(reload().is_err());
+    assert!(archive::build(&src).is_err());
+    assert_eq!(f.snapshot()?, before);
+    assert_eq!(fs::read_to_string(src.join(view))?, "third");
+    Ok(())
+}
+
+#[test]
+fn legacy_directory_install_keeps_custom_assets_and_ignores_the_dev_host() -> Result<()> {
+    let f = Fixture::new()?;
+    let src = f.plugin("legacy", "")?;
+    for dir in ["storage", "dist", ".pear-dev"] {
+        fs::create_dir(src.join(dir))?;
+        fs::write(src.join(dir).join("custom"), dir)?;
+    }
+    f.run(&["install", "--path", src.to_str().unwrap()])?;
+    let installed = f.root.join("plugins/legacy");
+    assert!(!installed.join(".pear-dev").exists());
+    assert_eq!(fs::read_to_string(installed.join("dist/custom"))?, "dist");
+    assert_eq!(fs::read_to_string(installed.join("storage/custom"))?, "storage");
+    Ok(())
+}
+
+#[test]
 fn edits_are_protected_and_backup_can_be_reinstalled() -> Result<()> {
     let f = Fixture::new()?;
     f.run(&["make", "article"])?;
@@ -373,7 +413,8 @@ fn existing_department_routes_prevent_duplicate_installation() -> Result<()> {
 fn checkout_matches_v2_registration() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let catalog = discover(&root.join("plugins"))?;
-    assert_eq!(catalog.len(), 9);
+    assert_eq!(catalog.len(), 10);
+    assert!(catalog.contains_key("marketplace"));
     let original = fs::read_to_string(root.join("Cargo.toml"))?;
     assert_eq!(manifest(&original, &catalog)?, original);
     let output = registration::render(&catalog)?;

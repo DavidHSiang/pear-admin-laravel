@@ -1,0 +1,16 @@
+{
+    "powers": [
+        {
+            "id": 1001,
+            "name": "插件市场",
+            "type": "1",
+            "code": "system:marketplace:main",
+            "url": "/system/marketplace/",
+            "open_type": "_iframe",
+            "parent_id": 1,
+            "icon": "layui-icon layui-icon-app",
+            "sort": 30,
+            "enable": 1
+        }
+    ]
+}

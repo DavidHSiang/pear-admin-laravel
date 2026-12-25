@@ -27,6 +27,18 @@ pub(super) fn create(root: &Path, installed: &Catalog, path: &Path, id: &str) ->
         }
     }
 
+    write(path, id, false)
+}
+
+pub(super) fn write(path: &Path, id: &str, standalone: bool) -> Result<()> {
+    let prefix = if standalone {
+        String::new()
+    } else {
+        format!("plugins/{id}/")
+    };
+    let layout = if standalone { "standalone = true\n" } else { "" };
+    let route = format!("/system/{id}");
+    let code = format!("system:{id}:main");
     let views = path.join(format!("resources/views/plugins/{id}"));
     fs::create_dir_all(&views)?;
     fs::create_dir(path.join("src"))?;
@@ -41,7 +53,7 @@ version = "0.1.0"
 category = "business"
 description = "{id} 示例页面"
 default_enabled = true
-
+{layout}
 [dependencies]
 required = []
 optional = []
@@ -68,7 +80,7 @@ optional = []
 <body class="pear-container">
     <div class="layui-card">
         <div class="layui-card-header">{id}</div>
-        <div class="layui-card-body">编辑 plugins/{id}/resources/views/plugins/{id}/index.html 自定义此页面。</div>
+        <div class="layui-card-body">编辑 {prefix}resources/views/plugins/{id}/index.html 自定义此页面。</div>
     </div>
 </body>
 </html>

@@ -220,6 +220,71 @@
                 background: var(--tint);
                 color: var(--green);
             }
+            .market-head {
+                flex-wrap: wrap;
+                margin-bottom: 16px;
+            }
+            .market-head h2 {
+                font-size: 19px;
+            }
+            #marketSource,
+            .package,
+            #downloadSize {
+                color: var(--muted);
+                font-size: 12.5px;
+                font-variant-numeric: tabular-nums;
+                overflow-wrap: anywhere;
+            }
+            #marketSource {
+                margin-top: 3px;
+            }
+            .market-filter {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 10px;
+                position: relative;
+            }
+            .market-filter svg {
+                color: var(--muted);
+                position: absolute;
+                left: 12px;
+                top: 11px;
+                pointer-events: none;
+            }
+            .market-filter input,
+            .market-filter select {
+                min-width: 0;
+                padding: 9px 12px;
+                border-radius: 8px;
+                border: 1px solid #cad7d2;
+                background: white;
+            }
+            .market-filter input {
+                padding-left: 40px;
+            }
+            #marketEmpty {
+                text-align: center;
+                padding: 40px 0 24px;
+            }
+            #marketEmpty button {
+                padding: 10px;
+                color: var(--green);
+                font-weight: 600;
+            }
+            .package {
+                text-align: right;
+                margin-left: auto;
+                line-height: 1.6;
+                min-width: 70px;
+                max-width: 32%;
+            }
+            .package span {
+                display: block;
+            }
+            #downloadSize {
+                margin-top: 16px;
+                color: var(--green);
+            }
             .grid {
                 display: grid;
                 grid-template-columns: minmax(0, 1.8fr) minmax(310px, 1fr);
@@ -433,7 +498,7 @@
                 flex: none;
                 width: 20px;
                 height: 20px;
-                margin: 0 0 0 auto;
+                margin: 0;
                 border: 1.5px solid #b9cac3;
                 border-radius: 5px;
                 background: white;
@@ -791,6 +856,21 @@
                 }
             }
             @media (max-width: 520px) {
+                .market-filter {
+                    gap: 6px;
+                    font-size: 13px;
+                }
+                .market-filter select {
+                    padding-inline: 6px;
+                }
+                .item {
+                    gap: 8px;
+                    padding-inline: 0;
+                }
+                .package {
+                    font-size: 12px;
+                    min-width: 58px;
+                }
                 .steps li {
                     gap: 6px;
                     font-size: 13px;
@@ -859,7 +939,7 @@
                 <ol class="steps" id="steps" aria-label="创建步骤">
                     <li aria-current="step"><span>1</span>项目与数据库</li>
                     <li><span>2</span>管理员</li>
-                    <li><span>3</span>功能模块</li>
+                    <li><span>3</span>插件市场</li>
                 </ol>
             </div>
         </header>
@@ -1102,12 +1182,41 @@
                                 </label>
                             </div>
                         </section>
-                        <section class="panel" id="modules" hidden tabindex="-1" aria-label="功能模块">
-                            <div class="presets" role="group" aria-label="快速选择">
-                                <button id="minimal" type="button">仅基础功能</button>
-                                <button id="full" type="button">全部功能</button>
+                        <section class="panel" id="modules" hidden tabindex="-1" aria-label="插件市场">
+                            <div class="row market-head">
+                                <div>
+                                    <h2>插件市场</h2>
+                                    <p id="marketSource"></p>
+                                </div>
+                                <div class="presets" role="group" aria-label="快速选择">
+                                    <button id="minimal" type="button">仅基础功能</button>
+                                    <button id="full" type="button">全部功能</button>
+                                </div>
                             </div>
-                            <div class="group">
+                            <div class="market-filter">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="10" cy="10" r="7" />
+                                    <path d="m15 15 6 6" />
+                                </svg>
+                                <input
+                                    type="search"
+                                    id="marketSearch"
+                                    placeholder="搜索插件"
+                                    aria-label="搜索插件"
+                                    autocomplete="off"
+                                />
+                                <select id="marketCategory" aria-label="插件分类">
+                                    <option value="">全部分类</option>
+                                    <option value="business">业务功能</option>
+                                    <option value="extension">扩展工具</option>
+                                    <option value="example">开发示例</option>
+                                </select>
+                            </div>
+                            <div id="marketEmpty" hidden>
+                                <p role="status">没有匹配的插件</p>
+                                <button type="button" id="clearSearch">清除筛选</button>
+                            </div>
+                            <div class="group" id="featureHeader">
                                 <h2>勾选后启用 <span class="count" id="featureCount"></span></h2>
                                 <div class="actions" id="featuresActions"></div>
                             </div>
@@ -1123,6 +1232,7 @@
                                 </div>
                                 <div id="plugins"></div>
                             </details>
+                            <p id="downloadSize" role="status" hidden></p>
                         </section>
                         <p id="error" role="alert" class="error" tabindex="-1" hidden></p>
                         <div class="navigation">
@@ -1235,8 +1345,53 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
             const catalog = new Map([...Object.entries(config.features), ...Object.entries(config.plugins)]);
             const keys = [...catalog.keys()];
             const boxes = new Map();
+            const packages = new Map();
             const dependents = new Map(keys.map((id) => [id, []]));
             const required = new Map(Object.entries(config.required));
+            function fileSize(bytes) {
+                if (bytes < 1024) return bytes + ' B';
+                const mb = bytes >= 1024 * 1024;
+                return Number((bytes / (mb ? 1048576 : 1024)).toFixed(1)) + (mb ? ' MB' : ' KB');
+            }
+            const search = $('marketSearch');
+            const category = $('marketCategory');
+            let wasExpanded;
+            function filterMarket() {
+                const query = search.value.trim().toLowerCase();
+                const filtering = Boolean(query || category.value);
+                const matches = new Set(
+                    keys.filter((id) => {
+                        const [title, hint] = catalog.get(id);
+                        return (
+                            (!category.value || category.value === config.info[id].category) &&
+                            [id, title, hint].some((text) => text.toLowerCase().includes(query))
+                        );
+                    }),
+                );
+                // Show required plugins alongside filtered results so users can select them.
+                for (const id of matches) for (const dep of required.get(id)) matches.add(dep);
+                for (const [id, box] of boxes) box.parentElement.hidden = !matches.has(id);
+                $('marketEmpty').hidden = matches.size > 0;
+                $('featureHeader').hidden = !Object.keys(config.features).some((id) => matches.has(id));
+                const extra = $('pluginBox');
+                extra.hidden = !Object.keys(config.plugins).some((id) => matches.has(id));
+                $('featuresActions').hidden = $('pluginsActions').hidden = filtering;
+                if (filtering) {
+                    wasExpanded ??= extra.open;
+                    extra.open = true;
+                } else if (wasExpanded !== undefined) {
+                    extra.open = wasExpanded;
+                    wasExpanded = undefined;
+                }
+            }
+            search.onkeydown = (event) => {
+                if (event.key === 'Enter') event.preventDefault();
+            };
+            $('clearSearch').onclick = () => {
+                search.value = category.value = '';
+                filterMarket();
+                search.focus();
+            };
             for (const [preset, checked] of [
                 ['minimal', false],
                 ['full', true],
@@ -1263,6 +1418,12 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
                     row.querySelector('b').textContent = title;
                     row.title = hint ? hint + ' · ' + id : id;
                     const box = row.querySelector('input');
+                    const pack = document.createElement('span');
+                    pack.className = 'package';
+                    const size = document.createElement('span');
+                    pack.append('v' + config.info[id].version, size);
+                    box.before(pack);
+                    packages.set(id, size);
                     box.id = 'plugin-' + id;
                     box.setAttribute('aria-label', title);
                     if (deps.length) {
@@ -1272,6 +1433,9 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
                         row.querySelector('.description').append(dependency);
                         box.setAttribute('aria-describedby', dependency.id);
                     } else if (hint) {
+                        const description = document.createElement('small');
+                        description.textContent = hint;
+                        row.querySelector('.description').append(description);
                         box.setAttribute('aria-description', hint);
                     }
                     boxes.set(id, box);
@@ -1309,8 +1473,23 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
             }
             function update() {
                 $('error').hidden = true;
+                const driver = $('driver').value;
+                const database = $('driver').selectedOptions[0].textContent;
+                $('marketSource').textContent = (config.market || '内置插件') + ' · ' + database;
+                for (const [id, box] of boxes) {
+                    const sizes = config.info[id].sizes;
+                    const bytes = sizes?.[driver];
+                    box.disabled = Boolean(sizes && !bytes);
+                    if (box.disabled) box.checked = false;
+                    packages.get(id).textContent = bytes
+                        ? fileSize(bytes)
+                        : sizes
+                          ? '暂不支持'
+                          : config.market
+                            ? '内置'
+                            : '';
+                }
                 const unavailable = new Set(keys.filter((id) => !boxes.get(id).checked));
-                for (const box of boxes.values()) box.disabled = false;
                 // Set iteration also visits newly added transitive dependents.
                 for (const parent of unavailable) {
                     for (const id of dependents.get(parent)) {
@@ -1320,7 +1499,16 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
                         unavailable.add(id);
                     }
                 }
-                $('full').setAttribute('aria-pressed', keys.length > 0 && unavailable.size === 0);
+                const chosen = keys.filter((id) => boxes.get(id).checked);
+                const downloads = chosen.filter((id) => config.info[id].sizes);
+                const total = downloads.reduce((n, id) => n + config.info[id].sizes[driver], 0);
+                $('downloadSize').hidden = downloads.length === 0;
+                const operation = config.market === '本地市场' ? '创建时安装 ' : '创建时下载 ';
+                $('downloadSize').textContent = operation + downloads.length + ' 个插件 · ' + fileSize(total);
+                $('full').setAttribute(
+                    'aria-pressed',
+                    chosen.length > 0 && keys.every((id) => boxes.get(id).checked || boxes.get(id).disabled),
+                );
                 $('minimal').setAttribute('aria-pressed', unavailable.size === keys.length);
                 for (const [key, count, list] of groups) {
                     const ids = Object.keys(config[key]);
@@ -1505,6 +1693,10 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
             let current = 0;
             function showStep(index) {
                 current = index;
+                if (current === 2) {
+                    update();
+                    filterMarket();
+                }
                 pages.forEach((page, i) => {
                     page.hidden = i !== current;
                     steps[i].classList.toggle('complete', i < current);
@@ -1556,6 +1748,8 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
                     updateProject();
                 } else if ($('project').contains(event.target)) {
                     updateConnection(event);
+                } else if (event.target === search || event.target === category) {
+                    filterMarket();
                 } else {
                     update();
                 }
@@ -1579,7 +1773,11 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
                     : { ...project, action: 'validate' };
                 $('form').inert = true;
                 $('submit').disabled = true;
-                submitLabel.textContent = creating ? '正在创建…' : '正在检查…';
+                submitLabel.textContent = creating
+                    ? $('downloadSize').hidden
+                        ? '正在创建…'
+                        : '正在获取插件并创建…'
+                    : '正在检查…';
                 $('error').hidden = true;
                 try {
                     const response = await fetch(location.pathname, {

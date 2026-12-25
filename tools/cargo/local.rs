@@ -140,7 +140,14 @@ impl Runtime<'_> {
         command
     }
 
-    fn start(&mut self) -> Result<()> {
+    fn start(&mut self, options: StartOptions) -> Result<()> {
+        if self.root.join("marketplace/build.mjs").is_file()
+            && self.root.join("tools/cargo/main.rs").is_file()
+            && !self.root.join("public/marketplace/index.html").try_exists()?
+            && env::var_os("PEAR_MARKETPLACE_URL").is_none_or(|url| url.is_empty())
+        {
+            execute(Command::new("node").current_dir(self.root).arg("marketplace/build.mjs"))?;
+        }
         if !self.root.join("node_modules").is_dir() {
             execute(Command::new("npm").current_dir(self.root).arg("ci"))?;
         }
@@ -149,15 +156,19 @@ impl Runtime<'_> {
         let target = env::var_os("CARGO_TARGET_DIR").unwrap_or_else(|| "target".into());
         let binary = self.root.join(target).join("debug").join(package_name(self.root)?);
         execute(self.command(&binary).args(["migrate", "--force"]))?;
+        if options.refresh_menu {
+            // Menu migrations run once. Seed new permissions without resetting existing grants.
+            execute(self.command(&binary).args(["admin", "init"]))?;
+        }
         service::stop(self.root, false)?;
         check_port(self.root, self.port)?;
         let smtp = self.mail.as_mut().map(|m| m.start(self.root, self.port)).transpose()?;
-        let mut app = service::Starting::launch(
-            self.root,
-            "application",
-            self.command(binary).arg("serve"),
-            Some(self.port),
-        )?;
+        let mut serve = self.command(binary);
+        serve.arg("serve").env_remove("PEAR_DEV_RELOAD");
+        if let Some(stamp) = options.reload {
+            serve.env("PEAR_DEV_RELOAD", stamp);
+        }
+        let mut app = service::Starting::launch(self.root, "application", &mut serve, Some(self.port))?;
         app.wait_ready("application", || live(self.port).unwrap_or(false))?;
         app.detach();
         if let Some(smtp) = smtp {
@@ -240,6 +251,21 @@ fn sqlite_file(private: &Path, name: &str) -> Result<()> {
 }
 
 pub fn run(root: &Path, action: &str, args: &[OsString]) -> Result<()> {
+    run_action(root, action, args, StartOptions::default())
+}
+
+#[derive(Default)]
+pub(crate) struct StartOptions {
+    pub port: Option<u16>,
+    pub refresh_menu: bool,
+    pub reload: Option<String>,
+}
+
+pub(crate) fn start_dev(root: &Path, options: StartOptions) -> Result<()> {
+    run_action(root, "start", &[], options)
+}
+
+fn run_action(root: &Path, action: &str, args: &[OsString], options: StartOptions) -> Result<()> {
     if action == "__mailbox" {
         return mail::serve(args);
     }
@@ -264,6 +290,9 @@ pub fn run(root: &Path, action: &str, args: &[OsString]) -> Result<()> {
     );
     let private = service::private(root)?;
     let mut settings = Settings::load(&private)?;
+    if let Some(port) = options.port {
+        settings.http_port = port;
+    }
     if action == "test" {
         let suite = args
             .first()
@@ -334,7 +363,7 @@ pub fn run(root: &Path, action: &str, args: &[OsString]) -> Result<()> {
             execute(cargo.args(args))
         }
         "artisan" => execute(runtime.command("cargo").args(["run", "--locked", "--"]).args(args)),
-        "start" => runtime.start(),
+        "start" => runtime.start(options),
         _ => unreachable!(),
     }
 }

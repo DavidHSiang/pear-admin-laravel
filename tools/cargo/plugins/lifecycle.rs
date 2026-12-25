@@ -1,7 +1,7 @@
 use super::sync::{contents, put};
 use super::{
-    check_id, configured, copy_plugin, copy_tree, defaults, discover, enabled, example, order, read, scan, sync,
-    validate, Catalog, Plugin,
+    archive, check_id, configured, copy_plugin, copy_tree, defaults, discover, enabled, example, github, order, read,
+    read_source, scan, standalone, sync, validate, Catalog, Plugin,
 };
 use anyhow::{bail, ensure, Context, Result};
 use clap::{Args, Subcommand};
@@ -19,6 +19,12 @@ pub struct PluginArgs {
 
 #[derive(Subcommand)]
 enum Action {
+    /// 创建独立的插件源码目录，无需现有后台
+    Init { id: String },
+    /// 在插件根目录启动或刷新隔离的 SQLite 开发后台
+    Dev(standalone::DevArgs),
+    /// 将当前插件打包到 dist 目录
+    Build,
     /// 查看内置插件和当前项目的安装、启用状态
     List {
         /// 以 JSON 数组输出
@@ -27,11 +33,20 @@ enum Action {
     },
     /// 安装插件源码，安装后按需启用
     Install {
-        /// 内置插件 ID
+        /// 内置插件 ID，也可用于核对外部插件的 ID
         id: Option<String>,
-        /// 受信任的本地插件目录
-        #[arg(long)]
+        /// 受信任的本地插件目录或 ZIP 源码包
+        #[arg(long, conflicts_with = "git")]
         path: Option<PathBuf>,
+        /// 公开的 GitHub 仓库 HTTPS 地址。请仅安装已审查的源码
+        #[arg(long, value_name = "URL")]
+        git: Option<String>,
+        /// GitHub 分支、标签或提交哈希，默认使用仓库的 HEAD
+        #[arg(long, requires = "git")]
+        rev: Option<String>,
+        /// 仓库内的插件子目录，例如 plugins/dict
+        #[arg(long, requires = "git")]
+        subdir: Option<PathBuf>,
         /// 安装时同时启用，可补齐已启用插件新增的依赖
         #[arg(long)]
         enable: bool,
@@ -55,19 +70,35 @@ enum Action {
 
 impl PluginArgs {
     pub fn needs_library(&self) -> bool {
-        matches!(self.action, Action::List { .. } | Action::Install { path: None, .. })
+        matches!(
+            self.action,
+            Action::List { .. }
+                | Action::Install {
+                    path: None,
+                    git: None,
+                    ..
+                }
+        )
     }
 }
 
 pub fn run(args: PluginArgs, root: &Path, available: &Path) -> Result<()> {
     let root = root.canonicalize()?;
     let marker = root.join("pear-project.json");
-    if let Action::List { json } = args.action {
-        if !marker.try_exists()? && !marker.is_symlink() {
+    match args.action {
+        Action::Init { id } => return standalone::init(&root, &id),
+        Action::Dev(options) => return standalone::dev(&root, options),
+        Action::Build => return archive::build(&root),
+        Action::List { json } if !marker.try_exists()? && !marker.is_symlink() => {
             return list(&Catalog::new(), &BTreeSet::new(), &discover(available)?, json);
         }
+        _ => (),
     }
     crate::require_root(&root)?;
+    with_lock(&root, |folder| apply(args.action, &root, folder, available))
+}
+
+pub(super) fn with_lock<T>(root: &Path, operation: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
     let folder = root.join("plugins");
     // The directory remains stable across atomic replacements of the state files.
     let lock = fs::OpenOptions::new()
@@ -76,7 +107,7 @@ pub fn run(args: PluginArgs, root: &Path, available: &Path) -> Result<()> {
         .open(&folder)
         .context("找不到有效的插件目录")?;
     fs2::FileExt::try_lock_exclusive(&lock).context("当前项目正在处理其他插件操作，请稍后重试。")?;
-    let result = apply(args.action, &root, &folder, available);
+    let result = operation(&folder);
     // A child spawned on another thread can briefly inherit the open descriptor.
     fs2::FileExt::unlock(&lock)?;
     result
@@ -92,8 +123,21 @@ fn apply(action: Action, root: &Path, folder: &Path, available: &Path) -> Result
             }
             list(&installed, &enabled(folder, &installed)?, &library, json)?;
         }
-        Action::Install { id, path, enable } => {
-            let source = source(id, path, root, available)?;
+        Action::Install {
+            id,
+            path,
+            git,
+            rev,
+            subdir,
+            enable,
+        } => {
+            let temp = tempfile::tempdir()?;
+            let source = if let Some(url) = git {
+                github::fetch(&url, rev.as_deref(), subdir.as_deref(), temp.path())?
+            } else {
+                source(id.as_deref(), path, root, available, temp.path())?
+            };
+            ensure!(id.is_none_or(|id| id == source.id), "指定的 ID 与插件清单不一致。");
             ensure!(
                 source.id != "dept" || !built_in_departments(root),
                 "该项目已内置部门管理，无需重复安装。"
@@ -101,6 +145,7 @@ fn apply(action: Action, root: &Path, folder: &Path, available: &Path) -> Result
             change(root, &source.id, Some(&source), enable, None)?;
         }
         Action::Make { id } => change(root, &id, None, true, None)?,
+        Action::Init { .. } | Action::Dev(_) | Action::Build => unreachable!(),
         Action::Uninstall { id, backup_dir } => {
             let directory = backup_dir.unwrap_or_else(|| PathBuf::from("~/.local/share/pear-admin-laravel/backups"));
             change(root, &id, None, false, Some(&directory))?;
@@ -170,24 +215,29 @@ fn built_in_departments(root: &Path) -> bool {
     root.join("src/http/handlers/pear_access/departments.rs").is_file()
 }
 
-fn source(id: Option<String>, path: Option<PathBuf>, root: &Path, available: &Path) -> Result<Plugin> {
+fn source(id: Option<&str>, path: Option<PathBuf>, root: &Path, available: &Path, temp: &Path) -> Result<Plugin> {
     if let Some(path) = path {
         // On Unix a trailing slash makes lstat follow a directory symlink.
         let path: PathBuf = std::path::absolute(expand(&path)?)?.components().collect();
+        if path.is_file() {
+            let file = fs::OpenOptions::new()
+                .read(true)
+                .custom_flags(libc::O_NOFOLLOW)
+                .open(&path)?;
+            return archive::unpack(file, temp, None).context("无法读取本地插件 ZIP。");
+        }
         ensure!(
             !root.starts_with(path.canonicalize()?),
             "不能把当前项目或其父目录作为插件安装。"
         );
-        let plugin = read(&path)?;
-        ensure!(id.is_none_or(|id| id == plugin.id), "指定的 ID 与本地插件清单不一致。");
-        return Ok(plugin);
+        return read_source(&path);
     }
-    let id = id.context("请指定插件 ID 或 --path 本地插件目录。")?;
-    check_id(&id)?;
+    let id = id.context("请指定插件 ID、--path 或 --git。")?;
+    check_id(id)?;
     let plugin = discover(available)?
-        .remove(&id)
+        .remove(id)
         .with_context(|| format!("找不到内置插件 {id}，可使用 --path 安装本地插件。"))?;
-    crate::templates::driver::plugin(&plugin.path, &id, crate::settings::Driver::project(root)?)?;
+    crate::templates::driver::plugin(&plugin.path, id, crate::settings::Driver::project(root)?)?;
     read(&plugin.path)
 }
 
@@ -245,7 +295,7 @@ fn backup(root: &Path, path: &Path, directory: &Path, id: &str) -> Result<PathBu
     ensure!(!base.starts_with(root), "请指定项目以外的备份目录。");
     let dir = tempfile::Builder::new().prefix(&format!("{id}-")).tempdir_in(base)?;
     let dest = dir.path().join(id);
-    copy_tree(path, &dest, false)?;
+    copy_tree(path, &dest, |_| true)?;
     let _ = dir.keep();
     Ok(dest)
 }
@@ -279,7 +329,7 @@ fn change(root: &Path, id: &str, plugin: Option<&Plugin>, enable: bool, backup_d
             "插件 {id} 已存在，未覆盖任何文件。"
         );
         if let Some(plugin) = plugin {
-            copy_plugin(&plugin.path, &staged)?;
+            copy_plugin(plugin, &staged)?;
         } else {
             example::create(root, &installed, &staged, id)?;
         }

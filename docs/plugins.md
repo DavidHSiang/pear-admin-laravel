@@ -1,10 +1,61 @@
 # 开发和管理 Pear Admin 插件
 
-脚手架在创建工程时只复制选中的插件。Cargo 编译已安装的源码，应用在启动时决定哪些插件提供路由、命令和页面。v2.1 的项目生成、插件管理和本机服务都由 Rust 原生命令处理，无需 Python。生成的工程仍可自行构建和部署。
+脚手架在创建工程时只安装选中的插件。Cargo 编译已安装的源码，应用在启动时决定哪些插件提供路由、命令和页面。项目生成、插件管理和本机服务都由 Rust 原生命令处理，无需 Python。生成的工程仍可自行构建和部署。
 
-## 从一个可访问的后台页面开始
+## 独立开发与分发
 
-以下示例使用 v2.1 原生脚手架。请先按[安装说明](../README.md#项目脚手架)下载 v2.1.3，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
+从 v2.2.0 起，脚手架支持独立创建、预览和打包插件，也支持直接安装 ZIP 或公开 GitHub 仓库中的插件。已有项目仍可[在后台中创建插件](#在后台中创建插件)。新项目可在[创建向导的插件市场](../marketplace/README.md#从创建向导访问)勾选插件。
+
+### 创建并预览
+
+切换到存放插件项目的目录，执行以下命令。保留 `article` 与业务后台各自独立的目录，便于单独提交和发布。
+
+```sh
+pear-admin-laravel plugin init article
+cd article
+pear-admin-laravel plugin dev --watch
+```
+
+首次启动会在 `.pear-dev/host` 创建最小后台并使用 SQLite。需要 Rust、Node.js 和 npm。按提示设置管理员账号和密码。服务就绪后，`--watch` 会自动打开默认浏览器。登录后打开「系统管理」中的 `article`。示例页面为 `/system/article/`，权限码为 `system:article:main`。自动化首次启动可以指定 `--admin-user editor --admin-password-stdin`，通过标准输入提供一行密码。
+
+编辑 `src/mod.rs`、`permissions/menu.json` 和 `resources/views/plugins/article/index.html`。`--watch` 会同步源码、构建并重启服务。服务就绪后，已打开的后台或插件页面会自动刷新。构建失败时页面保持原样，修复后保存即可重试。菜单文件变更时，开发后台会增量补入新增权限。按 Ctrl+C 停止监听和服务。开发数据会保留。
+
+| 在插件根目录运行 | 用途 |
+| --- | --- |
+| `pear-admin-laravel plugin dev` | 启动后台服务并返回终端。再次运行可同步改动 |
+| `pear-admin-laravel plugin dev --watch --no-open` | 手动打开终端显示的地址，保留自动刷新 |
+| `pear-admin-laravel plugin dev --port 18100` | 指定开发端口。首次未指定时从 18083 起选择空闲端口 |
+| `pear-admin-laravel plugin dev --stop` | 停止后台模式启动的服务，保留数据库 |
+| `pear-admin-laravel plugin build` | 按清单 ID 和版本生成源码 ZIP |
+
+插件依赖其他模块时，先在 `.pear-dev/host` 中用 `pear-admin-laravel plugin install log --enable` 等命令准备必需依赖，再回插件根目录运行 `plugin dev`。请直接维护独立插件目录中的原件，开发后台内的同名副本会被刷新。
+
+### 打包和安装
+
+在 `plugin.toml` 修改版本号后执行 `pear-admin-laravel plugin build`。默认产物为 `dist/article-0.1.0.zip`，内含单个顶层目录。打包会校验清单、源码入口、迁移文件名和菜单结构。Rust 代码随目标后台编译，发布前请在开发站点和目标数据库上测试。
+
+`plugin init` 在 `[plugin]` 写入 `standalone = true`。独立插件使用统一的源码范围，包括 `plugin.toml`、`src/`、`permissions/`、`database/`、`resources/`、`public/`、`tests/`、文档等。`.pear-dev/`、顶层 `dist/`、`storage/`、`.git/`、`target/`、`node_modules/` 和本地 `.env` 文件均会排除。`.env.example` 可以随包分发。发布前检查压缩包内容，避免在源码和示例配置中写入密钥。
+
+在含 `pear-project.json` 的目标后台根目录，任选以下一种方式。已有同 ID 插件时会中止，避免覆盖本地改动。
+
+```sh
+# 本地源码包
+pear-admin-laravel plugin install --path ../article/dist/article-0.1.0.zip --enable
+
+# 独立插件仓库，替换 OWNER 和版本
+pear-admin-laravel plugin install --git https://github.com/OWNER/article.git --rev v0.1.0 --enable
+
+# 多插件仓库中的一个子目录
+pear-admin-laravel plugin install --git https://github.com/DavidHSiang/pear-admin-laravel.git --rev v2.2.0 --subdir plugins/replacePage --enable
+```
+
+`--git` 支持公开 GitHub 仓库的 HTTPS 地址。默认读取 HEAD，`--rev` 可指定分支、标签或提交哈希。`--subdir` 指向包含 `plugin.toml` 的仓库相对目录。GitHub 下载的整个仓库 ZIP 限 32 MiB，本地 ZIP 限 64 MiB。需要固定源码时建议指定完整提交哈希。
+
+省略 `--enable` 时只安装，之后可以用 `plugin enable article` 启用。执行 `pear-admin-laravel start` 重新编译、迁移并启动。只安装可信源码，提前核对目标数据库和必需插件。原有的安装、启停、同步和卸载方式仍然适用。
+
+## 在后台中创建插件
+
+请按[安装说明](../README.md#项目脚手架)下载 v2.2.0，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
 
 从 v2.1.1 起，新工程支持 PostgreSQL、SQLite 和 MySQL。安装内置插件时，脚手架会根据工程的数据库类型生成相应代码和迁移。仓库根目录的演示后台使用 PostgreSQL。
 
@@ -40,7 +91,7 @@ plugins/article/
 | `pear-admin-laravel plugin list --json` | 列出可用、已安装及项目配置启用的插件。省略 `--json` 可读文本列表 |
 | `pear-admin-laravel plugin install dict` | 从脚手架安装源码并同步，初始停用 |
 | `pear-admin-laravel plugin install log --enable` | 安装并同时启用 |
-| `pear-admin-laravel plugin install --path ../local/article --enable` | 复制本地目录，目录名需与插件 ID 相同 |
+| `pear-admin-laravel plugin install --path ../local/article --enable` | 复制本地源码，以清单 ID 命名安装目录 |
 | `pear-admin-laravel plugin enable dict` | 写入启用列表，重启生效 |
 | `pear-admin-laravel plugin disable dict` | 保留源码、已发布的静态文件和数据，重启后隐藏入口并停止执行相关行为 |
 | `pear-admin-laravel plugin uninstall dict` | 在工程外备份源码，移除插件及其独占的发布文件、注册和依赖，保留数据库表与记录 |
