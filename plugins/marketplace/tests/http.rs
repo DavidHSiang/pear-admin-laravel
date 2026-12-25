@@ -20,6 +20,6 @@ async fn marketplace_requires_permission_and_uses_the_project_database(app: Appl
     let response = app.get(path).with_session(admin).await;
     response.assert_status(302);
     if std::env::var("PEAR_MARKETPLACE_URL").unwrap_or_default().is_empty() {
-        response.assert_redirect_to(&format!("/marketplace/index.html?db={driver}&embed=1"));
+        response.assert_redirect_to(format!("/marketplace/index.html?db={driver}&embed=1"));
     }
 }
