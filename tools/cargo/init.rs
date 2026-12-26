@@ -266,6 +266,7 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
     let flag = interrupted.clone();
     ctrlc::set_handler(move || flag.store(true, Ordering::Relaxed))?;
     let mut packages = plugins::discover(&templates.join("plugins"))?;
+    let mut confirm_builtin = false;
     let market = match source {
         Marketplace::Offline => None,
         Marketplace::Checkout => {
@@ -274,14 +275,26 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
         Marketplace::Explicit(url) => {
             Market::load(Some(&url), &mut packages).context("无法读取指定的插件市场，请检查市场地址后重试。")?
         }
-        Marketplace::Default(url) => Market::load_default(url, &mut packages)
-            .context("无法读取默认插件市场。请重试，或确认所选插件均为内置插件后，在原命令中添加 --no-marketplace。")?,
+        Marketplace::Default(url) => match Market::load_default(url, &mut packages) {
+            Ok(market) => market,
+            Err(error) if !batch => {
+                eprintln!("无法读取默认插件市场。{error:#}\n可在向导中选择使用内置插件，或按 Ctrl+C 后重新运行 init。");
+                confirm_builtin = true;
+                None
+            }
+            Err(error) => {
+                return Err(error).context(
+                    "无法读取默认插件市场。请重试，或确认所选插件均为内置插件后，在原命令中添加 --no-marketplace。",
+                )
+            }
+        },
     };
     let project = Project {
         parent,
         core: templates.join("core"),
         packages,
         market,
+        confirm_builtin,
         interrupted,
     };
     let dest = if batch {
@@ -318,6 +331,7 @@ pub(crate) fn development(parent: &Path, port: u16, admin: AdminArgs) -> Result<
         core: templates.path().join("core"),
         packages: Catalog::new(),
         market: None,
+        confirm_builtin: false,
         interrupted: Arc::new(AtomicBool::new(false)),
     };
     project.create(
@@ -334,6 +348,7 @@ struct Project {
     core: PathBuf,
     packages: Catalog,
     market: Option<Market>,
+    confirm_builtin: bool,
     interrupted: Arc<AtomicBool>,
 }
 
@@ -581,6 +596,7 @@ mod tests {
             core,
             packages: Catalog::new(),
             market: None,
+            confirm_builtin: false,
             interrupted: Arc::default(),
         };
         let attempt = || project.create("demo", "", &BTreeSet::new(), None, None);
@@ -613,6 +629,7 @@ mod tests {
             core,
             packages: Catalog::new(),
             market: None,
+            confirm_builtin: false,
             interrupted: Arc::default(),
         };
         let dest = project.create("native-demo", "", &BTreeSet::new(), Some(Settings::default()), None)?;

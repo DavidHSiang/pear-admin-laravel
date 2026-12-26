@@ -27,6 +27,7 @@ fn page(project: &Project, name: &str, display_name: &str, db_port: u16, http_po
         "plugins": {},
         "required": {},
         "market": project.market.as_ref().map(|m| m.label()),
+        "marketFailure": project.confirm_builtin,
         "info": {},
         "dbPort": db_port,
         "httpPort": http_port,
@@ -64,6 +65,8 @@ enum Operation {
 struct Form {
     #[serde(default)]
     action: Operation,
+    #[serde(default)]
+    use_builtin: bool,
     name: String,
     #[serde(default)]
     display_name: String,
@@ -83,6 +86,9 @@ fn submit(project: &Project, body: &[u8]) -> Result<Option<PathBuf>, Value> {
     let first_step = |error: anyhow::Error| json!({"error":error.to_string(),"step":1});
     let form: Form = serde_json::from_slice(body)
         .map_err(|_| json!({"error":"请填写项目目录名、管理员账号和密码，并选择有效模块。"}))?;
+    if project.confirm_builtin != form.use_builtin {
+        return Err(json!({"error":"请确认是否使用内置插件，或重新运行 init。"}));
+    }
     let display_name = super::display_name(&form.display_name).map_err(first_step)?;
     let settings = form.settings.map(Settings::parse).transpose().map_err(first_step)?;
     if matches!(form.action, Operation::Validate) {
@@ -306,6 +312,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn marketplace_fallback_requires_consent_before_validation_or_creation() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let project = Project {
+            parent: dir.path().to_owned(),
+            core: PathBuf::new(),
+            packages: Default::default(),
+            market: None,
+            confirm_builtin: true,
+            interrupted: Default::default(),
+        };
+        let html = page(&project, "demo", "", DB_PORT, HTTP_PORT)?;
+        assert!(html.contains(r#""marketFailure":true"#));
+        let mut form = json!({"name":"demo","settings":{"driver":"sqlite"}});
+        for action in ["create", "validate"] {
+            form["action"] = json!(action);
+            let error = submit(&project, &serde_json::to_vec(&form)?).unwrap_err();
+            assert!(error["error"].as_str().unwrap().contains("使用内置插件"));
+        }
+        form["use_builtin"] = json!(true);
+        assert_eq!(submit(&project, &serde_json::to_vec(&form)?), Ok(None));
+        assert_eq!(std::fs::read_dir(dir.path())?.count(), 0);
+        Ok(())
+    }
+
+    #[test]
     fn validation_checks_the_destination_and_database_without_creating_a_project() -> Result<()> {
         let dir = tempfile::tempdir()?;
         let project = Project {
@@ -313,6 +344,7 @@ mod tests {
             core: PathBuf::new(),
             packages: Default::default(),
             market: None,
+            confirm_builtin: false,
             interrupted: Default::default(),
         };
         let secret = "private-db-secret";
@@ -368,6 +400,7 @@ mod tests {
             core: PathBuf::new(),
             packages: Default::default(),
             market: None,
+            confirm_builtin: false,
             interrupted: Default::default(),
         };
         let password = "sensitive text";
@@ -434,6 +467,7 @@ mod tests {
             core: PathBuf::new(),
             packages: Default::default(),
             market: None,
+            confirm_builtin: false,
             interrupted: Default::default(),
         };
         let html = page(&project, "default", "Test Admin 1.0", DB_PORT, HTTP_PORT)?;

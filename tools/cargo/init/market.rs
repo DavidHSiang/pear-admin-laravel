@@ -135,17 +135,16 @@ impl Market {
         let id = &expected.id;
         let package = &self.downloads[id][driver.name()];
         eprintln!("正在获取插件 {id} v{} ({})", expected.version, driver.name());
-        let data = self
-            .source
-            .read(&package.file, package.size)
-            .with_context(|| format!("插件 {id} 下载失败，请检查市场连接和文件大小后重试。"))?;
+        let data = self.source.read(&package.file, package.size).with_context(|| {
+            format!("插件 {id} 下载失败，请检查市场连接和文件大小后重试。若插件已撤回，请重新运行 init 获取最新目录。")
+        })?;
         ensure!(
             data.len() == package.size && hex::encode(Sha256::digest(&data)).eq_ignore_ascii_case(&package.sha256),
             "插件 {id} 的 SHA-256 校验失败，请确认市场文件后重试。"
         );
         // Archive contents are already adapted to the driver by the market builder.
         let actual = plugins::unpack(Cursor::new(data), folder, None)
-            .with_context(|| format!("插件 {id} 解压失败，请检查市场安装包。"))?;
+            .with_context(|| format!("插件 {id} 解压失败，请检查市场安装包后重试。"))?;
         ensure!(
             actual.id == *id
                 && actual.name == expected.name
@@ -153,7 +152,7 @@ impl Market {
                 && actual.required == expected.required
                 && actual.optional == expected.optional
                 && actual.default_enabled == expected.default_enabled,
-            "插件 {id} 的清单与市场目录不一致，请更新目录后重试。"
+            "插件 {id} 的清单与市场目录不一致，请重新运行 init 更新目录后重试。"
         );
         Ok(())
     }
