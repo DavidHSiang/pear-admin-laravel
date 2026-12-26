@@ -271,7 +271,9 @@ pear-admin-laravel plugin install --git https://github.com/OWNER/article.git --r
 pear-admin-laravel init my-admin --marketplace-url http://127.0.0.1:18082/marketplace/index.html
 ```
 
-也可以在终端设置 `PEAR_MARKETPLACE_URL` 后直接运行 `pear-admin-laravel init`。命令行参数优先。只使用可信的市场，远程地址须为 HTTPS。`--no-marketplace` 可跳过市场，仅使用内置插件。更多用法见[市场配置](marketplace/README.md#从创建向导访问)。
+也可以在终端设置 `PEAR_MARKETPLACE_URL` 后直接运行 `pear-admin-laravel init`。命令行参数优先。只使用可信的市场，远程地址须为 HTTPS。`--no-marketplace` 可跳过市场，仅使用内置插件。
+
+本分支支持独立的 Pear Admin Marketplace v1.0。维护者可在编译时指定默认 HTTPS 市场。新插件审核发布后，重新打开向导即可看到。后台入口与向导可分别配置和回退。已发布的 v2.2.0 仍须显式指定市场，详见[配置与回退](marketplace/README.md#独立市场接入与回退)。
 
 ### 独立站与管理后台
 
