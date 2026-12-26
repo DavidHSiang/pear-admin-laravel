@@ -42,6 +42,11 @@ pub(super) struct Market {
 }
 
 impl Market {
+    pub(super) fn load_default(url: &str, packages: &mut Catalog) -> Result<Option<Self>> {
+        ensure!(url.starts_with("https://"), "默认插件市场须使用 HTTPS。");
+        Self::load(Some(url), packages)
+    }
+
     pub(super) fn load(url: Option<&str>, packages: &mut Catalog) -> Result<Option<Self>> {
         let Some(source) = Source::open(url)? else {
             return Ok(None);
@@ -56,6 +61,8 @@ impl Market {
             index.format == 1 && index.plugins.len() <= 256,
             "不支持此市场目录格式或插件过多。"
         );
+        // Keep the built-in catalog intact if a later entry or dependency fails validation.
+        let mut merged = packages.clone();
         let mut downloads = BTreeMap::new();
         for listing in index.plugins {
             let mut plugin = listing.plugin;
@@ -82,9 +89,10 @@ impl Market {
                 downloads.insert(id.clone(), listing.downloads).is_none(),
                 "市场目录中插件 {id} 重复。"
             );
-            packages.insert(id.clone(), plugin);
+            merged.insert(id.clone(), plugin);
         }
-        plugins::order(packages)?;
+        plugins::order(&merged)?;
+        *packages = merged;
         Ok(Self { source, downloads })
     }
 
@@ -209,5 +217,27 @@ mod tests {
         ] {
             assert!(load(entries, &mut Catalog::new()).is_err());
         }
+    }
+
+    #[test]
+    fn marketplace_default_requires_https_even_on_loopback() {
+        let error = Market::load_default("http://127.0.0.1/", &mut Catalog::new())
+            .err()
+            .unwrap();
+        assert!(error.to_string().contains("HTTPS"));
+    }
+
+    #[test]
+    fn marketplace_rejects_partial_catalog_without_replacing_builtins() -> Result<()> {
+        let mut packages = Catalog::new();
+        load(vec![entry("log")], &mut packages)?;
+        let mut replacement = entry("log");
+        replacement["version"] = json!("2.0");
+        let mut broken = entry("article");
+        broken["required"] = json!(["unknown"]);
+        assert!(load(vec![replacement, entry("news"), broken], &mut packages).is_err());
+        assert_eq!(packages.len(), 1);
+        assert_eq!(packages["log"].version, "1.0");
+        Ok(())
     }
 }

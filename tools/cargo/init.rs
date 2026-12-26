@@ -42,7 +42,7 @@ pub struct InitArgs {
     /// 用逗号分隔插件 ID，通过 plugin list 查看可用插件
     #[arg(long = "plugins", visible_alias = "modules", group = "selection")]
     modules: Option<String>,
-    /// 使用指定插件市场，默认读取 PEAR_MARKETPLACE_URL
+    /// 指定插件市场，优先于 PEAR_MARKETPLACE_URL 和构建时的默认市场
     #[arg(long, conflicts_with_all = ["minimal", "all", "no_marketplace"])]
     marketplace_url: Option<String>,
     /// 跳过插件市场，仅使用脚手架内置插件
@@ -52,6 +52,40 @@ pub struct InitArgs {
     admin: AdminArgs,
     #[command(flatten, next_help_heading = "数据库和 Redis（命令行创建）")]
     connection: Connection,
+}
+
+#[derive(Debug, PartialEq)]
+enum Marketplace {
+    Offline,
+    Checkout,
+    Explicit(String),
+    Default(&'static str),
+}
+
+impl InitArgs {
+    fn marketplace(&self, environment: Option<&std::ffi::OsStr>, default: Option<&'static str>) -> Result<Marketplace> {
+        // The market builder uses --all to produce archives from pristine templates.
+        if self.no_marketplace || self.minimal || self.all {
+            return Ok(Marketplace::Offline);
+        }
+        if let Some(url) = &self.marketplace_url {
+            return Ok(Marketplace::Explicit(url.clone()));
+        }
+        if let Some(url) = environment.filter(|url| !url.is_empty()) {
+            return Ok(Marketplace::Explicit(
+                url.to_str()
+                    .context("PEAR_MARKETPLACE_URL 必须是有效的 UTF-8 地址。")?
+                    .to_owned(),
+            ));
+        }
+        if let Some(url) = default.filter(|url| !url.is_empty()) {
+            return Ok(Marketplace::Default(url));
+        }
+        if self.modules.is_some() {
+            return Ok(Marketplace::Offline);
+        }
+        Ok(Marketplace::Checkout)
+    }
 }
 
 #[derive(Args, Default, PartialEq)]
@@ -223,20 +257,25 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
     );
     let (parent, name) = destination(args.directory.as_deref().unwrap_or(Path::new("my-admin")))?;
     let display_name = display_name(&args.display_name)?;
+    let source = args.marketplace(
+        env::var_os("PEAR_MARKETPLACE_URL").as_deref(),
+        option_env!("PEAR_DEFAULT_MARKETPLACE_URL"),
+    )?;
     let settings = args.connection.settings()?;
     let interrupted = Arc::new(AtomicBool::new(false));
     let flag = interrupted.clone();
     ctrlc::set_handler(move || flag.store(true, Ordering::Relaxed))?;
     let mut packages = plugins::discover(&templates.join("plugins"))?;
-    let url = args
-        .marketplace_url
-        .or_else(|| env::var("PEAR_MARKETPLACE_URL").ok().filter(|s| !s.is_empty()));
-    // The market builder uses --all to produce its archives from pristine templates.
-    let market = if args.no_marketplace || args.minimal || args.all || (batch && url.is_none()) {
-        None
-    } else {
-        Market::load(url.as_deref(), &mut packages)
-            .context("无法读取插件市场，请检查市场地址，或在 init 后添加 --no-marketplace 使用内置插件。")?
+    let market = match source {
+        Marketplace::Offline => None,
+        Marketplace::Checkout => {
+            Market::load(None, &mut packages).context("无法读取本地市场，请检查目录或添加 --no-marketplace。")?
+        }
+        Marketplace::Explicit(url) => {
+            Market::load(Some(&url), &mut packages).context("无法读取指定的插件市场，请检查市场地址后重试。")?
+        }
+        Marketplace::Default(url) => Market::load_default(url, &mut packages)
+            .context("无法读取默认插件市场。请重试，或确认所选插件均为内置插件后，在原命令中添加 --no-marketplace。")?,
     };
     let project = Project {
         parent,
@@ -455,6 +494,32 @@ mod tests {
         }
         let prompt = Command::try_parse_from(["init", "--no-open"])?.args;
         assert!(prompt.no_open && prompt.connection.settings()?.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn marketplace_choice_respects_overrides_and_offline_modes() -> Result<()> {
+        let environment = Some(std::ffi::OsStr::new("environment"));
+        let default = Some("default");
+        let cli = Command::try_parse_from(["init", "--marketplace-url=cli"])?.args;
+        assert_eq!(
+            cli.marketplace(environment, default)?,
+            Marketplace::Explicit("cli".into())
+        );
+        for offline in ["--all", "--minimal", "--no-marketplace"] {
+            let args = Command::try_parse_from(["init", "demo", offline])?.args;
+            assert_eq!(args.marketplace(environment, default)?, Marketplace::Offline);
+        }
+        let args = Command::try_parse_from(["init", "demo", "--plugins=dict"])?.args;
+        assert_eq!(
+            args.marketplace(environment, default)?,
+            Marketplace::Explicit("environment".into())
+        );
+        assert_eq!(args.marketplace(None, default)?, Marketplace::Default("default"));
+        assert_eq!(args.marketplace(None, None)?, Marketplace::Offline);
+        let wizard = Command::try_parse_from(["init"])?.args;
+        assert_eq!(wizard.marketplace(None, default)?, Marketplace::Default("default"));
+        assert_eq!(wizard.marketplace(None, None)?, Marketplace::Checkout);
         Ok(())
     }
 

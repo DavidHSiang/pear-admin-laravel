@@ -10,6 +10,7 @@ fn main() -> std::io::Result<()> {
     println!("cargo:rustc-env=PEAR_TARGET={}", std::env::var("TARGET").unwrap());
     println!("cargo:rerun-if-changed=scaffold/templates.sha256");
     println!("cargo:rerun-if-env-changed=PEAR_THIN_BUILD");
+    println!("cargo:rerun-if-env-changed=PEAR_DEFAULT_MARKETPLACE_URL");
     let out = PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("templates.zip");
     let file = File::create(out)?;
     // Never include files from an unrelated workspace when Cargo unpacks a crate.
