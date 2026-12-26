@@ -104,6 +104,28 @@ struct Runtime<'a> {
     mail: Option<Mailbox>,
 }
 
+fn uses_local_marketplace(root: &Path, get: impl Fn(&str) -> Option<OsString>) -> Result<bool> {
+    let manifest = root.join("plugins/marketplace/plugin.toml");
+    let shared = get("PEAR_MARKETPLACE_URL").filter(|url| !url.is_empty());
+    if !manifest.try_exists()? {
+        return Ok(shared.is_none());
+    }
+    let manifest: toml::Table = toml::from_str(&fs::read_to_string(manifest)?)?;
+    let version = manifest
+        .get("plugin")
+        .and_then(|plugin| plugin.get("version"))
+        .and_then(toml::Value::as_str)
+        .context("无法确认市场入口插件版本。")?;
+    if version.starts_with("1.0.") {
+        return Ok(shared.is_none());
+    }
+    if let Some(admin) = get("PEAR_ADMIN_MARKETPLACE_URL").filter(|url| !url.is_empty()) {
+        return Ok(admin == "local");
+    }
+    // cargo build inherits this process's environment, independent of the CLI's own compiled default.
+    Ok(shared.is_none() && get("PEAR_DEFAULT_MARKETPLACE_URL").is_none_or(|url| url.is_empty()))
+}
+
 impl Runtime<'_> {
     fn command(&self, program: impl AsRef<OsStr>) -> Command {
         let mut command = Command::new(program);
@@ -144,7 +166,7 @@ impl Runtime<'_> {
         if self.root.join("marketplace/build.mjs").is_file()
             && self.root.join("tools/cargo/main.rs").is_file()
             && !self.root.join("public/marketplace/index.html").try_exists()?
-            && env::var_os("PEAR_MARKETPLACE_URL").is_none_or(|url| url.is_empty())
+            && uses_local_marketplace(self.root, |key| env::var_os(key))?
         {
             execute(Command::new("node").current_dir(self.root).arg("marketplace/build.mjs"))?;
         }
@@ -371,6 +393,34 @@ fn run_action(root: &Path, action: &str, args: &[OsString], options: StartOption
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marketplace_build_follows_the_host_plugin_and_environment() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let root = dir.path();
+        let plugin = root.join("plugins/marketplace");
+        fs::create_dir_all(&plugin)?;
+        let manifest = plugin.join("plugin.toml");
+        let local = |admin: &str, shared: &str, default: &str| {
+            uses_local_marketplace(root, |key| match key {
+                "PEAR_ADMIN_MARKETPLACE_URL" => Some(admin.into()),
+                "PEAR_MARKETPLACE_URL" => Some(shared.into()),
+                "PEAR_DEFAULT_MARKETPLACE_URL" => Some(default.into()),
+                _ => None,
+            })
+        };
+        let remote = "https://example.org/index.html";
+        fs::write(&manifest, "[plugin]\nversion = '1.0.0'")?;
+        assert!(local(remote, "", remote)?);
+        assert!(!local("local", remote, "")?);
+        fs::write(&manifest, "[plugin]\nversion = '1.1.0'")?;
+        assert!(local("", "", "")?);
+        assert!(!local("", "", remote)?);
+        assert!(!local("", remote, "")?);
+        assert!(!local(remote, "", "")?);
+        assert!(local("local", remote, remote)?);
+        Ok(())
+    }
 
     #[test]
     fn sqlite_test_files_are_private_and_do_not_share_the_application_database() -> Result<()> {

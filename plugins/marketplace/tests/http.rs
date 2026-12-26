@@ -1,12 +1,54 @@
 use laravel::testing::prelude::*;
 
-#[laravel::test]
+const PATH: &str = "/system/marketplace/";
+const PRIVATE: &str = "https://private.example.org/custom/index.html";
+const LEGACY: &str = "http://127.0.0.1:18082/marketplace/index.html";
+const LOCAL: &str = "/marketplace/index.html";
+
+fn configured(admin: &str, shared: &str) -> Application {
+    app::testing::configure()
+        .with_env("PEAR_ADMIN_MARKETPLACE_URL", admin)
+        .with_env("PEAR_MARKETPLACE_URL", shared)
+        .create()
+}
+
+fn private() -> Application {
+    configured(PRIVATE, LEGACY)
+}
+
+fn shared() -> Application {
+    configured("", LEGACY)
+}
+
+fn local() -> Application {
+    configured("local", PRIVATE)
+}
+
+fn defaults() -> Application {
+    configured("", "")
+}
+
+fn invalid() -> Application {
+    configured("https://user@private.example.org/index.html", PRIVATE)
+}
+
+async fn assert_destination(app: &Application, base: &str) {
+    let driver = &laravel::config().database.default;
+    app.get(format!("{PATH}?db=other&embed=0&token=discard"))
+        .with_session(json!({"pear":{"user_id":2,"permissions":["system:marketplace:main"]}}))
+        .await
+        .assert_status(302)
+        .assert_redirect_to(format!("{base}?db={driver}&embed=1"))
+        .assert_header("cache-control", "no-store")
+        .assert_header("referrer-policy", "no-referrer");
+}
+
+#[laravel::test(app = private)]
 async fn marketplace_requires_permission_and_uses_the_project_database(app: Application) {
-    let path = "/system/marketplace/";
-    app.get(path)
+    app.get(PATH)
         .await
         .assert_redirect_to("/system/passport/login?next=%2Fsystem%2Fmarketplace%2F");
-    app.get(path)
+    app.get(PATH)
         .with_session(json!({"pear":{"user_id":2,"permissions":[]}}))
         .await
         .assert_status(403);
@@ -15,11 +57,38 @@ async fn marketplace_requires_permission_and_uses_the_project_database(app: Appl
         .with_session(admin.clone())
         .await
         .assert_ok()
-        .assert_see(path);
+        .assert_see(PATH);
     let driver = &laravel::config().database.default;
-    let response = app.get(path).with_session(admin).await;
-    response.assert_status(302);
-    if std::env::var("PEAR_MARKETPLACE_URL").unwrap_or_default().is_empty() {
-        response.assert_redirect_to(format!("/marketplace/index.html?db={driver}&embed=1"));
-    }
+    app.get(PATH)
+        .with_session(admin)
+        .await
+        .assert_redirect_to(format!("{PRIVATE}?db={driver}&embed=1"));
+    assert_destination(&app, PRIVATE).await;
+}
+
+#[laravel::test(app = shared)]
+async fn marketplace_honors_the_legacy_shared_url(app: Application) {
+    assert_destination(&app, LEGACY).await;
+}
+
+#[laravel::test(app = local)]
+async fn marketplace_can_roll_back_independently(app: Application) {
+    assert_destination(&app, LOCAL).await;
+}
+
+#[laravel::test(app = defaults)]
+async fn marketplace_uses_the_host_build_default_or_local_site(app: Application) {
+    let base = option_env!("PEAR_DEFAULT_MARKETPLACE_URL")
+        .filter(|url| !url.is_empty())
+        .unwrap_or(LOCAL);
+    assert_destination(&app, base).await;
+}
+
+#[laravel::test(app = invalid)]
+async fn marketplace_invalid_override_never_redirects_to_another_site(app: Application) {
+    app.get(PATH)
+        .with_session(json!({"pear":{"user_id":1,"permissions":[]}}))
+        .await
+        .assert_status(500)
+        .assert_header_missing("location");
 }
