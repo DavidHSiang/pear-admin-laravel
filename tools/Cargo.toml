@@ -27,11 +27,16 @@ include = [
 name = "pear-admin-laravel"
 path = "cargo/main.rs"
 
+[features]
+# Only a debug build exercising the loopback HTTPS candidate may use a test CA.
+marketplace-test-ca = []
+
 [dependencies]
 anyhow = "1"
 base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
 crc32fast = "1"
+dotenvy = "0.15"
 fs2 = "0.4"
 hex = "0.4"
 httparse = "1"

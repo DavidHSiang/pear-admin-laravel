@@ -61,6 +61,16 @@ impl Source {
             .user_agent(concat!("pear-admin-laravel/", env!("CARGO_PKG_VERSION")));
         if loopback {
             config = config.proxy(None);
+            #[cfg(all(debug_assertions, feature = "marketplace-test-ca"))]
+            if scheme == "https" {
+                if let Some(path) = std::env::var_os("PEAR_MARKETPLACE_TEST_CA_FILE") {
+                    use ureq::tls::{Certificate, RootCerts, TlsConfig};
+                    let pem = std::fs::read(path).context("无法读取回环市场测试 CA")?;
+                    let ca = Certificate::from_pem(&pem).context("回环市场测试 CA 格式错误")?;
+                    let tls = TlsConfig::builder().root_certs(RootCerts::from([ca])).build();
+                    config = config.tls_config(tls);
+                }
+            }
         }
         Ok(Self::Remote {
             base,

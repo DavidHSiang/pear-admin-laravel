@@ -105,8 +105,22 @@ struct Runtime<'a> {
 }
 
 fn uses_local_marketplace(root: &Path, get: impl Fn(&str) -> Option<OsString>) -> Result<bool> {
+    // Match the host's Laravel configuration: process first, then the first assignment in .env.
+    let contents = match fs::read_to_string(root.join(".env")) {
+        Ok(value) => value,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(error) => return Err(error.into()),
+    };
+    let vars = dotenvy::from_read_iter(contents.trim_start_matches('\u{feff}').as_bytes())
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| anyhow::anyhow!("无法解析项目 .env，请检查配置格式。"))?;
+    let setting = |key: &str| {
+        get(key)
+            .or_else(|| vars.iter().find(|(k, _)| k == key).map(|(_, v)| OsString::from(v)))
+            .filter(|url| !url.is_empty())
+    };
     let manifest = root.join("plugins/marketplace/plugin.toml");
-    let shared = get("PEAR_MARKETPLACE_URL").filter(|url| !url.is_empty());
+    let shared = setting("PEAR_MARKETPLACE_URL");
     if !manifest.try_exists()? {
         return Ok(shared.is_none());
     }
@@ -119,7 +133,7 @@ fn uses_local_marketplace(root: &Path, get: impl Fn(&str) -> Option<OsString>) -
     if version.starts_with("1.0.") {
         return Ok(shared.is_none());
     }
-    if let Some(admin) = get("PEAR_ADMIN_MARKETPLACE_URL").filter(|url| !url.is_empty()) {
+    if let Some(admin) = setting("PEAR_ADMIN_MARKETPLACE_URL") {
         return Ok(admin == "local");
     }
     // cargo build inherits this process's environment, independent of the CLI's own compiled default.
@@ -419,6 +433,15 @@ mod tests {
         assert!(!local("", remote, "")?);
         assert!(!local(remote, "", "")?);
         assert!(local("local", remote, remote)?);
+        fs::write(root.join(".env"), "PEAR_ADMIN_MARKETPLACE_URL='local'\n")?;
+        assert!(uses_local_marketplace(root, |key| {
+            (key == "PEAR_MARKETPLACE_URL").then(|| remote.into())
+        })?);
+        assert!(!local(remote, "", "")?);
+        fs::write(root.join(".env"), format!("PEAR_MARKETPLACE_URL={remote}\n"))?;
+        assert!(!uses_local_marketplace(root, |_| None)?);
+        fs::write(root.join(".env"), format!("PEAR_DEFAULT_MARKETPLACE_URL={remote}\n"))?;
+        assert!(uses_local_marketplace(root, |_| None)?);
         Ok(())
     }
 
