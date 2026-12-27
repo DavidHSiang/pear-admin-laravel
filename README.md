@@ -28,20 +28,20 @@ v2.1 将脚手架迁移到 Rust。创建项目时可选择需要的功能，生�
 
 用 `pear-admin-laravel init` 可以在浏览器中选择功能，生成一个独立的 Laravel for Rust 后台。要直接运行仓库里的完整后台，请看[快速开始](#快速开始)。
 
-> **v2.2.0** 在创建向导中加入[插件市场](#插件市场)。可以按需勾选插件，也可以[独立开发插件](#独立开发插件)，在浏览器中预览改动，打包成 ZIP 或从公开 GitHub 仓库安装。
+> **v2.2.1** 新增 `pear-admin-laravel login` 和 `pear-admin-laravel plugin publish`。现在可以在终端登录[插件市场](https://pear.davidhsiang.top/store)，将[独立开发的插件](#独立开发插件)打包并[提交审核](#发布自己的插件)。
 
-### 安装 v2.2.0 原生脚手架
+### 安装 v2.2.1 原生脚手架
 
-命令行、向导服务、插件管理和本机测试邮箱均由 Rust 实现，安装和运行无需 Python。支持 macOS 和 Linux。查看 [v2.2.0 中文更新说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.2.0)。
+命令行、向导服务、插件管理和本机测试邮箱均由 Rust 实现，安装和运行无需 Python。支持 macOS 和 Linux。查看 [v2.2.1 中文更新说明](https://github.com/DavidHSiang/pear-admin-laravel/releases/tag/v2.2.1)。
 
 #### 直接下载安装（推荐）
 
 无需克隆仓库。请下载适合自己平台的安装文件和同一行的校验文件，放在同一目录。
 
-| 适用平台 | v2.2.0 安装文件 | SHA-256 |
+| 适用平台 | v2.2.1 安装文件 | SHA-256 |
 | --- | --- | --- |
-| Apple 芯片的 Mac | [原生可执行文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-admin-laravel-aarch64-apple-darwin) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-admin-laravel-aarch64-apple-darwin.sha256) |
-| macOS 或 Linux，已安装 Rust 和 Cargo | [Cargo 源码包](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-admin-laravel-2.2.0.crate) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-admin-laravel-2.2.0.crate.sha256) |
+| Apple 芯片的 Mac | [原生可执行文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.1/pear-admin-laravel-aarch64-apple-darwin) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.1/pear-admin-laravel-aarch64-apple-darwin.sha256) |
+| macOS 或 Linux，已安装 Rust 和 Cargo | [Cargo 源码包](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.1/pear-admin-laravel-2.2.1.crate) | [下载校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.1/pear-admin-laravel-2.2.1.crate.sha256) |
 
 **Apple 芯片的 Mac** 可在下载目录直接校验并安装。可执行文件已内嵌向导、核心模板和十个插件。
 
@@ -56,9 +56,9 @@ chmod +x pear-admin-laravel-aarch64-apple-darwin &&
 **用 Cargo 源码包安装**时，在下载目录中执行以下命令。Linux 上也可用 `sha256sum -c` 校验。
 
 ```sh
-shasum -a 256 -c pear-admin-laravel-2.2.0.crate.sha256 &&
-tar -xzf pear-admin-laravel-2.2.0.crate &&
-cargo install --path pear-admin-laravel-2.2.0 --locked
+shasum -a 256 -c pear-admin-laravel-2.2.1.crate.sha256 &&
+tar -xzf pear-admin-laravel-2.2.1.crate &&
+cargo install --path pear-admin-laravel-2.2.1 --locked
 ```
 
 #### 通过 Cargo 安装
@@ -80,7 +80,7 @@ command -v pear-admin-laravel
 pear-admin-laravel --version
 ```
 
-使用上方的 v2.2.0 附件时应显示 `pear-admin-laravel 2.2.0`。若仍显示旧版，请检查 PATH 中 `~/.local/bin` 和 `~/.cargo/bin` 的先后顺序。
+使用上方的 v2.2.1 附件时应显示 `pear-admin-laravel 2.2.1`。若仍显示旧版，请检查 PATH 中 `~/.local/bin` 和 `~/.cargo/bin` 的先后顺序。
 
 ### 更新脚手架
 
@@ -263,6 +263,17 @@ pear-admin-laravel plugin install --git https://github.com/OWNER/article.git --r
 
 ## 插件市场
 
+### 发布自己的插件
+
+从 v2.2.1 起，可以直接向[插件市场](https://pear.davidhsiang.top/store)送审。先用已验证邮箱的[开发者账号](https://pear.davidhsiang.top/register)登录，再在包含 `plugin.toml` 的插件目录执行发布。
+
+```sh
+pear-admin-laravel login
+pear-admin-laravel plugin publish
+```
+
+命令会重新打包源码、上传、等待校验并提交人工审核。默认提交 SQLite 包。若同一份源码已在多个数据库上验证，可使用 `--driver sqlite,postgres,mysql`。审核通过后才会上架，可在[开发者工作台](https://pear.davidhsiang.top/developer)查看进度。详见[登录与送审](docs/plugins.md#登录与送审)。
+
 ### 创建项目时勾选
 
 以下示例连接本机已启动的演示市场。使用其他站点时，请替换为实际的市场首页地址。
@@ -273,11 +284,11 @@ pear-admin-laravel init my-admin --marketplace-url http://127.0.0.1:18082/market
 
 也可以在终端设置 `PEAR_MARKETPLACE_URL` 后直接运行 `pear-admin-laravel init`。命令行参数优先。只使用可信的市场，远程地址须为 HTTPS。`--no-marketplace` 可跳过市场，仅使用内置插件。
 
-本分支支持独立的 Pear Admin Marketplace v1.0。维护者可在编译时指定默认 HTTPS 市场。新插件审核发布后，重新打开向导即可看到。后台入口与向导可分别配置和回退。已发布的 v2.2.0 仍须显式指定市场，详见[配置与回退](marketplace/README.md#独立市场接入与回退)。
+v2.2.1 支持独立的 Pear Admin Marketplace v1.0。维护者可在编译时指定默认 HTTPS 市场。新插件审核发布后，重新打开向导即可看到。后台入口与向导可分别配置和回退。发行版的创建向导默认使用内置插件，详见[配置与回退](marketplace/README.md#独立市场接入与回退)。
 
 ### 独立站与管理后台
 
-要独立部署市场，可下载 [v2.2.0 插件市场 ZIP](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-plugin-marketplace-2.2.0.zip) 和 [SHA-256 校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.0/pear-plugin-marketplace-2.2.0.zip.sha256)。解压后将目录中的网页、资源和 `packages/` 一起部署到静态网站。仅创建后台项目无需下载这个 ZIP。
+要独立部署静态插件目录，可下载 [v2.2.1 静态市场 ZIP](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.1/pear-plugin-marketplace-2.2.1.zip) 和 [SHA-256 校验文件](https://github.com/DavidHSiang/pear-admin-laravel/releases/download/v2.2.1/pear-plugin-marketplace-2.2.1.zip.sha256)。解压后将目录中的网页、资源和 `packages/` 一起部署到静态网站。静态目录提供浏览和下载。登录和送审需要连接完整的插件市场服务。
 
 在仓库根目录运行 `./pear-admin-laravel start`。首次启动会自动构建本地市场。按默认端口启动后，可从两个入口下载同一份插件。
 

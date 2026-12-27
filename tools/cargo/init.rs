@@ -137,7 +137,7 @@ struct Connection {
     redis_cache_db: Option<String>,
 }
 
-fn read_password(reader: impl BufRead, label: &str) -> Result<String> {
+pub(crate) fn read_password(reader: impl BufRead, label: &str) -> Result<String> {
     let mut line = String::new();
     // Only one line, up to 512 bytes of password plus CRLF.
     ensure!(reader.take(514).read_line(&mut line)? != 0, "没有读到{label}密码。");

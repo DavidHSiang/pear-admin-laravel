@@ -1,6 +1,6 @@
 # __PROJECT__
 
-由 Pear Admin v2.2.0 原生脚手架生成的独立 Laravel for Rust 后台。登录、工作台、个人中心和组织权限管理随核心提供。
+由 Pear Admin v2.2.1 原生脚手架生成的独立 Laravel for Rust 后台。登录、工作台、个人中心和组织权限管理随核心提供。
 
 ## 系统显示名称
 

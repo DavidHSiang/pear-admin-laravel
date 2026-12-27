@@ -1,6 +1,7 @@
 //! Pear Admin's native command-line interface. Project data stays in the selected project.
 mod init;
 mod local;
+mod market;
 mod plugins;
 mod release;
 mod settings;
@@ -28,6 +29,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
+    /// 登录插件市场，保存当前用户的开发者会话
+    Login(market::LoginArgs),
     /// 设置数据库和管理员，从插件市场按需勾选，或指定插件在终端创建
     Init(Box<init::InitArgs>),
     /// 在当前项目根目录构建、迁移并启动后台
@@ -114,6 +117,7 @@ fn require_root(root: &Path) -> Result<()> {
 fn dispatch(cli: Cli) -> Result<()> {
     let root = std::env::current_dir()?;
     match cli.command {
+        Action::Login(args) => market::login(args),
         Action::Init(args) => init::run(*args, templates::load(true)?.path()),
         Action::Plugin(args) => {
             let library = args.needs_library().then(|| templates::load(false)).transpose()?;

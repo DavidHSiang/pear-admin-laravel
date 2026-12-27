@@ -68,6 +68,9 @@ pub(super) fn init(parent: &Path, id: &str) -> Result<()> {
 
 运行 `pear-admin-laravel plugin build` 生成 ZIP。在目标后台根目录执行
 `pear-admin-laravel plugin install --path <ZIP 文件路径> --enable`，再运行 `pear-admin-laravel start`。
+
+提交市场审核前请检查源码与示例配置中是否含有密钥。执行 `pear-admin-laravel login` 登录市场，
+再在本目录执行 `pear-admin-laravel plugin publish`。默认提交 SQLite 包，可用 `--driver` 指定已验证的数据库。
 "#
         ),
     )?;

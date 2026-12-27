@@ -88,8 +88,13 @@ fn copy_file(from: impl Read, mut to: impl io::Write, size: u64, total: &mut u64
 
 pub(super) fn build(root: &Path) -> Result<()> {
     let plugin = read_source(root)?;
+    package(&plugin).map(drop)
+}
+
+pub(super) fn package(plugin: &Plugin) -> Result<File> {
+    let root = &plugin.path;
     check_entry(root)?;
-    super::registration::migrations(&plugin, &mut Default::default())?;
+    super::registration::migrations(plugin, &mut Default::default())?;
     let version = &plugin.version;
     ensure!(
         version.len() <= 64
@@ -134,9 +139,10 @@ pub(super) fn build(root: &Path) -> Result<()> {
         file.as_file().metadata()?.len() <= MAX_ARCHIVE as u64,
         "插件压缩包不能超过 64 MiB。"
     );
-    file.persist(&target)?;
+    let mut saved = file.persist(&target)?;
+    saved.rewind()?;
     println!("已打包 {id} {version}，共 {count} 个文件。\n{}", target.display());
-    Ok(())
+    Ok(saved)
 }
 
 // zip 4 coalesces duplicate names. Compare with the classic ZIP end record before extracting.

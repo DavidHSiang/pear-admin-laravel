@@ -4,11 +4,12 @@
 
 ## 独立市场接入与回退
 
-先启动独立的 `pear-admin-marketplace`，按其 `docs/OPERATIONS.md` 核验初始目录、31 份 ZIP 和嵌入权限。上新前核对后端实际可达的地址。本分支没有预设公网域名。下例地址仅用于演示，请换成已验证的完整首页地址。
+先启动独立的 `pear-admin-marketplace`，按其 `docs/OPERATIONS.md` 核验初始目录、31 份 ZIP 和嵌入权限。上新前核对后端实际可达的地址。创建向导和后台入口默认使用内置资源。v2.2.1 的[登录与送审](../docs/plugins.md#登录与送审)默认使用 [Pear 官网](https://pear.davidhsiang.top/store)。下例地址仅用于演示，请换成已验证的完整首页地址。
 
 | 入口 | 地址优先级，从高到低 | 单独回退 |
 | --- | --- | --- |
 | 创建向导和 `--plugins` | `--marketplace-url`、进程环境 `PEAR_MARKETPLACE_URL`、编译脚手架时的 `PEAR_DEFAULT_MARKETPLACE_URL` | 单次指定旧站，或用 `--no-marketplace` 只使用内置插件 |
+| `login` 和 `plugin publish` | 与创建向导相同，均未指定时使用 `https://pear.davidhsiang.top` | 切换站点后重新登录，静态目录不提供开发者接口 |
 | 后台入口插件 1.1.0 | `PEAR_ADMIN_MARKETPLACE_URL`、`PEAR_MARKETPLACE_URL`、编译后台时的 `PEAR_DEFAULT_MARKETPLACE_URL`、本地静态页 | 单独设置 `PEAR_ADMIN_MARKETPLACE_URL=local` 或指定已验证的旧站首页，重启后台 |
 | 已发布的 CLI v2.2.0 和入口插件 1.0.0 | 继续使用 `PEAR_MARKETPLACE_URL`，CLI 可用 `--marketplace-url` 覆盖 | 只为相应进程指定旧站，或撤销变量并恢复原有本地资源 |
 

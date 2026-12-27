@@ -1,10 +1,8 @@
-use anyhow::{ensure, Context, Result};
+use anyhow::{ensure, Result};
 use std::fs::File;
 use std::io::Read;
-use std::net::IpAddr;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
-use ureq::{http::Uri, Agent};
+use ureq::Agent;
 
 pub(super) enum Source {
     Local(PathBuf),
@@ -26,52 +24,15 @@ impl Source {
     }
 
     fn remote(url: &str) -> Result<Self> {
-        const INVALID: &str = "请提供有效的插件市场地址，不能包含账号、密码、查询参数或片段。";
-        ensure!(!url.contains(['?', '#', '\\']), INVALID);
-        let uri: Uri = url.parse().context(INVALID)?;
-        let authority = uri.authority().context(INVALID)?;
-        let host = authority.host();
-        ensure!(
-            !host.is_empty()
-                && !authority.as_str().contains('@')
-                && (authority.as_str() == host || authority.port_u16().is_some()),
-            INVALID
-        );
-        let loopback = host.eq_ignore_ascii_case("localhost")
-            || host
-                .trim_matches(['[', ']'])
-                .parse::<IpAddr>()
-                .is_ok_and(|ip| ip.is_loopback());
-        let scheme = uri.scheme_str().context(INVALID)?;
-        ensure!(
-            scheme == "https" || (scheme == "http" && loopback),
-            "插件市场须使用 HTTPS，本机调试可使用 HTTP。"
-        );
+        let (uri, config) = crate::market::connection(url)?;
+        let scheme = uri.scheme_str().unwrap();
+        let authority = uri.authority().unwrap();
         let path = uri.path();
         let dir = path
             .strip_suffix("/index.html")
             .or_else(|| path.strip_suffix("/catalog.json"))
             .unwrap_or(path);
         let base = format!("{scheme}://{authority}{}/", dir.trim_end_matches('/'));
-        let mut config = Agent::config_builder()
-            .https_only(!loopback)
-            .max_redirects(0)
-            .timeout_connect(Some(Duration::from_secs(5)))
-            .timeout_global(Some(Duration::from_secs(30)))
-            .user_agent(concat!("pear-admin-laravel/", env!("CARGO_PKG_VERSION")));
-        if loopback {
-            config = config.proxy(None);
-            #[cfg(all(debug_assertions, feature = "marketplace-test-ca"))]
-            if scheme == "https" {
-                if let Some(path) = std::env::var_os("PEAR_MARKETPLACE_TEST_CA_FILE") {
-                    use ureq::tls::{Certificate, RootCerts, TlsConfig};
-                    let pem = std::fs::read(path).context("无法读取回环市场测试 CA")?;
-                    let ca = Certificate::from_pem(&pem).context("回环市场测试 CA 格式错误")?;
-                    let tls = TlsConfig::builder().root_certs(RootCerts::from([ca])).build();
-                    config = config.tls_config(tls);
-                }
-            }
-        }
         Ok(Self::Remote {
             base,
             host: authority.to_string(),

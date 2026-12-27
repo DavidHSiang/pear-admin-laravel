@@ -44,3 +44,14 @@ pear-admin-laravel plugin dev --watch
 ```
 
 首次启动请设置开发管理员。`--watch` 会自动打开浏览器，并在重新构建成功后刷新页面。加上 `--no-open` 可手动打开地址。按 Ctrl+C 停止后，执行 `pear-admin-laravel plugin build` 打包。在目标后台根目录通过 `pear-admin-laravel plugin install --path ../article/dist/article-0.1.0.zip --enable` 安装，再执行 `pear-admin-laravel start`。也可通过 `plugin install --git` 安装可信的公开 GitHub 仓库。详见[插件指南](https://github.com/DavidHSiang/pear-admin-laravel/blob/main/docs/plugins.md)。
+
+### 提交市场审核（v2.2.1 起）
+
+用已验证的[市场账号](https://pear.davidhsiang.top/register)登录，在插件根目录执行以下命令。
+
+```sh
+pear-admin-laravel login
+pear-admin-laravel plugin publish --driver sqlite --changelog "首次发布"
+```
+
+`login` 仅在用户私有目录保存会话。`plugin publish` 会重新打包并等待市场校验，成功后提交人工审核。默认数据库为 SQLite。若同一源码支持多个数据库，可指定 `--driver sqlite,postgres,mysql`。审核进度见[开发者工作台](https://pear.davidhsiang.top/developer)。

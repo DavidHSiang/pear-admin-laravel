@@ -27,8 +27,33 @@ pear-admin-laravel plugin dev --watch
 | `pear-admin-laravel plugin dev --port 18100` | 指定开发端口。首次未指定时从 18083 起选择空闲端口 |
 | `pear-admin-laravel plugin dev --stop` | 停止后台模式启动的服务，保留数据库 |
 | `pear-admin-laravel plugin build` | 按清单 ID 和版本生成源码 ZIP |
+| `pear-admin-laravel login` | 登录插件市场，可在任意目录运行 |
+| `pear-admin-laravel plugin publish` | 重新打包当前插件并提交市场审核 |
 
 插件依赖其他模块时，先在 `.pear-dev/host` 中用 `pear-admin-laravel plugin install log --enable` 等命令准备必需依赖，再回插件根目录运行 `plugin dev`。请直接维护独立插件目录中的原件，开发后台内的同名副本会被刷新。
+
+### 登录与送审
+
+使用[已验证邮箱的开发者账号](https://pear.davidhsiang.top/register)登录。请在插件根目录核对 `plugin.toml` 的 ID、名称、介绍、分类、依赖和版本号，确认源码与示例配置不含私密信息。登录和送审需要脚手架 v2.2.1 或更新版本。
+
+```sh
+pear-admin-laravel login
+pear-admin-laravel plugin publish
+```
+
+`login` 会询问邮箱和密码，输入密码时终端不回显。会话保存在 `~/.config/pear-admin-laravel/` 下，文件权限为 `0600`。会话不含登录密码，请勿分享会话文件。过期后重新登录。自动化运行时可用 `login --email developer@example.com --password-stdin` 从标准输入读取一行密码。
+
+`plugin publish` 默认按独立开发后台使用的 SQLite 送审。若同一源码已通过多个数据库的测试，可以一次声明多个数据库并附上更新说明。
+
+```sh
+pear-admin-laravel plugin publish --driver sqlite,postgres,mysql --changelog "添加文章分类"
+```
+
+- 首次送审会创建插件资料和版本。后续执行会按照清单同步资料，并在 `dist/` 重新生成 ZIP。命令不会转换数据库代码。
+- 同一草稿已有的其他数据库包会保留。需要为不同数据库上传不同源码包时，请使用[开发者工作台](https://pear.davidhsiang.top/developer)分别上传。新版本需要重新指定支持的数据库。
+- 市场校验通过后自动提交人工审核。校验超时可重新执行相同命令，已送审的相同内容不会重复提交。被退回后可修正重提，已发布版本需要在 `plugin.toml` 中递增版本号。
+
+两个命令默认使用 `https://pear.davidhsiang.top`。连接自建市场时，优先使用 `--marketplace-url`，其次使用 `PEAR_MARKETPLACE_URL`，再使用编译时配置的默认市场。登录和发布必须使用同一站点。地址中的 `/marketplace/` 等路径只用于目录下载，开发者接口位于该站点根路径。远程市场须使用 HTTPS，本机调试可用回环 HTTP 地址。
 
 ### 打包和安装
 
@@ -46,7 +71,7 @@ pear-admin-laravel plugin install --path ../article/dist/article-0.1.0.zip --ena
 pear-admin-laravel plugin install --git https://github.com/OWNER/article.git --rev v0.1.0 --enable
 
 # 多插件仓库中的一个子目录
-pear-admin-laravel plugin install --git https://github.com/DavidHSiang/pear-admin-laravel.git --rev v2.2.0 --subdir plugins/replacePage --enable
+pear-admin-laravel plugin install --git https://github.com/DavidHSiang/pear-admin-laravel.git --rev v2.2.1 --subdir plugins/replacePage --enable
 ```
 
 `--git` 支持公开 GitHub 仓库的 HTTPS 地址。默认读取 HEAD，`--rev` 可指定分支、标签或提交哈希。`--subdir` 指向包含 `plugin.toml` 的仓库相对目录。GitHub 下载的整个仓库 ZIP 限 32 MiB，本地 ZIP 限 64 MiB。需要固定源码时建议指定完整提交哈希。
@@ -55,7 +80,7 @@ pear-admin-laravel plugin install --git https://github.com/DavidHSiang/pear-admi
 
 ## 在后台中创建插件
 
-请按[安装说明](../README.md#项目脚手架)下载 v2.2.0，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
+请按[安装说明](../README.md#项目脚手架)下载 v2.2.1，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
 
 从 v2.1.1 起，新工程支持 PostgreSQL、SQLite 和 MySQL。安装内置插件时，脚手架会根据工程的数据库类型生成相应代码和迁移。仓库根目录的演示后台使用 PostgreSQL。
 

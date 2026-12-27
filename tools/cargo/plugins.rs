@@ -3,6 +3,7 @@ mod archive;
 mod example;
 mod github;
 mod lifecycle;
+mod publish;
 mod registration;
 mod reload;
 mod standalone;
