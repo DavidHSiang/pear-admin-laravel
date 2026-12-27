@@ -6,8 +6,55 @@ pub struct Policy {
     pub limit: Option<&'static str>,
 }
 
+const fn theme(login: bool, permission: Option<&'static str>) -> Policy {
+    Policy {
+        login,
+        permission,
+        audit: false,
+        limit: None,
+    }
+}
+
 // Route policies follow the decorators of the pinned Pear Admin release.
 pub const ROUTES: &[(&str, &str, Policy)] = &[
+    ("GET", "/system/theme/current.js", theme(false, None)),
+    ("GET", "/system/theme/current.json", theme(false, None)),
+    ("GET", "/system/theme/image/<digest>", theme(false, None)),
+    ("GET", "/system/theme/", theme(true, Some("system:theme:main"))),
+    ("GET", "/system/theme/list", theme(true, Some("system:theme:main"))),
+    (
+        "GET",
+        "/system/theme/thumbnail/<digest>",
+        theme(true, Some("system:theme:main")),
+    ),
+    (
+        "GET",
+        "/system/theme/illustration/<digest>",
+        theme(true, Some("system:theme:preview")),
+    ),
+    (
+        "GET",
+        "/system/theme/preview.js",
+        theme(true, Some("system:theme:preview")),
+    ),
+    ("GET", "/system/theme/market", theme(true, Some("system:theme:install"))),
+    (
+        "POST",
+        "/system/theme/install",
+        theme(true, Some("system:theme:install")),
+    ),
+    ("POST", "/system/theme/apply", theme(true, Some("system:theme:apply"))),
+    (
+        "POST",
+        "/system/theme/rollback",
+        theme(true, Some("system:theme:apply")),
+    ),
+    (
+        "POST",
+        "/system/theme/forget-rollback",
+        theme(true, Some("system:theme:apply")),
+    ),
+    ("POST", "/system/theme/remove", theme(true, Some("system:theme:remove"))),
     (
         "GET",
         "/",

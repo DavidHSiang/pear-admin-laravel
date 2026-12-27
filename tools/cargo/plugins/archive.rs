@@ -106,6 +106,9 @@ pub(super) fn validate_version(version: &str) -> Result<()> {
 }
 
 pub(super) fn package(plugin: &Plugin) -> Result<File> {
+    if plugin.kind == super::Kind::Theme {
+        return super::theme::package(plugin);
+    }
     let root = &plugin.path;
     check_entry(root)?;
     super::registration::migrations(plugin, &mut Default::default())?;
@@ -216,6 +219,10 @@ pub(crate) fn unpack<R: Read + Seek>(reader: R, dest: &Path, subdir: Option<&Pat
         copy_file(file, out, size, &mut total)?;
     }
     let plugin = read_source(stage.path())?;
+    ensure!(
+        plugin.kind == super::Kind::Plugin,
+        "请使用主题 ZIP 和 plugin install --path 安装主题。"
+    );
     check_entry(stage.path())?;
     let target = dest.join(&plugin.id);
     ensure!(!target.try_exists()? && !target.is_symlink(), "插件解压目录已存在。");

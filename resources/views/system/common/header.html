@@ -28,21 +28,10 @@
     }
 </style>
 
-<script>
-    // 自动切换夜间模式
-    if (window.self != window.top) {
-        requestAnimationFrame(function () {
-            try {
-                const admin = window.parent.PearAdmin;
-                let checked = admin.isdrak;
-                if (checked === true || checked === "true") {
-                    document.querySelector("body").classList.add("pear-admin-dark");
-                }
-            } catch (error) {
-            }
-        })
-    }
-</script>
-{% if not routing_error %}<meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="/static/system/admin/css/theme.css"/>
+{% if not routing_error %}
+<script src="/system/theme/current.js"></script>
+<script src="/static/system/admin/js/theme-runtime.js"></script>
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="/pear-csrf.js"></script>
 {% endif %}

@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface SubmitEvent {
     field: Record<string, string>;
@@ -19,11 +19,21 @@ interface PearWidgets {
 declare global {
     interface Window {
         layui: PearWidgets;
+        PearTheme?: { loginImage(): string | null };
     }
 }
 
 export default function PearLogin() {
     const image = useRef<HTMLImageElement>(null);
+    const [banner, setBanner] = useState(() =>
+        typeof window === 'undefined' ? null : (window.PearTheme?.loginImage() ?? null),
+    );
+    useEffect(() => {
+        const update = () => setBanner(window.PearTheme?.loginImage() ?? null);
+        update();
+        document.addEventListener('pear:theme', update);
+        return () => document.removeEventListener('pear:theme', update);
+    }, []);
     useEffect(() => {
         if (window.top && window.top !== window.self) {
             window.top.location.reload();
@@ -45,7 +55,7 @@ export default function PearLogin() {
         widgets.use(['form', 'button', 'popup', 'layer'], () => {
             if (!active) return;
             widgets.form.render();
-            restart();
+            interval = window.setInterval(refresh, 30_000);
             captcha.addEventListener('click', restart);
             widgets.form.on('submit(login)', (event) => {
                 const spinner = widgets.layer.load();
@@ -89,7 +99,12 @@ export default function PearLogin() {
             <div className="login-page" style={{ backgroundImage: 'url(/static/system/admin/images/background.svg)' }}>
                 <div className="layui-row">
                     <div className="layui-col-sm6 login-bg layui-hide-xs">
-                        <img className="login-bg-img" src="/static/system/admin/images/banner.png" alt="" />
+                        <img
+                            className="login-bg-img"
+                            src={banner ?? '/static/system/admin/images/banner.png'}
+                            onError={() => setBanner(null)}
+                            alt=""
+                        />
                     </div>
                     <div className="layui-col-sm6 layui-col-xs12 login-form">
                         <div className="layui-form">
@@ -153,7 +168,13 @@ export default function PearLogin() {
                                                     />
                                                 </div>
                                             </div>
-                                            <img ref={image} id="captchaImage" alt="" className="verification-img" />
+                                            <img
+                                                ref={image}
+                                                id="captchaImage"
+                                                src="/system/passport/getCaptcha"
+                                                alt="验证码，点击更换"
+                                                className="verification-img"
+                                            />
                                         </div>
                                         <div className="layui-form-item">
                                             <div className="remember-passsword">

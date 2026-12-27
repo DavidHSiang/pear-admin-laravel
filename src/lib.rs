@@ -10,5 +10,10 @@ pub mod routes;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
 pub mod testing;
+#[path = "../tools/cargo/theme_catalog.rs"]
+pub mod theme_catalog;
+#[path = "../tools/cargo/theme_package.rs"]
+pub mod theme_package;
+pub mod theme_store;
 
 pub use app::{configure, create};

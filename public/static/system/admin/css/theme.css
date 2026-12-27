@@ -1,0 +1,241 @@
+/* Bare Pear keeps its original CSS. Project themes opt in to these component tokens. */
+[data-pear-managed] {
+    --pear-spacing: 10px;
+    --pear-sidebar: #28333e;
+    --pear-sidebar-text: #eff3fa;
+    --pear-sidebar-active: var(--pear-primary);
+    --pear-sidebar-on-active: var(--pear-on-primary);
+    color-scheme: light;
+}
+[data-pear-managed][data-pear-mode="dark"] { color-scheme: dark; --pear-sidebar: #151e2c; }
+[data-pear-managed][data-pear-navigation="side-light"] {
+    --pear-sidebar: var(--pear-surface);
+    --pear-sidebar-text: var(--pear-text);
+    --pear-sidebar-active: var(--pear-selected);
+    --pear-sidebar-on-active: var(--pear-link);
+}
+[data-pear-managed][data-pear-density="compact"] { --pear-spacing: 7px; }
+[data-pear-managed][data-pear-density="comfortable"] { --pear-spacing: 13px; }
+
+.pear-admin .layui-header [hidden] { display: none !important; }
+.pear-top-menu { display: none; }
+.pear-top-menu :is(button,summary), #pear-appearance :is(button,summary) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    line-height: 1.5;
+    padding: 10px 14px;
+    text-align: left;
+    cursor: pointer;
+    white-space: nowrap;
+    list-style: none;
+    border-radius: var(--global-border-radius);
+}
+.pear-top-menu summary::-webkit-details-marker, #pear-appearance summary::-webkit-details-marker { display: none; }
+.pear-top-menu summary::after {
+    margin-left: 10px;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    content: "";
+    transform: translateY(-2px) rotate(45deg);
+}
+.pear-top-menu details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.pear-top-menu details, #pear-appearance details { position: relative; }
+.pear-top-menu > details > div, #pear-appearance details > div {
+    position: absolute;
+    top: calc(100% + 5px);
+    width: max-content;
+    min-width: 164px;
+    max-width: min(350px, 80vw);
+    max-height: min(68vh, 600px);
+    overflow-y: auto;
+    z-index: 10001;
+    padding: 8px;
+    box-shadow: 0 6px 20px rgb(0 10 25 / 14%);
+    border: 1px solid var(--pear-border);
+    border-radius: var(--global-border-radius);
+    background: var(--pear-surface);
+}
+.pear-top-menu details details div { padding-left: 14px; }
+.pear-top-menu div :is(button,summary), #pear-appearance button {
+    width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    box-sizing: border-box;
+}
+.pear-top-menu :is(button,summary):hover, #pear-appearance :is(button,summary):hover { background: var(--pear-hover); }
+.pear-top-menu [aria-current], .pear-top-menu details[open] > summary, #pear-appearance button[aria-pressed="true"] {
+    color: var(--pear-link);
+    background: var(--pear-selected);
+}
+#pear-appearance summary { padding: 12px 16px; font-size: 18px; }
+#pear-appearance details > div { right: 0; min-width: 130px; }
+[data-pear-managed] body :is(a,button,summary,input,textarea,select,[tabindex]):focus-visible {
+    outline: 2px solid var(--pear-focus);
+    outline-offset: 2px;
+}
+@media (min-width: 769px) {
+    [data-pear-navigation="top"] .pear-admin :is(.layui-side,#control,.collapse) { display: none !important; }
+    [data-pear-navigation="top"] .pear-admin :is(.layui-header,.layui-body,.layui-footer) { left: 0; width: 100%; }
+    [data-pear-navigation="top"] .pear-admin .layui-header {
+        display: flex; align-items: center; z-index: 1001; transition: none;
+    }
+    [data-pear-navigation="top"] .layui-header :is(.layui-layout-left,.layui-layout-right) {
+        position: static !important; flex: none; padding-inline: 6px;
+    }
+    [data-pear-navigation="top"] .pear-admin .layui-header .layui-logo {
+        display: flex;
+        align-items: center;
+        min-width: 112px;
+        width: auto;
+        max-width: min(24vw, 300px);
+        padding-inline: 18px 10px;
+        border: 0;
+        background: none !important;
+    }
+    [data-pear-navigation="top"] .pear-admin .layui-header .layui-logo .title {
+        color: var(--pear-link) !important;
+        top: 0;
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    [data-pear-navigation="top"] .pear-top-menu {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        flex: 1;
+        gap: 3px;
+        color: var(--pear-text);
+    }
+    .pear-top-menu > * { flex: none; }
+    .pear-top-menu > button, .pear-top-menu > details > summary { max-width: 214px; overflow: hidden; }
+}
+@media (pointer: coarse) {
+    .pear-top-menu :is(button, summary), #pear-appearance :is(button,summary) { min-height: 44px; }
+}
+
+/* Keep tab and layer dimensions managed by Pear. Only the page insets and row rhythm change. */
+[data-pear-managed] :is(body,.pear-container,.layui-body,.loader-wrapper,.pear-tab-page-loading,.pear-page-loading) {
+    background-color: var(--pear-background) !important;
+    color: var(--pear-text);
+}
+[data-pear-managed] .pear-container { padding: var(--pear-spacing); }
+[data-pear-managed] .pear-admin :is(.layui-header,.layui-footer),
+[data-pear-managed] .pear-admin .layui-body .layui-tab :is(.layui-tab-title,.layui-tab-title li,.layui-tab-control li,.layui-nav-child.layui-anim),
+[data-pear-managed] .pear-admin .layui-header .layui-nav .layui-nav-child,
+[data-pear-managed] :is(.layui-card,.layui-layer,.layui-layer-title,.layui-form-select dl,.layui-table,.layui-table-fixed,.layui-laypage a,.layui-laypage span,.layui-laypage select,.layui-laypage input,.menu-search-list li,.pear-tab-page-menu ul,.layui-panel,.layui-elem-quote) {
+    background-color: var(--pear-surface) !important;
+    color: var(--pear-text) !important;
+    border-color: var(--pear-border) !important;
+}
+[data-pear-managed] .pear-admin .layui-header .layui-nav .layui-nav-item > a,
+[data-pear-managed] .pear-admin :is(.layui-nav-child a,.layui-tab-title li,.layui-tab-control li,.layui-tab-title li i),
+[data-pear-managed] :is(.layui-text,.layui-text h2,.layui-card-body,.layui-card-header,.layui-layer .layui-layer-content,.layui-layer .layui-layer-title,.layui-form-label,.layui-layer-setwin a,.layui-form-checkbox span,.layui-form-checkbox > div,.layui-form-radio,.top-panel-number,.layui-table-tool-self > div,.layui-tab-title li,.layui-input-prefix,.layui-input-suffix) {
+    color: var(--pear-text) !important;
+    border-color: var(--pear-border) !important;
+}
+[data-pear-managed] .pear-admin .layui-side :is(.layui-logo,.layui-side-scroll,.layui-nav-tree,.layui-nav-tree .layui-nav-child) {
+    background: var(--pear-sidebar) !important;
+}
+[data-pear-managed] .pear-admin .layui-side .layui-side-scroll .layui-nav .layui-nav-item :is(a,.layui-nav-more),
+[data-pear-managed] .pear-admin .layui-side .layui-logo .title { color: var(--pear-sidebar-text) !important; }
+[data-pear-managed] .pear-admin .layui-side .layui-nav .layui-nav-item a:hover { background: rgb(135 146 163 / 18%) !important; }
+[data-pear-managed] .pear-admin .layui-side .layui-side-scroll .layui-nav .layui-this > a,
+[data-pear-managed] .pear-admin .layui-side .layui-side-scroll .layui-nav .layui-nav-child dd.layui-this > a {
+    color: var(--pear-sidebar-on-active) !important;
+    background: var(--pear-sidebar-active) !important;
+}
+[data-pear-managed] :is(.layui-card,.layui-layer,.layui-btn,.layui-input,.layui-textarea,.layui-table-view,.layui-form-select dl) {
+    border-radius: var(--global-border-radius) !important;
+}
+[data-pear-managed] .layui-card-body { padding-block: var(--pear-spacing); }
+[data-pear-managed] .layui-form > .bottom { background: var(--pear-surface); border-color: var(--pear-border); }
+[data-pear-managed] .layui-layer-iframe { overflow: hidden; }
+[data-pear-managed] :is(.layui-table-view,.layui-table td,.layui-table th,.layui-table-page,.layui-table-header,.layui-table-tool,.layui-table-total,.layui-tab-title,.layui-tab-title li,.layui-form-select dl) {
+    border-color: var(--pear-border) !important;
+}
+[data-pear-managed] .layui-table-view .layui-table :is(td,th) { padding-block: calc(var(--pear-spacing) - 5px); }
+[data-pear-managed] :is(.layui-table thead tr,.layui-table-header,.layui-table-tool,.layui-table-total,.layui-table[lay-even] tr:nth-child(even)) {
+    background-color: var(--pear-background) !important;
+    color: var(--pear-text);
+}
+[data-pear-managed] body :is(.layui-table tbody tr:hover,.layui-table-hover,.layui-form-select dd:hover,.layui-nav-child dd a:hover,.menu-search-list li:hover) {
+    background-color: var(--pear-hover) !important;
+    color: var(--pear-text) !important;
+}
+[data-pear-managed] :is(.layui-form-select dd.layui-this,.layui-table-click,.layui-table-checked,.layui-tab-title .layui-this) {
+    color: var(--pear-link) !important;
+    background-color: var(--pear-selected) !important;
+}
+[data-pear-managed] body :is(.layui-input,.layui-textarea,.layui-select) {
+    background-color: var(--pear-surface);
+    border-color: var(--pear-border) !important;
+    color: var(--pear-text);
+}
+[data-pear-managed] body :is(.layui-input,.layui-textarea,.layui-select):focus { border-color: var(--pear-focus) !important; }
+[data-pear-managed] :is(.layui-input,.layui-textarea)::placeholder { color: var(--pear-muted); }
+[data-pear-managed] :is(.layui-form-mid,.layui-word-aux,.layui-table-none,.layui-edge) { color: var(--pear-muted) !important; }
+[data-pear-managed] :is(.layui-btn,.layui-layer-btn0,.layui-form-onswitch,.layui-laypage-em),
+[data-pear-managed] .layui-form-checked[lay-skin="primary"] > i {
+    color: var(--pear-on-primary) !important;
+    background: var(--pear-primary) !important;
+    border-color: var(--pear-primary) !important;
+}
+[data-pear-managed] :is(.layui-form-onswitch em,.layui-laypage-curr em,.pear-collapsed-pe a) { color: var(--pear-on-primary) !important; }
+[data-pear-managed] .layui-form-onswitch i { background-color: var(--pear-on-primary) !important; }
+[data-pear-managed] .layui-table .layui-btn i { color: inherit !important; }
+[data-pear-managed] body :is(.layui-btn-primary,.layui-layer-btn a:not(.layui-layer-btn0)) {
+    background: var(--pear-surface) !important;
+    color: var(--pear-text) !important;
+    border-color: var(--pear-border) !important;
+}
+[data-pear-managed] body .layui-btn-danger {
+    background: var(--pear-danger) !important;
+    border-color: var(--pear-danger) !important;
+    color: var(--pear-on-danger) !important;
+}
+[data-pear-managed] body .layui-btn-warm {
+    background: var(--pear-warning) !important;
+    border-color: var(--pear-warning) !important;
+    color: var(--pear-on-warning) !important;
+}
+[data-pear-managed] body .layui-btn-disabled { color: var(--pear-disabled) !important; background: var(--pear-background) !important; }
+[data-pear-managed] :is(.layui-form-danger,.layui-form-danger:focus) { border-color: var(--pear-danger) !important; }
+[data-pear-managed] :is(.layui-font-red,.layui-form-required) { color: var(--pear-danger) !important; }
+[data-pear-managed] .layui-font-green { color: var(--pear-success) !important; }
+[data-pear-managed] .layui-font-orange { color: var(--pear-warning) !important; }
+[data-pear-managed] :is(.layui-text a:not(.layui-btn),.layui-form-radioed i,.layui-tab-brief .layui-this) { color: var(--pear-link) !important; }
+
+/* The authenticated app and public login use the same palette, never a package-supplied document. */
+[data-pear-managed] .login-page { background: var(--pear-background) !important; align-items: safe center; }
+[data-pear-managed] .login-page > .layui-row {
+    background: var(--pear-surface);
+    border: 1px solid var(--pear-border);
+    border-radius: var(--global-border-radius);
+    overflow: hidden;
+    flex: none;
+}
+[data-pear-managed] .login-page :is(.login-form,.form-center,.login-bg) { border-radius: 0; background: var(--pear-surface); }
+[data-pear-managed] .login-page .login-bg { background: var(--pear-hover); }
+[data-pear-managed] .login-page .login-bg-img { max-height: 96%; object-fit: contain; }
+[data-pear-managed] .login-page .top-log-title span { color: var(--pear-link); overflow-wrap: anywhere; }
+[data-pear-managed] .login-page .top-desc { color: var(--pear-muted); }
+[data-pear-managed] .login-page .greenText { color: var(--pear-link); }
+[data-pear-managed] .login-page .layui-input-wrap .layui-icon { color: var(--pear-muted); }
+[data-pear-login="center"] .login-page > .layui-row { max-width: 470px; height: 530px; }
+[data-pear-login="center"] .login-bg { display: none; }
+[data-pear-login="center"] .login-page .login-form { width: 100%; }
+@media (max-width: 500px) {
+    [data-pear-managed] .login-page .top-log-title span { font-size: 24px; }
+    [data-pear-managed] .login-page :is(.form-center-box,.layui-form) { width: 100%; }
+    [data-pear-managed] .login-page .form-center { padding-inline: 16px; }
+    [data-pear-managed] .login-page .verification-text { min-width: 0; flex: 1; }
+}

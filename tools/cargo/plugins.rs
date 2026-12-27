@@ -15,6 +15,11 @@ mod reload;
 mod standalone;
 #[cfg(unix)]
 mod sync;
+mod theme;
+#[cfg(unix)]
+mod theme_dev;
+#[cfg(unix)]
+pub(crate) use theme::ThemeArgs;
 
 #[cfg(all(unix, test))]
 mod tests;
@@ -44,16 +49,21 @@ pub struct PluginArgs {
 
 #[derive(Subcommand)]
 enum Action {
-    /// 创建独立的插件源码目录，无需现有后台
-    Init { id: String },
-    /// 在插件根目录启动或刷新隔离的 SQLite 开发后台
+    /// 创建独立的功能插件或主题，无需现有后台
+    Init {
+        id: String,
+        /// 插件类型，theme 用于仅含外观资源的主题
+        #[arg(long, value_enum, default_value = "plugin")]
+        kind: Kind,
+    },
+    /// 在插件根目录启动开发后台或主题预览
     #[cfg(unix)]
     Dev(standalone::DevArgs),
     /// 将当前插件打包到 dist 目录
     Build,
     /// 将当前插件打包并提交审核。官方账号的私有插件直接保存到个人插件库
     Publish(publish::PublishArgs),
-    /// 从个人插件库下载当前版本的源码包
+    /// 从个人插件库下载当前版本的源码包或主题
     Download(download::DownloadArgs),
     #[cfg(unix)]
     #[command(flatten)]
@@ -70,7 +80,7 @@ impl PluginArgs {
 pub fn run(args: PluginArgs, root: &Path, #[cfg(unix)] available: &Path) -> Result<()> {
     let root = root.canonicalize()?;
     match args.action {
-        Action::Init { id } => standalone::init(&root, &id),
+        Action::Init { id, kind } => standalone::init(&root, &id, kind),
         #[cfg(unix)]
         Action::Dev(options) => standalone::dev(&root, options),
         Action::Build => archive::build(&root),
@@ -83,9 +93,19 @@ pub fn run(args: PluginArgs, root: &Path, #[cfg(unix)] available: &Path) -> Resu
 
 pub type Catalog = BTreeMap<String, Plugin>;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, clap::ValueEnum)]
+#[serde(rename_all = "lowercase")]
+enum Kind {
+    #[default]
+    Plugin,
+    Theme,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Plugin {
     pub id: String,
+    #[serde(default, skip_serializing)]
+    kind: Kind,
     pub name: String,
     pub version: String,
     #[serde(default = "business")]
@@ -230,7 +250,14 @@ fn read_manifest(path: &Path, source: bool) -> Result<Plugin> {
     } = toml::from_str(&fs::read_to_string(&file)?).with_context(|| format!("插件清单无效 {}", file.display()))?;
     plugin.required = dependencies.required;
     plugin.optional = dependencies.optional;
-    validate_metadata(&plugin)?;
+    if plugin.kind == Kind::Theme {
+        ensure!(
+            source,
+            "主题不属于 plugins/ 源码目录，请通过 plugin install --path 安装。"
+        );
+        plugin.category = "extension".into();
+    }
+    validate_fields(&plugin)?;
     validate_cargo(&cargo.dependencies)?;
     plugin.path = path.into();
     plugin.cargo = cargo.dependencies;
@@ -238,7 +265,13 @@ fn read_manifest(path: &Path, source: bool) -> Result<Plugin> {
     Ok(plugin)
 }
 
+#[cfg(unix)]
 pub(crate) fn validate_metadata(plugin: &Plugin) -> Result<()> {
+    ensure!(plugin.kind == Kind::Plugin, "主题不能出现在功能插件目录中。");
+    validate_fields(plugin)
+}
+
+fn validate_fields(plugin: &Plugin) -> Result<()> {
     let id = &plugin.id;
     check_id(id)?;
     for (key, value) in [("name", &plugin.name), ("version", &plugin.version)] {

@@ -448,12 +448,88 @@ fn rejected_redirected_or_corrupt_downloads_leave_no_files() -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn theme_publish_requires_theme_api_and_uses_one_database_independent_artifact() -> Result<()> {
+    let publish = &["plugin", "publish", "--changelog", "首次提交"];
+    let mut market = Market::new()?;
+    market.cli(".", LOGIN, true)?;
+    market.cli(".", &["plugin", "init", "demo", "--kind", "theme"], true)?;
+    market.requests.clear();
+    assert!(market.cli("demo", PUBLISH, false)?.contains("--driver"));
+    assert!(market.requests.is_empty());
+    assert!(market.cli("demo", publish, false)?.contains("主题 API"));
+    market.theme_api = Some(1);
+    market.access_version = Some(1);
+    for args in [&["--access", "private"][..], &["--access", "paid", "--price", "18.00"]] {
+        let args = [publish.as_slice(), args].concat();
+        assert!(market.cli("demo", &args, false)?.contains("官方账号"));
+    }
+    assert!(market.requests.iter().all(|s| s == "GET /developer"));
+    assert!(market.cli("demo", publish, true)?.contains("已提交审核"));
+    assert_eq!(market.versions[0]["revisions"][0]["state"], "submitted");
+    assert_eq!(market.versions[0]["revisions"][0]["variants"][0]["driver"], "universal");
+    market.requests.clear();
+    assert!(market.cli("demo", publish, true)?.contains("未重复提交"));
+    market.profile["kind"] = json!("plugin");
+    market.cli("demo", publish, false)?;
+    assert!(market.requests.iter().all(|s| s.starts_with("GET ")));
+    Ok(())
+}
+
+#[test]
+fn official_theme_access_and_verified_personal_library_download() -> Result<()> {
+    for access in ["paid", "private"] {
+        let mut market = Market::new()?;
+        market.theme_api = Some(1);
+        market.access_version = Some(1);
+        market.user["role"] = json!("official");
+        market.can_publish_private = Some(json!(true));
+        market.can_publish_paid = Some(true);
+        market.cli(".", LOGIN, true)?;
+        market.cli(".", &["plugin", "init", "demo", "--kind", "theme"], true)?;
+        let mut args = vec!["plugin", "publish", "--changelog", "首次提交", "--access", access];
+        if access == "paid" {
+            args.extend(["--price", "18.00"]);
+        }
+        market.cli("demo", &args, true)?;
+        assert_eq!(market.profile["access"], access);
+        if access == "paid" {
+            assert_eq!(market.profile["price_cents"], 1800);
+            assert_eq!(market.versions[0]["revisions"][0]["state"], "submitted");
+            continue;
+        }
+        assert_eq!(market.versions[0]["revisions"][0]["state"], "published");
+        assert!(market.cli("demo", &args, true)?.contains("未重复提交"));
+        market.package = fs::read(market.home.path().join("demo/dist/demo-0.1.0.zip"))?;
+        market.library = json!({
+            "component":"Developer/Library",
+            "props":{"user":{"id":1,"email":"user@example.org"},"plugins":[{
+                "plugin_key":"demo", "kind":"theme","version":"0.2.0","revision_id":18,
+                "downloads":market.versions[0]["revisions"][0]["variants"]
+            }]}
+        });
+        let download = &["plugin", "download", "demo"];
+        assert!(market.cli(".", DOWNLOAD, false)?.contains("--driver"));
+        assert!(market.cli(".", download, false)?.contains("版本不匹配"));
+        assert!(!market.home.path().join("demo-0.2.0.zip").exists());
+        market.library["props"]["plugins"][0]["version"] = json!("0.1.0");
+        market.cli(".", download, true)?;
+        assert!(market
+            .requests
+            .iter()
+            .any(|r| r == "GET /developer/library/18/universal"));
+        assert_eq!(fs::read(market.home.path().join("demo-0.1.0.zip"))?, market.package);
+    }
+    Ok(())
+}
+
 struct Market {
     listener: TcpListener,
     home: TempDir,
     profile: Value,
     user: Value,
     access_version: Option<u64>,
+    theme_api: Option<u64>,
     can_publish_private: Option<Value>,
     detail_private: Option<bool>,
     can_publish_paid: Option<bool>,
@@ -479,6 +555,7 @@ impl Market {
             profile: Value::Null,
             user: json!({"id":1,"email":"user@example.org","name":"Test","role":"developer"}),
             access_version: None,
+            theme_api: None,
             can_publish_private: None,
             detail_private: None,
             can_publish_paid: None,
@@ -627,7 +704,7 @@ impl Market {
                 data = serde_json::to_vec(&self.library)?;
                 "200 OK\r\nX-Inertia: true\r\nContent-Type: application/json"
             }
-            "GET /developer/library/18/sqlite" => {
+            "GET /developer/library/18/sqlite" | "GET /developer/library/18/universal" => {
                 assert_eq!(headers["accept"], "application/zip");
                 assert!(!headers.contains_key("x-inertia"));
                 data = self.package.clone();
@@ -646,6 +723,9 @@ impl Market {
                 });
                 if let Some(version) = self.access_version {
                     page["props"]["access_version"] = json!(version);
+                }
+                if let Some(api) = self.theme_api {
+                    page["props"]["theme_api"] = json!(api);
                 }
                 if let Some(allowed) = &self.can_publish_private {
                     page["props"]["can_publish_private"] = allowed.clone();
@@ -704,13 +784,18 @@ impl Market {
                     profile.as_object_mut().unwrap().remove("access").unwrap();
                     profile.as_object_mut().unwrap().remove("price_cents").unwrap();
                 }
-                assert_eq!(
-                    profile,
+                let expected = if self.theme_api.is_some() {
+                    json!({
+                        "plugin_key":"demo","kind":"theme","name":"demo","category":"extension","description":"demo 后台主题",
+                        "required":[],"optional":[],"default_enabled":false
+                    })
+                } else {
                     json!({
                         "plugin_key":"demo","name":"demo","category":"business","description":"demo 示例页面",
                         "required":[],"optional":[],"default_enabled":true
                     })
-                );
+                };
+                assert_eq!(profile, expected);
                 self.profile["id"] = json!(7);
             }
             "POST /developer/plugins/7/versions" => {
@@ -734,7 +819,12 @@ impl Market {
                 assert_eq!(version["head_revision_id"], 17);
                 assert!(content_type.starts_with("multipart/form-data; boundary="));
                 let parts = String::from_utf8_lossy(body);
-                for (field, value) in [("revision_id", "17"), ("driver", "sqlite"), ("changelog", "首次提交")] {
+                let driver = if self.profile["kind"] == "theme" {
+                    "universal"
+                } else {
+                    "sqlite"
+                };
+                for (field, value) in [("revision_id", "17"), ("driver", driver), ("changelog", "首次提交")] {
                     assert!(parts.contains(&format!("name=\"{field}\"\r\n\r\n{value}\r\n")));
                 }
                 assert!(parts.contains("name=\"package\"; filename=\"demo-0.1.0.zip\""));
@@ -748,11 +838,11 @@ impl Market {
                 if self.fail_validation {
                     ready["state"] = json!("invalid");
                     ready["validation_report"] = json!({
-                        "ok":false, "issues":[], "variants":[{"driver":"sqlite","issues":[{"reason":"缺少依赖"}]}]
+                        "ok":false, "issues":[], "variants":[{"driver":driver,"issues":[{"reason":"缺少依赖"}]}]
                     });
                 }
                 ready["variants"] = json!([{
-                    "driver":"sqlite","notes":"","size":zip.len(),"sha256":hex::encode(Sha256::digest(zip))
+                    "driver":driver,"notes":"","size":zip.len(),"sha256":hex::encode(Sha256::digest(zip))
                 }]);
                 version["head_revision_id"] = json!(18);
                 version["revisions"].as_array_mut().unwrap().insert(0, ready);

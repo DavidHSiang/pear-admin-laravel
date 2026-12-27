@@ -78,9 +78,21 @@ impl Admin {
 
 async fn import(source: Option<&str>, force: bool, console: &mut Console) -> laravel::Result<()> {
     let mut tx = db::begin().await?;
-    let counts = match source {
-        Some(source) => pear::import_counts(&mut tx, source, force).await?,
-        None => crate::plugins::data::initialize(&mut tx, force).await?,
+    let result = async {
+        let counts = match source {
+            Some(source) => pear::import_counts(&mut tx, source, force).await?,
+            None => crate::plugins::data::initialize(&mut tx, force).await?,
+        };
+        crate::seeders::themes::ensure_permissions(&mut tx).await?;
+        Ok(counts)
+    }
+    .await;
+    let counts = match result {
+        Ok(counts) => counts,
+        Err(error) => {
+            tx.rollback().await?;
+            return Err(error);
+        }
     };
     tx.commit().await?;
     let [depts, powers, roles, users] = counts;

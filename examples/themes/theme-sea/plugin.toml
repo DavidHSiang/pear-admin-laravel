@@ -1,0 +1,13 @@
+[plugin]
+id = "theme-sea"
+kind = "theme"
+name = "海盐蓝"
+version = "1.0.0"
+author = "Pear Admin"
+description = "蓝色选中态，浅色侧栏、宽松表格与分栏登录页。"
+
+[theme]
+api = 1
+target = "admin"
+entry = "theme.json"
+preview = "preview.png"

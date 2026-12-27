@@ -1,0 +1,717 @@
+{
+  ".gitignore": {
+    "sha256": "da9f8fe4e8735e307e9e60e15eae8aef1c09a41869be48771ce5ed20dd89edd6",
+    "changes": [
+      [
+        26,
+        0,
+        "/storage/themes/\n"
+      ]
+    ]
+  },
+  "Cargo.lock": {
+    "sha256": "94869e49e2881ef3be50e32178363223eb9052776cb472659a99e9b200912b72",
+    "changes": [
+      [
+        125,
+        0,
+        "[[package]]\nname = \"arbitrary\"\nversion = \"1.5.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed\"\ndependencies = [\n \"derive_arbitrary\",\n]\n\n"
+      ],
+      [
+        239,
+        0,
+        "[[package]]\nname = \"aws-lc-rs\"\nversion = \"1.20.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"2dbbdc8722ddc7f6da71858a981715a41419aec33c97fee383567cece1b67ba8\"\ndependencies = [\n \"aws-lc-sys\",\n \"zeroize\",\n]\n\n[[package]]\nname = \"aws-lc-sys\"\nversion = \"0.48.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"82ec955e13eec806cd038e664fd67b891ed5df90d973b525ce6b61464f0e2563\"\ndependencies = [\n \"cc\",\n \"cmake\",\n \"dunce\",\n \"pkg-config\",\n]\n\n"
+      ],
+      [
+        755,
+        0,
+        "[[package]]\nname = \"bytemuck\"\nversion = \"1.25.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797\"\n\n"
+      ],
+      [
+        761,
+        0,
+        "[[package]]\nname = \"byteorder-lite\"\nversion = \"0.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"8f1fe948ff07f4bd06c30984e69f5b4899c516a3ef74f34df92a2df2ab535495\"\n\n"
+      ],
+      [
+        823,
+        0,
+        " \"jobserver\",\n \"libc\",\n"
+      ],
+      [
+        920,
+        0,
+        "[[package]]\nname = \"cmake\"\nversion = \"0.1.58\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"c0f78a02292a74a88ac736019ab962ece0bc380e3f977bf72e376c5d78ff0678\"\ndependencies = [\n \"cc\",\n]\n\n"
+      ],
+      [
+        1168,
+        0,
+        "[[package]]\nname = \"derive_arbitrary\"\nversion = \"1.5.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"1b034bd7d5f032402a2479444dcc6f74e36a03f31854d41680fb240ef682a1ac\"\ndependencies = [\n \"proc-macro2\",\n \"quote\",\n \"syn 3.0.10\",\n]\n\n"
+      ],
+      [
+        1222,
+        0,
+        "[[package]]\nname = \"dunce\"\nversion = \"1.0.5\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813\"\n\n"
+      ],
+      [
+        1397,
+        0,
+        "[[package]]\nname = \"fs2\"\nversion = \"0.4.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"9564fc758e15025b46aa6643b1b77d047d1a56a1aea6e01002ac0c7026876213\"\ndependencies = [\n \"libc\",\n \"winapi\",\n]\n\n"
+      ],
+      [
+        1848,
+        0,
+        "[[package]]\nname = \"image\"\nversion = \"0.25.10\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104\"\ndependencies = [\n \"bytemuck\",\n \"byteorder-lite\",\n \"image-webp\",\n \"moxcms\",\n \"num-traits\",\n \"png\",\n \"zune-core\",\n \"zune-jpeg\",\n]\n\n[[package]]\nname = \"image-webp\"\nversion = \"0.2.5\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"7c8d2831f3eb9706eeac62164959a288f12c047a3c53b353c6c00d5d60eb5c7f\"\ndependencies = [\n \"byteorder-lite\",\n \"quick-error\",\n]\n\n"
+      ],
+      [
+        2127,
+        0,
+        "[[package]]\nname = \"jobserver\"\nversion = \"0.1.36\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2\"\ndependencies = [\n \"getrandom 0.4.4\",\n \"libc\",\n]\n\n"
+      ],
+      [
+        2956,
+        0,
+        "[[package]]\nname = \"moxcms\"\nversion = \"0.8.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"c43bc72de2af4ccf9054523f29f90a5d5358c7fa55b10cbed92de2208ba71191\"\ndependencies = [\n \"num-traits\",\n \"pxfm\",\n]\n\n"
+      ],
+      [
+        3144,
+        0,
+        " \"anyhow\",\n \"fs2\",\n \"hex\",\n \"image\",\n"
+      ],
+      [
+        3150,
+        0,
+        " \"semver\",\n"
+      ],
+      [
+        3152,
+        0,
+        " \"sha2\",\n"
+      ],
+      [
+        3153,
+        0,
+        " \"tempfile\",\n"
+      ],
+      [
+        3155,
+        0,
+        " \"toml\",\n"
+      ],
+      [
+        3156,
+        0,
+        " \"ureq\",\n"
+      ],
+      [
+        3158,
+        0,
+        " \"zip\",\n"
+      ],
+      [
+        3191,
+        0,
+        "[[package]]\nname = \"pkg-config\"\nversion = \"0.3.34\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548\"\n\n"
+      ],
+      [
+        3304,
+        0,
+        "[[package]]\nname = \"pxfm\"\nversion = \"0.2.4\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"26c301690eb006f320690710c034b16ae9951e083276b5c0adc6dce26be3d1ae\"\n\n[[package]]\nname = \"quick-error\"\nversion = \"2.0.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"a993555f31e5a609f617c12db6250dedcac1b0a85076912c436e6fc9b2c8e6a3\"\n\n"
+      ],
+      [
+        3552,
+        0,
+        " \"aws-lc-rs\",\n"
+      ],
+      [
+        3615,
+        0,
+        " \"aws-lc-rs\",\n"
+      ],
+      [
+        3738,
+        0,
+        "[[package]]\nname = \"serde_spanned\"\nversion = \"1.1.3\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"9c187e0a369471c550af028cba56d4f4fa2a489ad28151ae95a4d340a2a8b782\"\ndependencies = [\n \"serde_core\",\n]\n\n"
+      ],
+      [
+        4209,
+        0,
+        "[[package]]\nname = \"toml\"\nversion = \"0.9.12+spec-1.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"cf92845e79fc2e2def6a5d828f0801e29a2f8acc037becc5ab08595c7d5e9863\"\ndependencies = [\n \"indexmap\",\n \"serde_core\",\n \"serde_spanned\",\n \"toml_datetime\",\n \"toml_parser\",\n \"toml_writer\",\n \"winnow 0.7.15\",\n]\n\n[[package]]\nname = \"toml_datetime\"\nversion = \"0.7.5+spec-1.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"92e1cfed4a3038bc5a127e35a2d360f145e1f4b971b551a2ba5fd7aedf7e1347\"\ndependencies = [\n \"serde_core\",\n]\n\n[[package]]\nname = \"toml_parser\"\nversion = \"1.1.7+spec-1.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"0bb28d6e049a9766c3bd91a8326e6179f5b132dec87906bb97018ef7a2f3431a\"\ndependencies = [\n \"winnow 1.0.5\",\n]\n\n[[package]]\nname = \"toml_writer\"\nversion = \"1.2.0+spec-1.1.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a\"\n\n"
+      ],
+      [
+        4457,
+        0,
+        "[[package]]\nname = \"ureq\"\nversion = \"3.6.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"d14ef2a0a9a4a8ae4425f87bf7e33a29dcbb7ccfa382d5becaae62dca7e588a4\"\ndependencies = [\n \"base64\",\n \"log\",\n \"percent-encoding\",\n \"rustls\",\n \"rustls-pki-types\",\n \"ureq-proto\",\n \"utf8-zero\",\n \"webpki-roots\",\n]\n\n[[package]]\nname = \"ureq-proto\"\nversion = \"0.7.2\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"cab9375d563e483ef4fa1268fbd7c0fefc0e39598920872e1e7eff4f05210b57\"\ndependencies = [\n \"base64\",\n \"http\",\n \"httparse\",\n \"log\",\n]\n\n"
+      ],
+      [
+        4475,
+        0,
+        "[[package]]\nname = \"utf8-zero\"\nversion = \"0.8.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e\"\n\n"
+      ],
+      [
+        4932,
+        0,
+        "[[package]]\nname = \"winnow\"\nversion = \"0.7.15\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945\"\n\n[[package]]\nname = \"winnow\"\nversion = \"1.0.5\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef\"\n\n"
+      ],
+      [
+        5097,
+        0,
+        "[[package]]\nname = \"zip\"\nversion = \"4.6.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"caa8cd6af31c3b31c6631b8f483848b91589021b28fffe50adada48d4f4d2ed1\"\ndependencies = [\n \"arbitrary\",\n \"crc32fast\",\n \"flate2\",\n \"indexmap\",\n \"memchr\",\n \"zopfli\",\n]\n\n"
+      ],
+      [
+        5108,
+        0,
+        "\n[[package]]\nname = \"zopfli\"\nversion = \"0.8.4\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"aaf7fc5d30c28483d93805c4a5e12b05bbb52407fa67c5f8bd552374cd01fb11\"\ndependencies = [\n \"bumpalo\",\n \"crc32fast\",\n \"log\",\n \"simd-adler32\",\n]\n\n[[package]]\nname = \"zune-core\"\nversion = \"0.5.6\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"7a0c9618cb48dd637f299644aee840956c4e0a4c758e53740bed4f0a780c595a\"\n\n[[package]]\nname = \"zune-jpeg\"\nversion = \"0.5.19\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"e39092388c778273591853da532df6a144145767ed5e4f7ab7c909e1bd59ca15\"\ndependencies = [\n \"zune-core\",\n]\n"
+      ]
+    ]
+  },
+  "Cargo.toml": {
+    "sha256": "acb9ed8071e4984bf600a435b725c5bb7681ced51524dc310c159f72e6763198",
+    "changes": [
+      [
+        12,
+        0,
+        "anyhow = \"1\"\nfs2 = \"0.4\"\nhex = \"0.4\"\nimage = { version = \"0.25.10\", default-features = false, features = [\"png\", \"webp\", \"jpeg\"] }\nsemver = \"1\"\nsha2 = \"0.11\"\ntempfile = \"3\"\ntoml = \"0.9\"\nureq = { version = \"3.6\", default-features = false, features = [\"rustls\"] }\nzip = { version = \"4\", default-features = false, features = [\"deflate\"] }\n"
+      ]
+    ]
+  },
+  "database/migrations/2026_12_28_000001_theme_permissions.rs": {
+    "sha256": "6b53f08ca6f25bcc6b85e3a803acdc4243c4d7856359f8bba7b58a099a06c7e2",
+    "changes": [
+      [
+        0,
+        0,
+        "use laravel::db::Transaction;\n\npub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {\n    crate::seeders::themes::ensure_permissions(tx).await\n}\n"
+      ]
+    ]
+  },
+  "database/seeders/mod.rs": {
+    "sha256": "ed28079c9cc01d7ed68d756a39ec3e18fbf9dd4374c5e1c7a094d461b6ee417e",
+    "changes": [
+      [
+        19,
+        0,
+        "pub(crate) mod themes;\n"
+      ]
+    ]
+  },
+  "database/seeders/themes.rs": {
+    "sha256": "605fb00b9cb2af5ea519071e1dc454ac738998bd3700e92ca510286976e13cbe",
+    "changes": [
+      [
+        0,
+        0,
+        "use laravel::db::Transaction;\n\n// Existing deployments may have allocated the starter's IDs to custom menus.\n// Resolve by permission code and let the database allocate IDs on upgrade.\npub async fn ensure_permissions(tx: &mut Transaction<'_>) -> laravel::Result<()> {\n    let collision = tx\n        .query(\n            \"SELECT p.id FROM admin_power p LEFT JOIN pear_plugin_powers owner ON owner.power_id=p.id\n         WHERE (p.code LIKE 'system:theme:%' OR p.url LIKE '/system/theme/%' OR p.url='/system/theme')\n         AND (owner.power_id IS NOT NULL OR p.code IS NULL OR NOT (\n             (p.code='system:theme:main' AND p.type='1' AND p.url='/system/theme/' AND p.parent_id=1)\n             OR (p.code IN ('system:theme:preview','system:theme:install','system:theme:apply','system:theme:remove')\n                 AND p.type='2' AND COALESCE(p.url,'')='' AND p.parent_id IN\n                    (SELECT id FROM admin_power WHERE code='system:theme:main'))\n         ) OR p.parent_id IS NULL OR p.type IS NULL OR (p.code='system:theme:main' AND p.url IS NULL))\n         LIMIT 1\",\n        )\n        .scalar::<i64>()\n        .await?;\n    let reserved = tx\n        .query(\n            \"SELECT permission_key FROM pear_plugin_powers\n        WHERE permission_key LIKE 'code:system:theme:%' LIMIT 1\",\n        )\n        .select_one()\n        .await?;\n    let duplicates = tx\n        .query(\n            \"SELECT code FROM admin_power WHERE code LIKE 'system:theme:%'\n        GROUP BY code HAVING COUNT(*) > 1 LIMIT 1\",\n        )\n        .select_one()\n        .await?;\n    if collision.is_some() || reserved.is_some() || duplicates.is_some() {\n        return Err(laravel::Error::new(\n            422,\n            std::io::Error::other(\"系统主题路由或权限已被占用，请先核对并迁移旧插件菜单和授权\"),\n        ));\n    }\n    let menu = \"SELECT id FROM admin_power WHERE code='system:theme:main' ORDER BY id LIMIT 1\";\n    if tx.query(menu).scalar::<i64>().await?.is_none() {\n        tx.query(\"INSERT INTO admin_power (name, type, code, url, open_type, parent_id, icon, sort, enable)\n            VALUES ('主题管理','1','system:theme:main','/system/theme/','_iframe',1,'layui-icon layui-icon-theme',15,1)\")\n            .statement().await?;\n    }\n    let parent = tx\n        .query(menu)\n        .scalar::<i64>()\n        .await?\n        .ok_or_else(|| laravel::abort(500))?;\n    for (position, (key, name)) in [\n        (\"preview\", \"预览主题\"),\n        (\"install\", \"安装主题\"),\n        (\"apply\", \"应用主题\"),\n        (\"remove\", \"卸载主题\"),\n    ]\n    .into_iter()\n    .enumerate()\n    {\n        let sort = position as i64 + 1;\n        let code = format!(\"system:theme:{key}\");\n        if laravel::db::query!(tx, \"SELECT id FROM admin_power WHERE code={code} LIMIT 1\")\n            .scalar::<i64>()\n            .await?\n            .is_none()\n        {\n            laravel::db::query!(\n                tx,\n                \"INSERT INTO admin_power (name, type, code, url, open_type, parent_id, icon, sort, enable)\n                VALUES ({name},'2',{code},'','',{parent},'',{sort},1)\"\n            )\n            .statement()\n            .await?;\n        }\n    }\n    Ok(())\n}\n"
+      ]
+    ]
+  },
+  "src/console/pear_admin.rs": {
+    "sha256": "c89f7fbf15668ab930e215b7a3e9889022e483f47a145657c3446643381fefc9",
+    "changes": [
+      [
+        80,
+        3,
+        "    let result = async {\n        let counts = match source {\n            Some(source) => pear::import_counts(&mut tx, source, force).await?,\n            None => crate::plugins::data::initialize(&mut tx, force).await?,\n        };\n        crate::seeders::themes::ensure_permissions(&mut tx).await?;\n        Ok(counts)\n    }\n    .await;\n    let counts = match result {\n        Ok(counts) => counts,\n        Err(error) => {\n            tx.rollback().await?;\n            return Err(error);\n        }\n"
+      ]
+    ]
+  },
+  "public/static/system/admin/css/theme.css": {
+    "sha256": "febf8981fa3a3a7b9d101c0bf95a1660459073aca6e8ae1d57079d8ede39687d",
+    "changes": [
+      [
+        0,
+        0,
+        "/* Bare Pear keeps its original CSS. Project themes opt in to these component tokens. */\n[data-pear-managed] {\n    --pear-spacing: 10px;\n    --pear-sidebar: #28333e;\n    --pear-sidebar-text: #eff3fa;\n    --pear-sidebar-active: var(--pear-primary);\n    --pear-sidebar-on-active: var(--pear-on-primary);\n    color-scheme: light;\n}\n[data-pear-managed][data-pear-mode=\"dark\"] { color-scheme: dark; --pear-sidebar: #151e2c; }\n[data-pear-managed][data-pear-navigation=\"side-light\"] {\n    --pear-sidebar: var(--pear-surface);\n    --pear-sidebar-text: var(--pear-text);\n    --pear-sidebar-active: var(--pear-selected);\n    --pear-sidebar-on-active: var(--pear-link);\n}\n[data-pear-managed][data-pear-density=\"compact\"] { --pear-spacing: 7px; }\n[data-pear-managed][data-pear-density=\"comfortable\"] { --pear-spacing: 13px; }\n\n.pear-admin .layui-header [hidden] { display: none !important; }\n.pear-top-menu { display: none; }\n.pear-top-menu :is(button,summary), #pear-appearance :is(button,summary) {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    background: transparent;\n    border: 0;\n    color: inherit;\n    font: inherit;\n    line-height: 1.5;\n    padding: 10px 14px;\n    text-align: left;\n    cursor: pointer;\n    white-space: nowrap;\n    list-style: none;\n    border-radius: var(--global-border-radius);\n}\n.pear-top-menu summary::-webkit-details-marker, #pear-appearance summary::-webkit-details-marker { display: none; }\n.pear-top-menu summary::after {\n    margin-left: 10px;\n    width: 6px;\n    height: 6px;\n    border: solid currentColor;\n    border-width: 0 1.5px 1.5px 0;\n    content: \"\";\n    transform: translateY(-2px) rotate(45deg);\n}\n.pear-top-menu details[open] > summary::after { transform: translateY(2px) rotate(225deg); }\n.pear-top-menu details, #pear-appearance details { position: relative; }\n.pear-top-menu > details > div, #pear-appearance details > div {\n    position: absolute;\n    top: calc(100% + 5px);\n    width: max-content;\n    min-width: 164px;\n    max-width: min(350px, 80vw);\n    max-height: min(68vh, 600px);\n    overflow-y: auto;\n    z-index: 10001;\n    padding: 8px;\n    box-shadow: 0 6px 20px rgb(0 10 25 / 14%);\n    border: 1px solid var(--pear-border);\n    border-radius: var(--global-border-radius);\n    background: var(--pear-surface);\n}\n.pear-top-menu details details div { padding-left: 14px; }\n.pear-top-menu div :is(button,summary), #pear-appearance button {\n    width: 100%;\n    overflow-wrap: anywhere;\n    white-space: normal;\n    box-sizing: border-box;\n}\n.pear-top-menu :is(button,summary):hover, #pear-appearance :is(button,summary):hover { background: var(--pear-hover); }\n.pear-top-menu [aria-current], .pear-top-menu details[open] > summary, #pear-appearance button[aria-pressed=\"true\"] {\n    color: var(--pear-link);\n    background: var(--pear-selected);\n}\n#pear-appearance summary { padding: 12px 16px; font-size: 18px; }\n#pear-appearance details > div { right: 0; min-width: 130px; }\n[data-pear-managed] body :is(a,button,summary,input,textarea,select,[tabindex]):focus-visible {\n    outline: 2px solid var(--pear-focus);\n    outline-offset: 2px;\n}\n@media (min-width: 769px) {\n    [data-pear-navigation=\"top\"] .pear-admin :is(.layui-side,#control,.collapse) { display: none !important; }\n    [data-pear-navigation=\"top\"] .pear-admin :is(.layui-header,.layui-body,.layui-footer) { left: 0; width: 100%; }\n    [data-pear-navigation=\"top\"] .pear-admin .layui-header {\n        display: flex; align-items: center; z-index: 1001; transition: none;\n    }\n    [data-pear-navigation=\"top\"] .layui-header :is(.layui-layout-left,.layui-layout-right) {\n        position: static !important; flex: none; padding-inline: 6px;\n    }\n    [data-pear-navigation=\"top\"] .pear-admin .layui-header .layui-logo {\n        display: flex;\n        align-items: center;\n        min-width: 112px;\n        width: auto;\n        max-width: min(24vw, 300px);\n        padding-inline: 18px 10px;\n        border: 0;\n        background: none !important;\n    }\n    [data-pear-navigation=\"top\"] .pear-admin .layui-header .layui-logo .title {\n        color: var(--pear-link) !important;\n        top: 0;\n        margin: 0;\n        overflow: hidden;\n        text-overflow: ellipsis;\n        white-space: nowrap;\n    }\n    [data-pear-navigation=\"top\"] .pear-top-menu {\n        display: flex;\n        align-items: center;\n        min-width: 0;\n        flex: 1;\n        gap: 3px;\n        color: var(--pear-text);\n    }\n    .pear-top-menu > * { flex: none; }\n    .pear-top-menu > button, .pear-top-menu > details > summary { max-width: 214px; overflow: hidden; }\n}\n@media (pointer: coarse) {\n    .pear-top-menu :is(button, summary), #pear-appearance :is(button,summary) { min-height: 44px; }\n}\n\n/* Keep tab and layer dimensions managed by Pear. Only the page insets and row rhythm change. */\n[data-pear-managed] :is(body,.pear-container,.layui-body,.loader-wrapper,.pear-tab-page-loading,.pear-page-loading) {\n    background-color: var(--pear-background) !important;\n    color: var(--pear-text);\n}\n[data-pear-managed] .pear-container { padding: var(--pear-spacing); }\n[data-pear-managed] .pear-admin :is(.layui-header,.layui-footer),\n[data-pear-managed] .pear-admin .layui-body .layui-tab :is(.layui-tab-title,.layui-tab-title li,.layui-tab-control li,.layui-nav-child.layui-anim),\n[data-pear-managed] .pear-admin .layui-header .layui-nav .layui-nav-child,\n[data-pear-managed] :is(.layui-card,.layui-layer,.layui-layer-title,.layui-form-select dl,.layui-table,.layui-table-fixed,.layui-laypage a,.layui-laypage span,.layui-laypage select,.layui-laypage input,.menu-search-list li,.pear-tab-page-menu ul,.layui-panel,.layui-elem-quote) {\n    background-color: var(--pear-surface) !important;\n    color: var(--pear-text) !important;\n    border-color: var(--pear-border) !important;\n}\n[data-pear-managed] .pear-admin .layui-header .layui-nav .layui-nav-item > a,\n[data-pear-managed] .pear-admin :is(.layui-nav-child a,.layui-tab-title li,.layui-tab-control li,.layui-tab-title li i),\n[data-pear-managed] :is(.layui-text,.layui-text h2,.layui-card-body,.layui-card-header,.layui-layer .layui-layer-content,.layui-layer .layui-layer-title,.layui-form-label,.layui-layer-setwin a,.layui-form-checkbox span,.layui-form-checkbox > div,.layui-form-radio,.top-panel-number,.layui-table-tool-self > div,.layui-tab-title li,.layui-input-prefix,.layui-input-suffix) {\n    color: var(--pear-text) !important;\n    border-color: var(--pear-border) !important;\n}\n[data-pear-managed] .pear-admin .layui-side :is(.layui-logo,.layui-side-scroll,.layui-nav-tree,.layui-nav-tree .layui-nav-child) {\n    background: var(--pear-sidebar) !important;\n}\n[data-pear-managed] .pear-admin .layui-side .layui-side-scroll .layui-nav .layui-nav-item :is(a,.layui-nav-more),\n[data-pear-managed] .pear-admin .layui-side .layui-logo .title { color: var(--pear-sidebar-text) !important; }\n[data-pear-managed] .pear-admin .layui-side .layui-nav .layui-nav-item a:hover { background: rgb(135 146 163 / 18%) !important; }\n[data-pear-managed] .pear-admin .layui-side .layui-side-scroll .layui-nav .layui-this > a,\n[data-pear-managed] .pear-admin .layui-side .layui-side-scroll .layui-nav .layui-nav-child dd.layui-this > a {\n    color: var(--pear-sidebar-on-active) !important;\n    background: var(--pear-sidebar-active) !important;\n}\n[data-pear-managed] :is(.layui-card,.layui-layer,.layui-btn,.layui-input,.layui-textarea,.layui-table-view,.layui-form-select dl) {\n    border-radius: var(--global-border-radius) !important;\n}\n[data-pear-managed] .layui-card-body { padding-block: var(--pear-spacing); }\n[data-pear-managed] .layui-form > .bottom { background: var(--pear-surface); border-color: var(--pear-border); }\n[data-pear-managed] .layui-layer-iframe { overflow: hidden; }\n[data-pear-managed] :is(.layui-table-view,.layui-table td,.layui-table th,.layui-table-page,.layui-table-header,.layui-table-tool,.layui-table-total,.layui-tab-title,.layui-tab-title li,.layui-form-select dl) {\n    border-color: var(--pear-border) !important;\n}\n[data-pear-managed] .layui-table-view .layui-table :is(td,th) { padding-block: calc(var(--pear-spacing) - 5px); }\n[data-pear-managed] :is(.layui-table thead tr,.layui-table-header,.layui-table-tool,.layui-table-total,.layui-table[lay-even] tr:nth-child(even)) {\n    background-color: var(--pear-background) !important;\n    color: var(--pear-text);\n}\n[data-pear-managed] body :is(.layui-table tbody tr:hover,.layui-table-hover,.layui-form-select dd:hover,.layui-nav-child dd a:hover,.menu-search-list li:hover) {\n    background-color: var(--pear-hover) !important;\n    color: var(--pear-text) !important;\n}\n[data-pear-managed] :is(.layui-form-select dd.layui-this,.layui-table-click,.layui-table-checked,.layui-tab-title .layui-this) {\n    color: var(--pear-link) !important;\n    background-color: var(--pear-selected) !important;\n}\n[data-pear-managed] body :is(.layui-input,.layui-textarea,.layui-select) {\n    background-color: var(--pear-surface);\n    border-color: var(--pear-border) !important;\n    color: var(--pear-text);\n}\n[data-pear-managed] body :is(.layui-input,.layui-textarea,.layui-select):focus { border-color: var(--pear-focus) !important; }\n[data-pear-managed] :is(.layui-input,.layui-textarea)::placeholder { color: var(--pear-muted); }\n[data-pear-managed] :is(.layui-form-mid,.layui-word-aux,.layui-table-none,.layui-edge) { color: var(--pear-muted) !important; }\n[data-pear-managed] :is(.layui-btn,.layui-layer-btn0,.layui-form-onswitch,.layui-laypage-em),\n[data-pear-managed] .layui-form-checked[lay-skin=\"primary\"] > i {\n    color: var(--pear-on-primary) !important;\n    background: var(--pear-primary) !important;\n    border-color: var(--pear-primary) !important;\n}\n[data-pear-managed] :is(.layui-form-onswitch em,.layui-laypage-curr em,.pear-collapsed-pe a) { color: var(--pear-on-primary) !important; }\n[data-pear-managed] .layui-form-onswitch i { background-color: var(--pear-on-primary) !important; }\n[data-pear-managed] .layui-table .layui-btn i { color: inherit !important; }\n[data-pear-managed] body :is(.layui-btn-primary,.layui-layer-btn a:not(.layui-layer-btn0)) {\n    background: var(--pear-surface) !important;\n    color: var(--pear-text) !important;\n    border-color: var(--pear-border) !important;\n}\n[data-pear-managed] body .layui-btn-danger {\n    background: var(--pear-danger) !important;\n    border-color: var(--pear-danger) !important;\n    color: var(--pear-on-danger) !important;\n}\n[data-pear-managed] body .layui-btn-warm {\n    background: var(--pear-warning) !important;\n    border-color: var(--pear-warning) !important;\n    color: var(--pear-on-warning) !important;\n}\n[data-pear-managed] body .layui-btn-disabled { color: var(--pear-disabled) !important; background: var(--pear-background) !important; }\n[data-pear-managed] :is(.layui-form-danger,.layui-form-danger:focus) { border-color: var(--pear-danger) !important; }\n[data-pear-managed] :is(.layui-font-red,.layui-form-required) { color: var(--pear-danger) !important; }\n[data-pear-managed] .layui-font-green { color: var(--pear-success) !important; }\n[data-pear-managed] .layui-font-orange { color: var(--pear-warning) !important; }\n[data-pear-managed] :is(.layui-text a:not(.layui-btn),.layui-form-radioed i,.layui-tab-brief .layui-this) { color: var(--pear-link) !important; }\n\n/* The authenticated app and public login use the same palette, never a package-supplied document. */\n[data-pear-managed] .login-page { background: var(--pear-background) !important; align-items: safe center; }\n[data-pear-managed] .login-page > .layui-row {\n    background: var(--pear-surface);\n    border: 1px solid var(--pear-border);\n    border-radius: var(--global-border-radius);\n    overflow: hidden;\n    flex: none;\n}\n[data-pear-managed] .login-page :is(.login-form,.form-center,.login-bg) { border-radius: 0; background: var(--pear-surface); }\n[data-pear-managed] .login-page .login-bg { background: var(--pear-hover); }\n[data-pear-managed] .login-page .login-bg-img { max-height: 96%; object-fit: contain; }\n[data-pear-managed] .login-page .top-log-title span { color: var(--pear-link); overflow-wrap: anywhere; }\n[data-pear-managed] .login-page .top-desc { color: var(--pear-muted); }\n[data-pear-managed] .login-page .greenText { color: var(--pear-link); }\n[data-pear-managed] .login-page .layui-input-wrap .layui-icon { color: var(--pear-muted); }\n[data-pear-login=\"center\"] .login-page > .layui-row { max-width: 470px; height: 530px; }\n[data-pear-login=\"center\"] .login-bg { display: none; }\n[data-pear-login=\"center\"] .login-page .login-form { width: 100%; }\n@media (max-width: 500px) {\n    [data-pear-managed] .login-page .top-log-title span { font-size: 24px; }\n    [data-pear-managed] .login-page :is(.form-center-box,.layui-form) { width: 100%; }\n    [data-pear-managed] .login-page .form-center { padding-inline: 16px; }\n    [data-pear-managed] .login-page .verification-text { min-width: 0; flex: 1; }\n}\n"
+      ]
+    ]
+  },
+  "public/static/system/admin/css/theme-manager.css": {
+    "sha256": "3dfeffd93bf28aa25da3166213e1e550f98704a56f203290ab9a8a8e145b1197",
+    "changes": [
+      [
+        0,
+        0,
+        "/* The manager is also reachable outside the admin frame. */\n.theme-manager {\n    --accent: var(--pear-link, #13724e);\n    --action: var(--pear-primary, #13724e);\n    --on-action: var(--pear-on-primary, white);\n    --surface: var(--pear-surface, white);\n    --page: var(--pear-background, #f3f5f7);\n    --ink: var(--pear-text, #213042);\n    --muted: var(--pear-muted, #596778);\n    --line: var(--pear-border, #e0e5eb);\n    --radius: var(--global-border-radius, 6px);\n    background: var(--page);\n    color: var(--ink);\n    font: 14px/1.5 system-ui, sans-serif;\n}\n:root:not([data-pear-managed]) .theme-manager {\n    --accent: #13724e;\n    --action: #13724e;\n    --on-action: white;\n    --radius: 7px;\n}\n:root:not([data-pear-managed])[data-pear-mode=\"dark\"] .theme-manager {\n    --accent: #80d7ac;\n    --action: #80d7ac;\n    --on-action: #111b2a;\n    color-scheme: dark;\n}\n.theme-manager [hidden] { display: none !important; }\n.theme-manager * { box-sizing: border-box; }\n.theme-manager main {\n    margin: 12px auto;\n    padding: 20px 24px;\n    width: min(1340px, calc(100% - 24px));\n    background: var(--surface);\n    border-radius: var(--radius);\n    overflow-wrap: anywhere;\n}\n.theme-manager :is(header,footer,.actions,.tabs,.summary,#notice,.swatch,label,label > span) {\n    display: flex;\n    align-items: center;\n    gap: 10px;\n}\n.theme-manager :is(header,footer,.actions,.summary,#notice) { flex-wrap: wrap; }\n.theme-manager :is(h1,h2,h3) { font-weight: 620; line-height: 1.4; }\n.theme-manager h1 { font-size: 20px; }\n.theme-manager h2 { font-size: 17px; }\n.theme-manager h3 { font-size: 15px; }\n.theme-manager :is(#current,#byline,#description,#hint,small) { color: var(--muted); font-size: 13px; }\n.theme-manager :is(#notice,#fault) {\n    margin-top: 14px;\n    background: var(--page);\n    padding: 12px 15px;\n    border-radius: var(--radius);\n}\n.theme-manager #fault { color: var(--pear-danger); }\n.theme-manager :is(.actions,#retry,#install,#remove,#forgetRollback,#defaults,#clearColor) { margin-left: auto; }\n.theme-manager :is(select,input,button) {\n    font: inherit;\n    color: inherit;\n    accent-color: var(--action);\n    cursor: pointer;\n}\n.theme-manager :is(select,button,input[type=\"color\"]) {\n    background: var(--surface);\n    border: 1px solid var(--line);\n    border-radius: var(--radius);\n    min-height: 36px;\n    padding: 6px 13px;\n}\n.theme-manager button:enabled:hover { color: var(--accent); border-color: var(--accent); }\n.theme-manager button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }\n.theme-manager button.primary, .theme-manager button.primary:enabled:hover {\n    color: var(--on-action);\n    background: var(--action);\n    border-color: transparent;\n}\n.theme-manager button.primary:enabled:hover { filter: brightness(0.94); }\n.theme-manager button:disabled { opacity: .5; cursor: default; }\n.theme-manager #library .tabs { gap: 22px; margin: 9px 0 14px; border-bottom: 1px solid var(--line); }\n.theme-manager .tabs button {\n    color: var(--muted);\n    padding: 10px 1px;\n    border: 0;\n    border-bottom: 2px solid transparent;\n    border-radius: 0;\n}\n.theme-manager .tabs [aria-pressed=true] { border-color: var(--accent); color: var(--accent); font-weight: 600; }\n.theme-manager #choices {\n    display: grid;\n    gap: 12px;\n    grid-template-columns: repeat(auto-fill,minmax(min(250px,100%),1fr));\n    max-height: 235px;\n    padding: 4px;\n    margin-inline: -4px;\n    overflow: auto;\n}\n.theme-manager .choice {\n    display: grid;\n    grid-template-columns: 36% minmax(0,1fr);\n    align-items: center;\n    gap: 12px;\n    text-align: left;\n    padding: 9px;\n}\n.theme-manager .choice[aria-pressed=true] {\n    border-color: var(--accent);\n    box-shadow: inset 0 0 0 1px var(--accent);\n    background: color-mix(in srgb, var(--action) 5%, var(--surface));\n}\n.theme-manager .choice :is(strong,small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.theme-manager .choice strong { font-size: 15px; font-weight: 620; margin-bottom: 4px; }\n.theme-manager .thumb {\n    display: grid;\n    width: 100%;\n    aspect-ratio: 1.55;\n    border: 1px solid var(--line);\n    border-radius: min(5px,var(--radius));\n    overflow: hidden;\n    background: var(--page);\n}\n.theme-manager .thumb:empty {\n    background:\n        linear-gradient(#5fb878 0 0) 0 32%/23% 13% no-repeat,\n        linear-gradient(#28333e 0 0) left/23% 100% no-repeat,\n        linear-gradient(white 0 0) top/100% 13% no-repeat,\n        linear-gradient(#d1dbdf 0 0) 75% 82%/55% 4% no-repeat,\n        linear-gradient(#d1dbdf 0 0) 75% 66%/55% 4% no-repeat,\n        linear-gradient(#5fb878 0 0) 37% 35%/14% 13% no-repeat,\n        linear-gradient(white 0 0) 88% 73%/64% 68% no-repeat,\n        #f0f3f4;\n}\n.theme-manager .thumb img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }\n.theme-manager #selection { margin-top: 18px; }\n.theme-manager #description { margin-top: 4px; }\n.theme-manager #remove { color: var(--pear-danger); }\n.theme-manager #forgetRollback { color: var(--pear-warning); }\n.theme-manager #screenshot img { display: block; width: min(100%,900px); margin: 18px auto 0; border-radius: var(--radius); }\n.theme-manager #editor {\n    display: grid;\n    grid-template-columns: minmax(0,1fr) 245px;\n    align-items: start;\n    gap: 22px;\n    margin: 15px auto 0;\n}\n.theme-manager aside { display: grid; gap: 11px; }\n.theme-manager :is(.swatch,aside label) { justify-content: space-between; min-height: 36px; }\n.theme-manager select { width: 135px; padding: 6px 8px; }\n.theme-manager input[type=checkbox] { width: 18px; height: 18px; }\n.theme-manager input[type=range] { width: 90px; }\n.theme-manager output { font-size: 13px; width: 38px; text-align: right; font-variant-numeric: tabular-nums; }\n.theme-manager input[type=color] { width: 48px; padding: 2px; }\n.theme-manager :is(#clearColor,#defaults) { padding: 5px; color: var(--accent); font-size: 13px; border: 0; }\n.theme-manager footer { margin-top: 16px; }\n.theme-manager dialog {\n    background: var(--surface);\n    border: 1px solid var(--line);\n    border-radius: var(--radius);\n    color: var(--ink);\n    padding: 24px;\n    width: min(420px, calc(100% - 24px));\n    margin: auto;\n    overflow-wrap: anywhere;\n}\n.theme-manager dialog::backdrop { background: rgb(10 22 38 / 40%); }\n.theme-manager dialog p { margin: 16px auto; white-space: pre-line; line-height: 1.8; }\n.theme-manager dialog .actions { justify-content: end; margin-top: 22px; }\n@media (max-width: 970px) {\n    .theme-manager #editor { grid-template-columns: 1fr; gap: 12px; }\n    .theme-manager aside { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 28px; }\n    .theme-manager aside .summary { grid-column: 1/-1; }\n}\n@media (max-width: 650px) {\n    .theme-manager main { margin: 0; width: 100%; padding: 16px 12px; }\n    .theme-manager aside { grid-template-columns: 1fr; gap: 6px; }\n    .theme-manager #choices { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }\n    .theme-manager .choice { grid-template-columns: 1fr; gap: 6px; }\n    .theme-manager .thumb { max-height: 94px; }\n    .theme-manager .actions { gap: 6px; }\n}\n@media (pointer: coarse) {\n    .theme-manager :is(select,button) { min-height: 44px; }\n}\n"
+      ]
+    ]
+  },
+  "public/static/system/admin/js/theme-manager.js": {
+    "sha256": "ba83547d34b18f31b202f5eb128620aab288095745e4a0ff568c03b26c883428",
+    "changes": [
+      [
+        0,
+        0,
+        "// Only apply and rollback change the live appearance. The sample reads a local draft.\n(() => {\n    const el = id => document.getElementById(id);\n    const modes = matchMedia('(prefers-color-scheme: dark)');\n    const dialog = el('confirm');\n    const controls = ['navigation', 'mode', 'allowPersonal', 'radius', 'density', 'primary'];\n    const same = (a, b) => !!a && !!b && a.id === b.id && a.version === b.version;\n    const can = action => registry.permissions.includes(action);\n    const installed = item => registry.items.find(entry => same(item, entry));\n    const name = item => (installed(item)?.name || item.name || item.id) + ' v' + item.version;\n    const size = bytes => (bytes / 1024).toLocaleString('zh-CN', { maximumFractionDigits: 1 }) + ' KB';\n    const builtin = item => item.id === 'pear';\n    const stale = () => registry?.revision < window.PearThemeSnapshot?.revision;\n    const dirty = () => controls.some(key => original[key] !== draft[key]);\n    let registry, selection, draft = {}, original = {};\n    let market = false;\n    let pending = false;\n    let loadId = 0;\n\n    async function request(path, body) {\n        const options = { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } };\n        if (body) {\n            options.method = 'POST';\n            options.headers['X-CSRF-TOKEN'] = document.querySelector('meta[name=\"csrf-token\"]').content;\n            if (body instanceof FormData) {\n                options.body = body;\n            } else {\n                options.body = JSON.stringify(body);\n                options.headers['Content-Type'] = 'application/json';\n            }\n        }\n        const response = await fetch('/system/theme/' + path, options);\n        const data = await response.json().catch(() => null);\n        if (!response.ok || !data) {\n            const reason = { 401: '请重新登录', 403: '权限不足', 409: '主题已更新，请重新载入后预览' };\n            throw new Error(data?.msg || reason[response.status] || '无法读取主题，请稍后重试');\n        }\n        return data;\n    }\n\n    function notice(text = '', retry = false) {\n        el('notice').hidden = !text;\n        el('message').textContent = text;\n        el('retry').hidden = !retry;\n    }\n\n    function confirmAction(title, details, accept, purge = false) {\n        el('question').textContent = title;\n        el('details').textContent = details;\n        el('agree').textContent = accept;\n        el('purgeOption').hidden = !purge;\n        el('purge').checked = false;\n        dialog.returnValue = '';\n        dialog.showModal();\n        return new Promise(resolve => {\n            dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });\n        });\n    }\n\n    function picture(path, alt) {\n        if (!path) return null;\n        const url = new URL(path, location.href);\n        const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && url.protocol === 'http:';\n        if (url.origin !== location.origin && !(market && (url.protocol === 'https:' || local))) return null;\n        const image = new Image();\n        image.alt = alt;\n        image.referrerPolicy = 'no-referrer';\n        image.loading = 'lazy';\n        image.onerror = () => image.remove();\n        image.src = url.href;\n        return image;\n    }\n\n    function card(item) {\n        const button = document.createElement('button');\n        button.className = 'choice';\n        button.dataset.id = item.id;\n        button.dataset.version = item.version;\n        const thumb = document.createElement('span');\n        thumb.className = 'thumb';\n        const image = picture(item.preview, '');\n        if (image) thumb.append(image);\n        const title = document.createElement('strong');\n        title.textContent = item.name;\n        const caption = document.createElement('small');\n        const current = same(item, registry.active);\n        const status = current ? '使用中' : market ? (installed(item) ? '已安装' : '可安装')\n            : same(item, registry.previous) ? '上一版' : builtin(item) ? '内置' : '已安装';\n        caption.textContent = 'v' + item.version + ' · ' + status;\n        const text = document.createElement('span');\n        text.append(title, caption);\n        button.append(thumb, text);\n        button.onclick = () => select(item);\n        return button;\n    }\n\n    function showItems(items, preferred) {\n        el('choices').replaceChildren(...items.map(card));\n        el('selection').hidden = !items.length;\n        if (items.length) select(items.find(item => same(item, preferred)) || items[0]);\n        else notice('暂无可用主题');\n    }\n\n    function select(item) {\n        selection = item;\n        for (const button of el('choices').children) {\n            button.setAttribute('aria-pressed', String(same(button.dataset, item)));\n        }\n        const current = same(item, registry.active);\n        const preview = !market && can('preview') && !!window.PearThemePreview;\n        const description = item.description || '';\n        const source = market ? size(item.size) : builtin(item) ? '内置'\n            : item.source === 'marketplace' ? '主题市场' : '本地安装';\n        el('title').textContent = name(item);\n        el('byline').textContent = [item.author, item.id, source].filter(Boolean).join(' · ');\n        el('description').hidden = !description || builtin(item);\n        el('description').textContent = description;\n        const removable = !market && can('remove') && !builtin(item) && !current;\n        const reserved = same(item, registry.previous);\n        el('remove').hidden = !removable || reserved;\n        el('forgetRollback').hidden = !removable || !reserved || !can('apply');\n        el('forgetRollback').disabled = stale();\n        el('install').hidden = !market || !can('install') || !!installed(item);\n        el('editor').hidden = !preview;\n        el('draft').hidden = !preview && (market || !can('apply') || current);\n        el('screenshot').hidden = preview || !item.preview;\n        if (!el('screenshot').hidden) {\n            const image = picture(item.preview, item.name + ' 截图');\n            el('screenshot').replaceChildren(...(image ? [image] : []));\n        }\n        original = (current ? registry.active.settings : item.settings) || {};\n        draft = { ...original };\n        if (preview) updateEditor();\n        else {\n            el('apply').hidden = !can('apply');\n            el('apply').disabled = stale();\n            el('hint').textContent = '';\n            el('discard').disabled = false;\n        }\n    }\n\n    function updateEditor() {\n        const theme = selection.theme || {};\n        const layout = theme.layout || {};\n        const current = same(selection, registry.active);\n        const mode = draft.mode || 'light';\n        const view = mode === 'system' ? (modes.matches ? 'dark' : 'light') : mode;\n        const classic = builtin(selection) && !Object.keys(draft).length;\n        const primary = theme[view]?.primary || (classic ? '#5FB878' : view === 'dark' ? '#80D7AC' : '#13724E');\n        el('mode').value = mode;\n        el('allowPersonal').checked = draft.allowPersonal !== false;\n        el('navigation').value = draft.navigation || layout.navigation || 'side-dark';\n        el('density').value = draft.density || layout.density || 'normal';\n        el('radius').value = draft.radius ?? layout.radius ?? 4;\n        el('px').value = el('radius').value + ' px';\n        el('primary').value = draft.primary || primary;\n        el('clearColor').disabled = !draft.primary;\n        el('defaults').disabled = !Object.keys(draft).length;\n        el('discard').disabled = !dirty() && current;\n        el('apply').hidden = !can('apply');\n        el('apply').disabled = (current && !dirty()) || stale();\n        el('apply').textContent = current ? '保存并应用' : '全站启用';\n        el('hint').textContent = current && !dirty() ? '当前主题' : '仅预览，未应用';\n        let projectName;\n        try { projectName = window.parent.document.querySelector('.layui-logo .title')?.textContent; } catch {}\n        window.PearThemePreview.render(el('preview'), {\n            theme: classic ? { light: { primary }, dark: { primary } } : theme,\n            settings: draft, mode: view, image: selection.loginImage, name: projectName || 'Pear Admin',\n        });\n    }\n\n    function showLibrary(list, preferred = list.active) {\n        registry = list;\n        market = false;\n        el('installed').setAttribute('aria-pressed', 'true');\n        el('market').setAttribute('aria-pressed', 'false');\n        el('library').hidden = false;\n        el('upload').hidden = el('market').hidden = !can('install');\n        el('rollback').hidden = !can('apply') || !list.previous;\n        el('current').textContent = '当前 · ' + (list.fault ? '梨青（临时）' : name(list.active));\n        el('fault').hidden = !list.fault;\n        el('fault').textContent = list.fault || '';\n        showItems(list.items, preferred);\n    }\n\n    async function load(online) {\n        if (pending) return;\n        const id = ++loadId;\n        if (online) {\n            market = true;\n            el('installed').setAttribute('aria-pressed', 'false');\n            el('market').setAttribute('aria-pressed', 'true');\n        }\n        el('selection').hidden = true;\n        el('choices').replaceChildren();\n        notice(online ? '正在访问主题市场…' : '正在载入主题…');\n        try {\n            const result = await request(online ? 'market' : 'list');\n            if (id !== loadId) return;\n            notice();\n            if (online) showItems(result.themes);\n            else showLibrary(result);\n        } catch (error) {\n            if (id === loadId) notice(error.message, true);\n        }\n    }\n\n    async function submit(action, data, preferred) {\n        if (pending) return;\n        pending = true;\n        loadId++;\n        const main = document.querySelector('main');\n        main.inert = true;\n        notice('正在处理…');\n        try {\n            const next = await request(action, data);\n            if (action === 'install' && !preferred) {\n                preferred = next.items.find(item => !installed(item));\n            }\n            showLibrary(next, preferred || next.active);\n            await window.PearTheme.refresh(true);\n            const msg = {\n                install: '已安装，请预览后启用', apply: '已全站应用', remove: '已卸载',\n                rollback: '已回退', 'forget-rollback': '已放弃回退，现在可以卸载此版本',\n            };\n            notice(next.fault || msg[action]);\n        } catch (error) {\n            notice(error.message, true);\n        } finally {\n            main.inert = false;\n            pending = false;\n            el('notice').scrollIntoView({ block: 'nearest' });\n        }\n    }\n\n    el('retry').onclick = () => load(market && !stale());\n    el('market').onclick = () => load(true);\n    el('installed').onclick = () => {\n        if (stale()) return load(false);\n        loadId++;\n        notice();\n        showLibrary(registry);\n    };\n    el('upload').onclick = () => el('file').click();\n    el('file').onchange = async () => {\n        const file = el('file').files[0];\n        el('file').value = '';\n        if (!file) return;\n        if (!/\\.zip$/i.test(file.name) || file.size > 8 * 1024 * 1024) {\n            notice('请选择不超过 8 MB 的 ZIP 文件');\n            return;\n        }\n        if (!await confirmAction('安装本地主题', file.name + ' · ' + size(file.size) + '\\n安装后仍使用当前主题。', '安装')) return;\n        const body = new FormData();\n        body.append('file', file);\n        submit('install', body);\n    };\n    el('install').onclick = async () => {\n        const { id, version, author, sha256, size: bytes } = selection;\n        if (await confirmAction('从主题市场安装', [name(selection), author, size(bytes), 'SHA-256 ' + sha256].join('\\n'), '安装')) {\n            submit('install', { id, version, sha256 }, selection);\n        }\n    };\n\n    for (const key of controls) {\n        el(key).oninput = ({ target }) => {\n            draft[key] = key === 'radius' ? Number(target.value) : key === 'allowPersonal' ? target.checked : target.value;\n            updateEditor();\n        };\n    }\n    el('defaults').onclick = () => { draft = {}; updateEditor(); };\n    el('clearColor').onclick = () => { delete draft.primary; updateEditor(); };\n    el('discard').onclick = () => select(installed(registry.active) || registry.items[0]);\n    el('apply').onclick = async () => {\n        const { id, version } = selection;\n        const details = name(registry.active) + ' → ' + name(selection) + '\\n所有用户的后台和登录页将同步切换。';\n        if (await confirmAction('全站应用主题', details, '确认应用')) {\n            submit('apply', { id, version, settings: can('preview') ? draft : null, revision: registry.revision }, selection);\n        }\n    };\n    el('rollback').onclick = async () => {\n        const details = name(registry.active) + ' → ' + name(registry.previous) + '\\n全站恢复到上一版主题和设置。';\n        if (await confirmAction('回退主题', details, '确认回退')) submit('rollback', { revision: registry.revision });\n    };\n    el('forgetRollback').onclick = async () => {\n        const details = '将永久清除 ' + name(registry.previous) + ' 的回退记录。\\n当前主题保持不变，此版本及设置仍会保留。';\n        if (await confirmAction('放弃回退', details, '确认放弃回退')) {\n            submit('forget-rollback', { revision: registry.revision }, selection);\n        }\n    };\n    el('remove').onclick = async () => {\n        const { id, version } = selection;\n        const last = registry.items.filter(item => item.id === id).length === 1;\n        if (!await confirmAction('卸载 ' + name(selection), '默认保留主题设置。', '卸载', last)) return;\n        const purge = el('purge').checked;\n        if (purge && !await confirmAction('清除主题设置', '卸载后无法恢复 ' + name(selection) + ' 的设置。', '清除并卸载')) return;\n        submit('remove', { id, version, purge, revision: registry.revision });\n    };\n    modes.addEventListener('change', () => { if (!el('editor').hidden) updateEditor(); });\n    document.addEventListener('pear:theme', () => {\n        if (!pending && stale()) {\n            notice('主题已更新，请重新载入后预览', true);\n            el('apply').disabled = true;\n            el('forgetRollback').disabled = true;\n        }\n    });\n    load(false);\n})();\n"
+      ]
+    ]
+  },
+  "public/static/system/admin/js/theme-runtime.js": {
+    "sha256": "d24adef232aa5b36a9b3e3102c158d25c2341bf56bf3768a4b355c51042e05a7",
+    "changes": [
+      [
+        0,
+        0,
+        "// Loaded synchronously in the common head, before the login app or any Pear widgets.\n(() => {\n    if (window.PearTheme) return;\n\n    const root = document.documentElement;\n    const defaultTheme = { id: 'pear', revision: 0, theme: {}, settings: {}, scope: 'local' };\n    const system = matchMedia('(prefers-color-scheme: dark)');\n    const narrow = matchMedia('(max-width: 768px)');\n    const signal = 'pear:theme:revision';\n    const safeColor = /^#[\\da-f]{6}$/i;\n    const defaults = {\n        light: {\n            primary: '#13724E', onPrimary: '#FFFFFF', surface: '#FFFFFF', background: '#F2F5F8',\n            text: '#213042', muted: '#596778', border: '#E0E5EB', danger: '#B52A35',\n            success: '#188452', warning: '#9C5204', disabled: '#78828B', chart2: '#61B3C4', chart3: '#BD791F',\n        },\n        dark: {\n            primary: '#80D7AC', onPrimary: '#111B2A', surface: '#1D2937', background: '#121B27',\n            text: '#F2F4FA', muted: '#B8C0D0', border: '#3A4959', danger: '#FF9099',\n            success: '#80D7AC', warning: '#F2BD73', disabled: '#91A0AD', chart2: '#90CFDB', chart3: '#EEBB7D',\n        },\n    };\n    let snapshot = window.PearThemeSnapshot || defaultTheme;\n    let shell;\n    let navigation;\n    let refreshId = 0;\n    let lastLoaded = 0;\n    let navigationData = [];\n    let menuWidth = -1;\n    const memory = new Map();\n    const read = key => {\n        try { return localStorage.getItem(key); }\n        catch { return memory.get(key) ?? null; }\n    };\n    function write(key, value) {\n        try { localStorage.setItem(key, String(value)); }\n        catch { memory.set(key, String(value)); }\n    }\n\n    // Older clients stored preferences at origin scope. Import them once, only for the original Pear theme.\n    const legacyKeys = {\n        'theme-color': /^[1-5]$/,\n        'theme-color-color': /^(?:#[0-9a-f]{6}|darkgray)$/i,\n        'theme-menu': /^(?:light|dark)-theme$/,\n        'theme-header': /^(?:light|dark|auto)-theme$/,\n        'theme-banner': /^(true|false)$/,\n        'auto-head': /^(true|false)$/,\n        'muilt-tab': /^(true|false)$/,\n        'control': /^(true|false)$/,\n        'footer': /^(true|false)$/,\n        dark: /^(true|false)$/,\n    };\n    const prefix = () => 'pear:ui:' + encodeURIComponent(snapshot.scope || 'local') + ':' + snapshot.id + ':';\n    const managed = () => snapshot.id !== 'pear' || Object.keys(snapshot.settings || {}).length !== 0;\n    const preferences = {\n        getItem(key) {\n            const value = read(prefix() + key);\n            if (key === 'appearance') return ['system', 'light', 'dark'].includes(value) ? value : null;\n            return legacyKeys[key]?.test(value) ? value : null;\n        },\n        setItem(key, value) {\n            if (key === 'appearance' || legacyKeys[key]?.test(String(value))) write(prefix() + key, value);\n        },\n    };\n    function importLegacy() {\n        if (managed() || snapshot.scope === 'anonymous' || read('pear:ui:migrated') !== null || snapshot === defaultTheme) return;\n        for (const [key, rule] of Object.entries(legacyKeys)) {\n            const value = read(key);\n            if (rule.test(value) && preferences.getItem(key) === null) preferences.setItem(key, value);\n        }\n        write('pear:ui:migrated', 'true');\n    }\n    function luminance(color) {\n        const [r, g, b] = [1, 3, 5].map(i => {\n            const c = parseInt(color.slice(i, i + 2), 16) / 255;\n            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;\n        });\n        return r * 0.2126 + g * 0.7152 + b * 0.0722;\n    }\n    function palette(mode) {\n        const supplied = snapshot.theme?.[mode] || {};\n        const colors = { ...defaults[mode], ...supplied };\n        const override = snapshot.settings?.primary;\n        if (safeColor.test(override)) {\n            colors.primary = override;\n            colors.onPrimary = luminance(override) > 0.179 ? '#000000' : '#FFFFFF';\n        }\n        if (!managed()) {\n            colors.primary = preferences.getItem('theme-color-color') || (snapshot.scope === 'anonymous' ? '#16BAAA' : '#5FB878');\n            colors.onPrimary = '#FFFFFF';\n        }\n        const primary = luminance(colors.primary);\n        const surface = luminance(colors.surface);\n        colors.link = (Math.max(primary, surface) + 0.05) / (Math.min(primary, surface) + 0.05) >= 4.5\n            ? colors.primary : colors.text;\n        colors.chart1 ||= colors.primary;\n        colors.onDanger = luminance(colors.danger) > 0.179 ? '#000000' : '#FFFFFF';\n        colors.onWarning = luminance(colors.warning) > 0.179 ? '#000000' : '#FFFFFF';\n        colors.focus ||= colors.link;\n        colors.hover ||= 'color-mix(in srgb, var(--pear-primary) 8%, var(--pear-surface))';\n        colors.selected ||= 'color-mix(in srgb, var(--pear-primary) 15%, var(--pear-surface))';\n        return colors;\n    }\n    function loginImage() {\n        const path = snapshot.loginImage;\n        if (!path || !/^\\/[^/\\\\]/.test(path)) return null;\n        const url = new URL(path, location.href);\n        return url.origin === location.origin ? url.href : null;\n    }\n    function activeMode() {\n        if (!managed()) return preferences.getItem('dark') === 'true' ? 'dark' : 'light';\n        const settings = snapshot.settings || {};\n        const personal = settings.allowPersonal === false ? null : preferences.getItem('appearance');\n        const mode = personal || settings.mode || 'light';\n        return mode === 'system' ? (system.matches ? 'dark' : 'light') : mode;\n    }\n\n    function updateShell(dark) {\n        if (!shell) return;\n        shell.isdrak = dark;\n        shell.menuSkin(navigation === 'side-light' ? 'light-theme' : 'dark-theme');\n        shell.headerSkin(managed() ? 'light-theme' : preferences.getItem('theme-header') || 'light-theme');\n        shell.bannerSkin(!managed() && preferences.getItem('theme-banner') === 'true');\n        shell.footer(preferences.getItem('footer') === 'true');\n        document.querySelectorAll('.layui-header .setting').forEach(el => el.hidden = managed());\n        const menu = document.getElementById('pear-appearance');\n        if (menu) {\n            menu.hidden = !managed() || snapshot.settings?.allowPersonal === false;\n            const options = menu.querySelectorAll('button');\n            const value = preferences.getItem('appearance') || '';\n            for (const el of options) el.setAttribute('aria-pressed', String(el.value === value));\n        }\n        renderNavigation();\n    }\n\n    function paint() {\n        const mode = activeMode();\n        const colors = palette(mode);\n        const settings = snapshot.settings || {};\n        const layout = snapshot.theme?.layout || {};\n        const dark = mode === 'dark';\n        const previous = root.dataset.pearNavigation;\n        navigation = managed() ? settings.navigation || layout.navigation || 'side-dark'\n            : preferences.getItem('theme-menu') === 'light-theme' ? 'side-light' : 'side-dark';\n        root.dataset.pearTheme = snapshot.id;\n        root.dataset.pearMode = mode;\n        root.dataset.pearLogin = snapshot.theme?.login?.layout || 'split';\n        root.dataset.pearNavigation = navigation;\n        root.dataset.pearDensity = settings.density || layout.density || 'normal';\n        root.toggleAttribute('data-pear-managed', managed());\n        for (const [key, color] of Object.entries(colors)) {\n            root.style.setProperty('--pear-' + key.replace(/[A-Z]/g, x => '-' + x.toLowerCase()), color);\n        }\n        root.style.setProperty('--global-primary-color', colors.primary);\n        root.style.setProperty('--global-border-radius', (settings.radius ?? layout.radius ?? 4) + 'px');\n        document.body?.classList.toggle('pear-admin-dark', dark);\n        const banner = document.querySelector('body > .login-page .login-bg-img');\n        if (banner) {\n            const fallback = '/static/system/admin/images/banner.png';\n            banner.onerror = () => { banner.onerror = null; banner.src = fallback; };\n            banner.src = loginImage() || fallback;\n        }\n        updateShell(dark);\n        document.dispatchEvent(new CustomEvent('pear:theme', { detail: { mode, colors, snapshot } }));\n        if (previous && previous !== navigation) {\n            // Move only the shell. Editors, open dialogs, and their unsaved inputs keep their DOM.\n            requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));\n        }\n    }\n    function receive(next) {\n        if (!next || !next.id || !Number.isSafeInteger(next.revision)) return;\n        // Revision zero also signals a forced or fault-tolerant fallback to built-in Pear.\n        if (next.revision !== 0 && next.scope === snapshot.scope && next.revision < snapshot.revision) return;\n        snapshot = window.PearThemeSnapshot = next;\n        importLegacy();\n        paint();\n        for (const frame of document.querySelectorAll('iframe')) {\n            try { frame.contentWindow?.PearTheme?.receive(next); }\n            catch { /* The remote marketplace and other origins manage their own appearance. */ }\n        }\n    }\n    function repaint() { receive(snapshot); }\n\n    function owner() {\n        try { return window.parent !== window && window.parent.PearTheme; }\n        catch { return null; }\n    }\n    async function refresh(announce = false) {\n        const parent = owner();\n        if (parent) return parent.refresh(announce);\n        const request = ++refreshId;\n        const response = await fetch('/system/theme/current.json', { cache: 'no-store', credentials: 'same-origin' });\n        if (!response.ok) throw new Error('外观更新失败，请刷新页面');\n        const next = await response.json();\n        if (request === refreshId) {\n            lastLoaded = Date.now();\n            if (next.scope !== snapshot.scope || next.revision !== snapshot.revision || next.id !== snapshot.id) {\n                receive(next);\n            }\n        }\n        if (announce) write(signal, Date.now() + ':' + next.revision);\n    }\n\n    // The top bar mirrors the role-filtered Pear menu and delegates every leaf back to its original link.\n    function makeItem(item) {\n        if (String(item.type) === '0') {\n            const branches = (item.children || []).map(makeItem).filter(Boolean);\n            if (!branches.length) return null;\n            return group(item.title, branches);\n        }\n        if (String(item.type) !== '1') return null;\n        const button = document.createElement('button');\n        button.type = 'button';\n        button.textContent = item.title;\n        button.dataset.id = item.id;\n        button.addEventListener('click', () => {\n            const link = Array.from(document.querySelectorAll('#side a[menu-id]')).find(\n                el => el.getAttribute('menu-id') === String(item.id),\n            );\n            if (!link) return;\n            link.click();\n            const top = button.closest('.pear-top-menu');\n            top.querySelectorAll('details[open]').forEach(el => el.open = false);\n            top.querySelectorAll('[aria-current]').forEach(el => el.removeAttribute('aria-current'));\n            button.setAttribute('aria-current', 'page');\n            const parent = button.closest('.pear-top-menu > details');\n            if (parent) parent.querySelector('summary')?.focus();\n        });\n        return button;\n    }\n    function group(title, children) {\n        const details = document.createElement('details');\n        const summary = document.createElement('summary');\n        summary.textContent = title;\n        const list = document.createElement('div');\n        list.append(...children);\n        details.append(summary, list);\n        return details;\n    }\n    function renderNavigation() {\n        const menu = document.querySelector('.pear-top-menu');\n        if (!menu) return;\n        if (navigation !== 'top' || narrow.matches || !navigationData.length) {\n            menuWidth = -1;\n            menu.replaceChildren();\n            return;\n        }\n        if (menuWidth === menu.clientWidth) return;\n        menuWidth = menu.clientWidth;\n        const children = navigationData.map(makeItem).filter(Boolean);\n        menu.replaceChildren(...children);\n        if (menu.scrollWidth <= menu.clientWidth) return;\n        const overflow = group('更多', []);\n        menu.append(overflow);\n        while (menu.scrollWidth > menu.clientWidth && children.length) {\n            overflow.lastChild.prepend(children.pop());\n        }\n    }\n    function bindNavigation() {\n        const menu = document.querySelector('.pear-top-menu');\n        if (!menu) return;\n        menu.addEventListener('toggle', event => {\n            const target = event.target;\n            if (!target.open || target.parentElement !== menu) return;\n            for (const sibling of menu.children) if (sibling !== target && sibling.open) sibling.open = false;\n            const panel = target.lastElementChild;\n            panel.style.right = panel.getBoundingClientRect().right > document.documentElement.clientWidth - 12 ? '0' : '';\n        }, true);\n        document.addEventListener('click', event => {\n            for (const dropdown of document.querySelectorAll('.pear-top-menu > details[open], #pear-appearance details[open]')) {\n                if (!dropdown.contains(event.target)) dropdown.open = false;\n            }\n        });\n        document.addEventListener('keydown', event => {\n            if (event.key !== 'Escape') return;\n            const dropdown = event.target.closest('details[open]');\n            if (dropdown && dropdown.closest('.pear-top-menu, #pear-appearance')) {\n                dropdown.open = false;\n                dropdown.querySelector('summary').focus();\n            } else if (narrow.matches && !document.body.classList.contains('pear-mini')) {\n                document.querySelector('.pear-cover')?.click();\n                document.querySelector('.pear-collapsed-pe a')?.focus();\n            }\n        });\n        menu.addEventListener('keydown', event => {\n            if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;\n            event.preventDefault();\n            const parent = event.target.closest('.pear-top-menu > details, .pear-top-menu > button');\n            if (event.key === 'ArrowDown' && event.target.tagName === 'SUMMARY') event.target.parentElement.open = true;\n            const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';\n            const targets = Array.from(menu.querySelectorAll(horizontal ? ':scope > button, :scope > details > summary' : 'button, summary'))\n                .filter(el => el.getClientRects().length);\n            const pos = targets.indexOf(horizontal && parent?.tagName === 'DETAILS' ? parent.firstChild : event.target);\n            const shift = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;\n            targets[(pos + shift + targets.length) % targets.length]?.focus();\n        });\n        new ResizeObserver(renderNavigation).observe(menu);\n    }\n    function mount(admin) {\n        shell = admin;\n        const appearance = document.querySelector('#pear-appearance details');\n        appearance?.addEventListener('click', ({ target }) => {\n            if (target.tagName !== 'BUTTON' || snapshot.settings?.allowPersonal === false) return;\n            preferences.setItem('appearance', target.value);\n            appearance.open = false;\n            appearance.querySelector('summary').focus();\n            repaint();\n        });\n        bindNavigation();\n        paint();\n    }\n    function menuReady(items) {\n        navigationData = items;\n        menuWidth = -1;\n        renderNavigation();\n    }\n\n    window.PearTheme = { mount, menuReady, repaint, refresh, receive, preferences, loginImage, managed };\n    importLegacy();\n    paint();\n    document.addEventListener('DOMContentLoaded', () => paint(), { once: true });\n    system.addEventListener('change', () => paint());\n    window.addEventListener('storage', ({ key }) => {\n        if (key === signal) {\n            if (!owner()) refresh().catch(() => {});\n        } else if (key?.startsWith(prefix())) paint();\n    });\n    const check = () => {\n        if (!document.hidden && !owner() && Date.now() - lastLoaded > 2000) refresh().catch(() => {});\n    };\n    document.addEventListener('visibilitychange', check);\n    window.addEventListener('focus', check);\n    window.addEventListener('pageshow', event => { if (event.persisted) check(); });\n})();\n"
+      ]
+    ]
+  },
+  "public/static/system/component/pear/module/admin.js": {
+    "sha256": "7b972fb1a899cab75955bcc0d8277255650de4e11292a6013b5b185660239843",
+    "changes": [
+      [
+        16,
+        0,
+        "\t\tvar preferences = window.PearTheme?.preferences || window.localStorage;\n"
+      ],
+      [
+        111,
+        0,
+        "\t\t\t\twindow.PearTheme?.mount(pearAdmin);\n"
+      ],
+      [
+        196,
+        0,
+        "\t\t\t\t\t\twindow.PearTheme?.menuReady(pearAdmin.instances.menu.cache());\n"
+      ],
+      [
+        298,
+        0,
+        "\t\t\t\tif (window.PearTheme) return window.PearTheme.repaint();\n"
+      ],
+      [
+        299,
+        1,
+        "\t\t\t\tconst variableVal = preferences.getItem(\"theme-color-color\");\n"
+      ],
+      [
+        309,
+        0,
+        "\t\t\t\tif (window.PearTheme?.managed()) return;\n"
+      ],
+      [
+        312,
+        1,
+        "\t\t\t\tvar colorId = preferences.getItem(\"theme-color\");\n"
+      ],
+      [
+        314,
+        3,
+        "\t\t\t\tpreferences.setItem(\"theme-color\", currentColor.id);\n\t\t\t\tpreferences.setItem(\"theme-color-color\", currentColor.color);\n\t\t\t\tpreferences.setItem(\"theme-color-second\", currentColor.second);\n"
+      ],
+      [
+        319,
+        1,
+        "\t\t\t\tvar menu = preferences.getItem(\"theme-menu\");\n"
+      ],
+      [
+        328,
+        1,
+        "\t\t\t\tvar header = preferences.getItem(\"theme-header\");\n"
+      ],
+      [
+        337,
+        1,
+        "\t\t\t\tvar banner = preferences.getItem(\"theme-banner\");\n"
+      ],
+      [
+        346,
+        1,
+        "\t\t\t\tvar autoHead = preferences.getItem(\"auto-head\");\n"
+      ],
+      [
+        355,
+        1,
+        "\t\t\t\tvar muiltTab = preferences.getItem(\"muilt-tab\");\n"
+      ],
+      [
+        364,
+        1,
+        "\t\t\t\tvar control = preferences.getItem(\"control\");\n"
+      ],
+      [
+        373,
+        1,
+        "\t\t\t\tvar footer = preferences.getItem(\"footer\");\n"
+      ],
+      [
+        382,
+        1,
+        "\t\t\t\tvar dark = preferences.getItem(\"dark\");\n"
+      ],
+      [
+        391,
+        8,
+        "\t\t\t\tpreferences.setItem(\"muilt-tab\", muiltTab);\n\t\t\t\tpreferences.setItem(\"theme-banner\", banner);\n\t\t\t\tpreferences.setItem(\"theme-menu\", menu);\n\t\t\t\tpreferences.setItem(\"footer\", footer);\n\t\t\t\tpreferences.setItem(\"control\", control);\n\t\t\t\tpreferences.setItem(\"theme-header\", header);\n\t\t\t\tpreferences.setItem(\"auto-head\", autoHead);\n\t\t\t\tpreferences.setItem(\"dark\", dark);\n"
+      ],
+      [
+        576,
+        0,
+        "\t\t\tif (window.PearTheme?.managed()) return;\n"
+      ],
+      [
+        671,
+        3,
+        "\t\t\t\t\tvar color = preferences.getItem(\"theme-color\");\n\t\t\t\t\tvar menu = preferences.getItem(\"theme-menu\");\n\t\t\t\t\tvar header = preferences.getItem(\"theme-header\");\n"
+      ],
+      [
+        700,
+        1,
+        "\t\t\t\t\t\tpreferences.setItem(\"control\", this.checked);\n"
+      ],
+      [
+        705,
+        1,
+        "\t\t\t\t\t\tpreferences.setItem(\"muilt-tab\", this.checked);\n"
+      ],
+      [
+        710,
+        1,
+        "\t\t\t\t\t\tpreferences.setItem(\"auto-head\", this.checked);\n"
+      ],
+      [
+        715,
+        1,
+        "\t\t\t\t\t\tpreferences.setItem(\"theme-banner\", this.checked);\n"
+      ],
+      [
+        720,
+        1,
+        "\t\t\t\t\t\tpreferences.setItem(\"footer\", this.checked);\n"
+      ],
+      [
+        725,
+        1,
+        "\t\t\t\t\t\tpreferences.setItem(\"dark\", this.checked);\n"
+      ],
+      [
+        727,
+        0,
+        "\t\t\t\t\t\twindow.PearTheme?.repaint();\n"
+      ],
+      [
+        729,
+        1,
+        "\t\t\t\t\tif (preferences.getItem('theme-banner') === 'true') {\n"
+      ],
+      [
+        735,
+        1,
+        "\t\t\t\t\tif (preferences.getItem('control') === 'true') {\n"
+      ],
+      [
+        741,
+        1,
+        "\t\t\t\t\tif (preferences.getItem('muilt-tab') === 'true') {\n"
+      ],
+      [
+        747,
+        1,
+        "\t\t\t\t\tif (preferences.getItem('footer') === 'true') {\n"
+      ],
+      [
+        753,
+        1,
+        "\t\t\t\t\tif (preferences.getItem('dark') === 'true') {\n"
+      ],
+      [
+        768,
+        1,
+        "\t\t\tpreferences.setItem(\"theme-menu\", theme);\n"
+      ],
+      [
+        770,
+        0,
+        "\t\t\twindow.PearTheme?.repaint();\n"
+      ],
+      [
+        776,
+        1,
+        "\t\t\tpreferences.setItem(\"theme-header\", headerColor);\n"
+      ],
+      [
+        778,
+        1,
+        "\t\t\t\tpreferences.setItem(\"auto-head\", true);\n"
+      ],
+      [
+        781,
+        1,
+        "\t\t\t\tpreferences.setItem(\"auto-head\", false);\n"
+      ],
+      [
+        792,
+        3,
+        "\t\t\tpreferences.setItem(\"theme-color\", currentColor.id);\n\t\t\tpreferences.setItem(\"theme-color-color\", currentColor.color);\n\t\t\tpreferences.setItem(\"theme-color-second\", currentColor.second);\n"
+      ],
+      [
+        834,
+        0,
+        "\t\t\tif (window.PearTheme?.managed()) return false;\n"
+      ],
+      [
+        835,
+        2,
+        "\t\t\t\tif (preferences.getItem(\"control\") != null) {\n\t\t\t\t\treturn preferences.getItem(\"control\")\n"
+      ],
+      [
+        847,
+        2,
+        "\t\t\t\tif (preferences.getItem(\"muilt-tab\") != null) {\n\t\t\t\t\treturn preferences.getItem(\"muilt-tab\")\n"
+      ]
+    ]
+  },
+  "resources/js/pages/PearLogin.tsx": {
+    "sha256": "5964795b619a14a39658a6b4729c1a553a22b7b2f9d141665e0ed1fc2fbd2d48",
+    "changes": [
+      [
+        1,
+        1,
+        "import { useEffect, useRef, useState } from 'react';\n"
+      ],
+      [
+        21,
+        0,
+        "        PearTheme?: { loginImage(): string | null };\n"
+      ],
+      [
+        26,
+        0,
+        "    const [banner, setBanner] = useState(() =>\n        typeof window === 'undefined' ? null : (window.PearTheme?.loginImage() ?? null),\n    );\n    useEffect(() => {\n        const update = () => setBanner(window.PearTheme?.loginImage() ?? null);\n        update();\n        document.addEventListener('pear:theme', update);\n        return () => document.removeEventListener('pear:theme', update);\n    }, []);\n"
+      ],
+      [
+        47,
+        1,
+        "            interval = window.setInterval(refresh, 30_000);\n"
+      ],
+      [
+        91,
+        1,
+        "                        <img\n                            className=\"login-bg-img\"\n                            src={banner ?? '/static/system/admin/images/banner.png'}\n                            onError={() => setBanner(null)}\n                            alt=\"\"\n                        />\n"
+      ],
+      [
+        155,
+        1,
+        "                                            <img\n                                                ref={image}\n                                                id=\"captchaImage\"\n                                                src=\"/system/passport/getCaptcha\"\n                                                alt=\"验证码，点击更换\"\n                                                className=\"verification-img\"\n                                            />\n"
+      ]
+    ]
+  },
+  "resources/pear/seed.json": {
+    "sha256": "f5a85037e88d92be910b103976c9a494568eda8fdf3478cb6a608811d9b32cdf",
+    "changes": [
+      [
+        297,
+        0,
+        "    },\n    {\n      \"id\": 160,\n      \"name\": \"主题管理\",\n      \"type\": \"1\",\n      \"code\": \"system:theme:main\",\n      \"url\": \"/system/theme/\",\n      \"open_type\": \"_iframe\",\n      \"parent_id\": \"1\",\n      \"icon\": \"layui-icon layui-icon-theme\",\n      \"sort\": 15,\n      \"create_time\": \"2023-01-01 10:00:00\",\n      \"enable\": 1\n    },\n    {\n      \"id\": 161,\n      \"name\": \"预览主题\",\n      \"type\": \"2\",\n      \"code\": \"system:theme:preview\",\n      \"url\": \"\",\n      \"open_type\": \"\",\n      \"parent_id\": \"160\",\n      \"icon\": \"\",\n      \"sort\": 1,\n      \"create_time\": \"2023-01-01 10:00:00\",\n      \"enable\": 1\n    },\n    {\n      \"id\": 162,\n      \"name\": \"安装主题\",\n      \"type\": \"2\",\n      \"code\": \"system:theme:install\",\n      \"url\": \"\",\n      \"open_type\": \"\",\n      \"parent_id\": \"160\",\n      \"icon\": \"\",\n      \"sort\": 2,\n      \"create_time\": \"2023-01-01 10:00:00\",\n      \"enable\": 1\n    },\n    {\n      \"id\": 163,\n      \"name\": \"应用主题\",\n      \"type\": \"2\",\n      \"code\": \"system:theme:apply\",\n      \"url\": \"\",\n      \"open_type\": \"\",\n      \"parent_id\": \"160\",\n      \"icon\": \"\",\n      \"sort\": 3,\n      \"create_time\": \"2023-01-01 10:00:00\",\n      \"enable\": 1\n    },\n    {\n      \"id\": 164,\n      \"name\": \"卸载主题\",\n      \"type\": \"2\",\n      \"code\": \"system:theme:remove\",\n      \"url\": \"\",\n      \"open_type\": \"\",\n      \"parent_id\": \"160\",\n      \"icon\": \"\",\n      \"sort\": 4,\n      \"create_time\": \"2023-01-01 10:00:00\",\n      \"enable\": 1\n"
+      ]
+    ]
+  },
+  "resources/views/system/analysis/main.html": {
+    "sha256": "1baacaab56529845ce6504e0b44bad315967b482ee7ddbfcd30cd085286ff1ee",
+    "changes": [
+      [
+        4,
+        0,
+        "    {% if not pear_fragment %}{% include 'system.common.header' %}{% endif %}\n"
+      ],
+      [
+        308,
+        0,
+        "    {% if not pear_fragment %}{% include 'system.common.footer' %}{% endif %}\n"
+      ],
+      [
+        346,
+        1,
+        ""
+      ],
+      [
+        379,
+        8,
+        "            const panel = echartsRecords.getDom();\n            function paintChart() {\n                const style = getComputedStyle(document.documentElement);\n                const managed = window.PearTheme?.managed();\n                const color = name => style.getPropertyValue('--pear-' + name).trim();\n                const axis = {\n                    axisLabel: { color: managed ? color('muted') : '#6E7079' },\n                    axisLine: { lineStyle: { color: managed ? color('border') : '#6E7079' } }\n                };\n                Object.assign(option.xAxis, axis);\n                Object.assign(option.yAxis, axis);\n                if (managed) option.color = ['chart1', 'chart2', 'chart3'].map(color);\n                else delete option.color;\n                option.series[0].itemStyle.normal.color = managed ? color('chart1') : '#16baaa';\n                echartsRecords.setOption(option, true);\n"
+      ],
+      [
+        388,
+        1,
+        "            paintChart();\n            document.addEventListener('pear:theme', paintChart);\n            const observer = new ResizeObserver(() => {\n                if (panel.isConnected) {\n                    if (panel.clientWidth) echartsRecords.resize();\n                    return;\n                }\n                observer.disconnect();\n                document.removeEventListener('pear:theme', paintChart);\n                echartsRecords.dispose();\n            });\n            observer.observe(panel);\n"
+      ]
+    ]
+  },
+  "resources/views/system/common/footer.html": {
+    "sha256": "fe6f836d569d81836f5ec1f2c6e8f85ce849b7885ef1688dee08eb1705215f48",
+    "changes": [
+      [
+        0,
+        6,
+        ""
+      ]
+    ]
+  },
+  "resources/views/system/common/header.html": {
+    "sha256": "71ac6c15fbb563285af7ea8c129d345bad71b34fc676a4a23d43bd42248d151b",
+    "changes": [
+      [
+        30,
+        16,
+        "<link rel=\"stylesheet\" href=\"/static/system/admin/css/theme.css\"/>\n{% if not routing_error %}\n<script src=\"/system/theme/current.js\"></script>\n<script src=\"/static/system/admin/js/theme-runtime.js\"></script>\n<meta name=\"csrf-token\" content=\"{{ csrf_token() }}\">\n"
+      ]
+    ]
+  },
+  "resources/views/system/index.html": {
+    "sha256": "8acc5c7c7350e3a53ef72c66ad095a1d4033719082b32789e5dc74274ee83721",
+    "changes": [
+      [
+        23,
+        1,
+        "            <li class=\"collapse layui-nav-item\"><a href=\"#\" aria-label=\"展开或收起导航\" class=\"layui-icon layui-icon-shrink-right\"></a></li>\n"
+      ],
+      [
+        28,
+        0,
+        "        <nav class=\"pear-top-menu\" aria-label=\"主导航\"></nav>\n"
+      ],
+      [
+        45,
+        0,
+        "            <li id=\"pear-appearance\" class=\"layui-nav-item\" hidden>\n                <details>\n                    <summary class=\"layui-icon layui-icon-theme\" title=\"明暗模式\" aria-label=\"明暗模式\"></summary>\n                    <div>\n                        <button type=\"button\" value=\"\">默认</button>\n                        <button type=\"button\" value=\"light\">浅色</button>\n                        <button type=\"button\" value=\"dark\">深色</button>\n                        <button type=\"button\" value=\"system\">跟随系统</button>\n                    </div>\n                </details>\n            </li>\n"
+      ],
+      [
+        89,
+        1,
+        "    <a href=\"#\" aria-label=\"展开或收起导航\" class=\"layui-icon layui-icon-shrink-right\"></a>\n"
+      ],
+      [
+        104,
+        40,
+        ""
+      ]
+    ]
+  },
+  "resources/views/system/theme/main.html": {
+    "sha256": "99d120a000414f98e522ca5c8625f86cb593257b367d2a190028044e51c574e3",
+    "changes": [
+      [
+        0,
+        0,
+        "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n    <title>主题管理</title>\n    {% include 'system.common.header' %}\n    <link rel=\"stylesheet\" href=\"/static/system/admin/css/theme-manager.css\">\n</head>\n<body class=\"theme-manager\">\n<main>\n    <header>\n        <h1>主题管理</h1>\n        <span id=\"current\"></span>\n        <div class=\"actions\">\n            <button type=\"button\" id=\"rollback\" hidden>回退上一版</button>\n            <button type=\"button\" id=\"upload\" hidden>上传 ZIP</button>\n            <input type=\"file\" id=\"file\" accept=\".zip,application/zip\" hidden>\n        </div>\n    </header>\n    <p id=\"fault\" role=\"alert\" hidden></p>\n    <div id=\"notice\" role=\"status\">\n        <span id=\"message\">正在载入主题…</span>\n        <button id=\"retry\" hidden>重新载入</button>\n    </div>\n    <section id=\"library\" aria-label=\"主题库\" hidden>\n        <div class=\"tabs\" role=\"group\" aria-label=\"主题来源\">\n            <button id=\"installed\" aria-pressed=\"true\">已安装</button>\n            <button id=\"market\" aria-pressed=\"false\" hidden>主题市场</button>\n        </div>\n        <div id=\"choices\" role=\"group\" aria-label=\"选择主题\"></div>\n        <section id=\"selection\" hidden>\n            <div class=\"summary\">\n                <h2 id=\"title\"></h2>\n                <span id=\"byline\"></span>\n                <button id=\"install\" class=\"primary\" hidden>安装</button>\n                <button id=\"forgetRollback\" hidden>放弃回退</button>\n                <button id=\"remove\" hidden>卸载</button>\n            </div>\n            <p id=\"description\" hidden></p>\n            <figure id=\"screenshot\" hidden></figure>\n            <div id=\"editor\" hidden>\n                <div id=\"preview\"></div>\n                <aside aria-label=\"主题设置\">\n                    <div class=\"summary\">\n                        <h3>主题设置</h3>\n                        <button id=\"defaults\">恢复预设</button>\n                    </div>\n                    <label>默认模式\n                        <select id=\"mode\">\n                            <option value=\"light\">浅色</option>\n                            <option value=\"dark\">深色</option>\n                            <option value=\"system\">跟随系统</option>\n                        </select>\n                    </label>\n                    <label>允许个人切换<input type=\"checkbox\" id=\"allowPersonal\"></label>\n                    <label>导航\n                        <select id=\"navigation\">\n                            <option value=\"side-dark\">深色侧栏</option>\n                            <option value=\"side-light\">浅色侧栏</option>\n                            <option value=\"top\">顶部导航</option>\n                        </select>\n                    </label>\n                    <label>密度\n                        <select id=\"density\">\n                            <option value=\"compact\">紧凑</option>\n                            <option value=\"normal\">标准</option>\n                            <option value=\"comfortable\">宽松</option>\n                        </select>\n                    </label>\n                    <label for=\"radius\">圆角\n                        <span><input type=\"range\" id=\"radius\" min=\"0\" max=\"16\"><output for=\"radius\" id=\"px\"></output></span>\n                    </label>\n                    <div class=\"swatch\">\n                        <label for=\"primary\">主色</label>\n                        <button id=\"clearColor\">使用预设</button>\n                        <input type=\"color\" id=\"primary\" aria-label=\"主色\">\n                    </div>\n                </aside>\n            </div>\n            <footer id=\"draft\" hidden>\n                <span id=\"hint\"></span>\n                <div class=\"actions\">\n                    <button id=\"discard\">取消预览</button>\n                    <button id=\"apply\" class=\"primary\" hidden>全站启用</button>\n                </div>\n            </footer>\n        </section>\n    </section>\n</main>\n<dialog id=\"confirm\" aria-labelledby=\"question\" aria-describedby=\"details\">\n    <form method=\"dialog\">\n        <h2 id=\"question\"></h2>\n        <p id=\"details\"></p>\n        <label id=\"purgeOption\" hidden><input type=\"checkbox\" id=\"purge\">同时清除主题设置</label>\n        <div class=\"actions\">\n            <button value=\"cancel\" autofocus>取消</button>\n            <button value=\"ok\" id=\"agree\" class=\"primary\">确认</button>\n        </div>\n    </form>\n</dialog>\n{% include 'system.common.footer' %}\n{% if (\"*\" in permissions or \"system:theme:preview\" in permissions) %}\n<script src=\"/system/theme/preview.js\"></script>\n{% endif %}\n<script src=\"/static/system/admin/js/theme-manager.js\"></script>\n</body>\n</html>\n"
+      ]
+    ]
+  },
+  "resources/views/system/user/center.html": {
+    "sha256": "b0ad4f86f5d7bf05c68c399423332a18bbd63a0d7b85fa163549700fcac6226c",
+    "changes": [
+      [
+        3,
+        0,
+        "    {% if not pear_fragment %}{% include 'system.common.header' %}{% endif %}\n"
+      ],
+      [
+        156,
+        0,
+        "{% if not pear_fragment %}{% include 'system.common.footer' %}{% endif %}\n"
+      ]
+    ]
+  },
+  "src/http/handlers/mod.rs": {
+    "sha256": "90f13efe7e5690af1a0029efafca01d1ba58352f5c308f20691012fb6f639728",
+    "changes": [
+      [
+        3,
+        0,
+        "pub mod themes;\n"
+      ]
+    ]
+  },
+  "src/http/handlers/pear.rs": {
+    "sha256": "f4ebd3d4837841520145972baf71f46003e6e8b45fa44a53f241e3a42e0d6a8f",
+    "changes": [
+      [
+        17,
+        0,
+        "    data[\"pear_fragment\"] = json!(req.ajax());\n"
+      ]
+    ]
+  },
+  "src/http/handlers/pear_auth.rs": {
+    "sha256": "c19f31f4881eb439f7124f9d233eeba9811728dc407f61acbdedbc49951aac68",
+    "changes": [
+      [
+        232,
+        0,
+        "    let mut profile = profile;\n    if req.method().as_str() == \"POST\" && req.path().starts_with(\"/system/theme/\") {\n        // Do not let a stale session retain site-wide write access after revocation.\n        let current = permission_codes(profile[\"id\"].as_i64().or_abort(500)?).await?;\n        profile[\"permissions\"] = json!(current);\n    }\n"
+      ],
+      [
+        233,
+        0,
+        "        Some(code) if req.path() == \"/system/theme/forget-rollback\" => {\n            allowed(&profile, code).await? && allowed(&profile, \"system:theme:remove\").await?\n        }\n"
+      ],
+      [
+        241,
+        0,
+        "        if req.path().starts_with(\"/system/theme/\") && req.path() != \"/system/theme/\" {\n            return Ok(result(false, \"权限不足\").with_status(403));\n        }\n"
+      ]
+    ]
+  },
+  "src/http/handlers/pear_policy.rs": {
+    "sha256": "6884b69810aae01896ea0b462632c8d6278fa5f654524392f180f0c69274a05e",
+    "changes": [
+      [
+        8,
+        0,
+        "const fn theme(login: bool, permission: Option<&'static str>) -> Policy {\n    Policy {\n        login,\n        permission,\n        audit: false,\n        limit: None,\n    }\n}\n\n"
+      ],
+      [
+        10,
+        0,
+        "    (\"GET\", \"/system/theme/current.js\", theme(false, None)),\n    (\"GET\", \"/system/theme/current.json\", theme(false, None)),\n    (\"GET\", \"/system/theme/image/<digest>\", theme(false, None)),\n    (\"GET\", \"/system/theme/\", theme(true, Some(\"system:theme:main\"))),\n    (\"GET\", \"/system/theme/list\", theme(true, Some(\"system:theme:main\"))),\n    (\n        \"GET\",\n        \"/system/theme/thumbnail/<digest>\",\n        theme(true, Some(\"system:theme:main\")),\n    ),\n    (\n        \"GET\",\n        \"/system/theme/illustration/<digest>\",\n        theme(true, Some(\"system:theme:preview\")),\n    ),\n    (\n        \"GET\",\n        \"/system/theme/preview.js\",\n        theme(true, Some(\"system:theme:preview\")),\n    ),\n    (\"GET\", \"/system/theme/market\", theme(true, Some(\"system:theme:install\"))),\n    (\n        \"POST\",\n        \"/system/theme/install\",\n        theme(true, Some(\"system:theme:install\")),\n    ),\n    (\"POST\", \"/system/theme/apply\", theme(true, Some(\"system:theme:apply\"))),\n    (\n        \"POST\",\n        \"/system/theme/rollback\",\n        theme(true, Some(\"system:theme:apply\")),\n    ),\n    (\n        \"POST\",\n        \"/system/theme/forget-rollback\",\n        theme(true, Some(\"system:theme:apply\")),\n    ),\n    (\"POST\", \"/system/theme/remove\", theme(true, Some(\"system:theme:remove\"))),\n"
+      ]
+    ]
+  },
+  "src/http/handlers/themes.rs": {
+    "sha256": "93d7dbf5896dba8c88ceb069b411c7f8ac05b46cd164be6dd58e45f319840dd7",
+    "changes": [
+      [
+        0,
+        0,
+        "use super::{pear, pear_auth};\nuse crate::{theme_catalog, theme_store::Store};\nuse laravel::validation::ValidRequest;\nuse laravel::{config::Section, http::UploadedFile, prelude::*};\nuse serde::Deserialize;\nuse serde_json::{Value, json};\nuse sha2::{Digest, Sha256};\n\npub fn routes(router: &mut Router) {\n    router.get(\"/system/theme/current.js\", current_js);\n    router.get(\"/system/theme/current.json\", current_json);\n    router.get(\"/system/theme/image/{digest}\", image);\n    router.get(\"/system/theme/\", index);\n    router.get(\"/system/theme/list\", list);\n    router.get(\"/system/theme/market\", market);\n    router.get(\"/system/theme/preview.js\", preview);\n    router.get(\"/system/theme/thumbnail/{digest}\", thumbnail);\n    router.get(\"/system/theme/illustration/{digest}\", illustration);\n    router.post(\"/system/theme/install\", install);\n    router.post(\"/system/theme/apply\", apply);\n    router.post(\"/system/theme/rollback\", rollback);\n    router.post(\"/system/theme/forget-rollback\", forget_rollback);\n    router.post(\"/system/theme/remove\", remove);\n}\n\n#[derive(Clone, Section)]\nstruct Themes {\n    #[env(\"PEAR_THEME_FORCE_DEFAULT\", default = false)]\n    fallback: bool,\n    #[env(\"PEAR_THEME_MARKETPLACE_URL\", default = \"\")]\n    catalog: String,\n    #[env(\"PEAR_MARKETPLACE_URL\", default = \"\")]\n    shared: String,\n    #[env(\"PEAR_TEST_THEME_PROJECT\", default = \"\")]\n    test_project: String,\n    #[env(\"APP_ENV\", default = \"production\")]\n    env: String,\n}\n\nfn store() -> Store {\n    let config = laravel::config();\n    let options = config.section::<Themes>();\n    if options.env == \"testing\" && !options.test_project.is_empty() {\n        return Store::new(std::path::Path::new(&options.test_project));\n    }\n    Store::new(&config.app.base_path)\n}\n\nfn catalog_url() -> String {\n    let config = laravel::config();\n    let options = config.section::<Themes>();\n    [\n        options.catalog.as_str(),\n        options.shared.as_str(),\n        option_env!(\"PEAR_DEFAULT_MARKETPLACE_URL\").unwrap_or(\"\"),\n    ]\n    .into_iter()\n    .find(|s| !s.is_empty())\n    .unwrap_or(\"https://pear.davidhsiang.top/marketplace/\")\n    .to_owned()\n}\n\nasync fn index(req: Request) -> laravel::Result<Response> {\n    pear::render(&req, \"system/theme/main.html\", json!({})).await\n}\n\nfn private(response: Response) -> Response {\n    response\n        .with_header(\"Cache-Control\", \"private, no-store\")\n        .with_header(\"Cross-Origin-Resource-Policy\", \"same-origin\")\n        .with_header(\"X-Content-Type-Options\", \"nosniff\")\n}\n\nfn script(source: impl Into<String>) -> Response {\n    private(Response::new(source.into()).with_header(\"Content-Type\", \"application/javascript; charset=utf-8\"))\n}\n\nasync fn preview() -> Response {\n    script(include_str!(\"../../../tools/cargo/plugins/theme-preview.js\"))\n}\n\nasync fn snapshot(req: Request) -> laravel::Result<Value> {\n    let config = laravel::config();\n    let scope = match req.session()?.get::<i64>(\"pear.user_id\") {\n        Some(user) => {\n            let project = format!(\"{}:{}:{user}\", config.app.base_path.display(), config.app.name);\n            hex::encode(Sha256::digest(project))[..24].to_owned()\n        }\n        None => \"anonymous\".to_owned(),\n    };\n    let current = if config.section::<Themes>().fallback {\n        None\n    } else {\n        let store = store();\n        tokio::task::spawn_blocking(move || store.snapshot()).await?.ok()\n    };\n    let mut value = current.unwrap_or_else(|| {\n        json!({\n            \"id\":\"pear\", \"version\":\"1.0.0\", \"settings\":{}, \"theme\":{}, \"revision\":0, \"loginImage\":null\n        })\n    });\n    value[\"scope\"] = json!(scope);\n    Ok(value)\n}\n\nasync fn current_js(req: Request) -> laravel::Result<Response> {\n    let data = snapshot(req).await?;\n    Ok(script(format!(\"window.PearThemeSnapshot={data};\")))\n}\n\nasync fn current_json(req: Request) -> laravel::Result<Response> {\n    Ok(private(Json(snapshot(req).await?).into_response()))\n}\n\nasync fn asset(digest: String, login: bool, public: bool) -> laravel::Result<Response> {\n    if public && laravel::config().section::<Themes>().fallback {\n        return Err(laravel::abort(404));\n    }\n    let store = store();\n    let bytes = tokio::task::spawn_blocking(move || store.image(&digest, login, public))\n        .await?\n        .map_err(|_| laravel::abort(404))?;\n    Ok(private(Response::new(bytes).with_header(\"Content-Type\", \"image/png\")))\n}\n\nasync fn image(Params(digest): Params<String>) -> laravel::Result<Response> {\n    asset(digest, true, true).await\n}\n\nasync fn thumbnail(Params(digest): Params<String>) -> laravel::Result<Response> {\n    asset(digest, false, false).await\n}\n\nasync fn illustration(Params(digest): Params<String>) -> laravel::Result<Response> {\n    asset(digest, true, false).await\n}\n\nfn error(status: u16, msg: &str) -> Response {\n    private(Json(json!({\"msg\":msg})).into_response().with_status(status))\n}\n\nasync fn market() -> laravel::Result<Response> {\n    let url = catalog_url();\n    Ok(\n        match tokio::task::spawn_blocking(move || theme_catalog::list(&url)).await? {\n            Ok(value) => private(Json(value).into_response()),\n            Err(_) => error(502, \"主题市场暂不可用，可上传本地主题包\"),\n        },\n    )\n}\n\nasync fn manage(\n    req: Request,\n    command: impl FnOnce(Store, String) -> anyhow::Result<Value> + Send + 'static,\n) -> laravel::Result<Response> {\n    let rights = pear_auth::permissions(&req).await?;\n    let has = |name: &str| {\n        rights\n            .iter()\n            .any(|code| code == \"*\" || code.strip_prefix(\"system:theme:\") == Some(name))\n    };\n    let actor = format!(\"user:{}\", req.session()?.get::<i64>(\"pear.user_id\").or_abort(403)?);\n    let store = store();\n    let mut data = match tokio::task::spawn_blocking(move || command(store, actor)).await? {\n        Ok(data) => data,\n        Err(e) => {\n            let msg = e.to_string();\n            if msg.contains(\"主题状态已变更\") {\n                return Ok(error(409, &msg));\n            }\n            if e.downcast_ref::<std::io::Error>().is_some() {\n                return Ok(error(500, \"无法访问主题存储，请检查文件和权限\"));\n            }\n            return Ok(error(422, &msg));\n        }\n    };\n    if !has(\"main\") {\n        return Ok(private(Json(json!({\"success\":true})).into_response()));\n    }\n    if laravel::config().section::<Themes>().fallback {\n        data[\"fault\"] = json!(\"PEAR_THEME_FORCE_DEFAULT 已开启，当前强制使用内置外观\");\n    }\n    let allowed: Vec<_> = [\"preview\", \"install\", \"apply\", \"remove\"]\n        .into_iter()\n        .filter(|name| has(name))\n        .collect();\n    data[\"permissions\"] = json!(allowed);\n    if !has(\"preview\") {\n        for item in data[\"items\"].as_array_mut().into_iter().flatten() {\n            for key in [\"settings\", \"theme\", \"loginImage\"] {\n                item[key] = Value::Null;\n            }\n        }\n        for key in [\"active\", \"previous\"] {\n            if data[key].is_object() {\n                data[key][\"settings\"] = Value::Null;\n            }\n        }\n    }\n    Ok(private(Json(data).into_response()))\n}\n\nasync fn list(req: Request) -> laravel::Result<Response> {\n    manage(req, |store, _| store.list()).await\n}\n\n#[laravel::input]\n#[validate(anyone)] // The Pear route guard has already checked system:theme:install.\nstruct Upload {\n    #[validate(file)]\n    file: Option<UploadedFile>,\n    id: Option<String>,\n    version: Option<String>,\n    sha256: Option<String>,\n}\n\nasync fn install(request: ValidRequest<Upload>) -> laravel::Result<Response> {\n    let (upload, req) = request.into_parts();\n    match (upload.file, upload.id, upload.version, upload.sha256) {\n        (Some(file), None, None, None) => {\n            let bytes = file.bytes().await?;\n            manage(req, move |store, actor| store.install(&bytes, \"upload\", &actor)).await\n        }\n        (None, Some(id), Some(version), Some(sha)) => {\n            let url = catalog_url();\n            manage(req, move |store, actor| {\n                let bytes = theme_catalog::download(&url, &id, &version, &sha)\n                    .map_err(|_| anyhow::anyhow!(\"未能验证市场主题，请刷新目录后重试\"))?;\n                store.install(&bytes, \"marketplace\", &actor)\n            })\n            .await\n        }\n        _ => Ok(error(422, \"请选择一个主题包或市场版本\")),\n    }\n}\n\n#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\nstruct Apply {\n    revision: u64,\n    id: String,\n    version: String,\n    settings: Option<Value>,\n}\n\n#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\nstruct Remove {\n    revision: u64,\n    id: String,\n    version: String,\n    #[serde(default)]\n    purge: bool,\n}\n\n#[derive(Deserialize)]\n#[serde(deny_unknown_fields)]\nstruct Rollback {\n    revision: u64,\n}\n\nasync fn change<T: serde::de::DeserializeOwned + Send + 'static>(\n    mut req: Request,\n    run: impl FnOnce(Store, String, T) -> anyhow::Result<Value> + Send + 'static,\n) -> laravel::Result<Response> {\n    req.load_input().await?;\n    let Ok(input) = serde_json::from_slice(req.content().map(|body| body.as_ref()).unwrap_or_default()) else {\n        return Ok(error(422, \"需要有效的主题参数和修订号\"));\n    };\n    manage(req, move |store, actor| run(store, actor, input)).await\n}\n\nasync fn apply(req: Request) -> laravel::Result<Response> {\n    change(req, |store, actor, data: Apply| {\n        store.apply(\n            &data.id,\n            Some(&data.version),\n            data.settings,\n            Some(data.revision),\n            &actor,\n        )\n    })\n    .await\n}\n\nasync fn rollback(req: Request) -> laravel::Result<Response> {\n    change(req, |store, actor, data: Rollback| {\n        store.rollback(Some(data.revision), &actor)\n    })\n    .await\n}\n\nasync fn forget_rollback(req: Request) -> laravel::Result<Response> {\n    change(req, |store, actor, data: Rollback| {\n        store.forget_rollback(Some(data.revision), &actor)\n    })\n    .await\n}\n\nasync fn remove(req: Request) -> laravel::Result<Response> {\n    change(req, |store, actor, data: Remove| {\n        store.remove(&data.id, &data.version, data.purge, Some(data.revision), &actor)\n    })\n    .await\n}\n"
+      ]
+    ]
+  },
+  "src/lib.rs": {
+    "sha256": "17b334bbae7a1408f351bb6035c8b161f67f3d4292408bd9227b0358f07350bb",
+    "changes": [
+      [
+        12,
+        0,
+        "#[path = \"../tools/cargo/theme_catalog.rs\"]\npub mod theme_catalog;\n#[path = \"../tools/cargo/theme_package.rs\"]\npub mod theme_package;\npub mod theme_store;\n"
+      ]
+    ]
+  },
+  "src/plugins/data.rs": {
+    "sha256": "694943b9776231a34b67f04553f5ed2122053d96ffa8d71d349627bfb8294189",
+    "changes": [
+      [
+        29,
+        0,
+        "        // Upgraded sites can have operator-assigned IDs at the starter's positions.\n        if tx\n            .query(\"SELECT id FROM admin_power WHERE code='system:theme:main' LIMIT 1\")\n            .scalar::<i64>()\n            .await?\n            .is_some()\n            && let Some(powers) = core[\"powers\"].as_array_mut()\n        {\n            powers.retain(|row| {\n                !row[\"code\"]\n                    .as_str()\n                    .is_some_and(|code| code.starts_with(\"system:theme:\"))\n            });\n        }\n"
+      ]
+    ]
+  },
+  "src/routes/web.rs": {
+    "sha256": "3032dc6ef25e598a1178405d2e2ac19798125b2ebd1c827dfe957c9c83e004fc",
+    "changes": [
+      [
+        7,
+        0,
+        "        crate::http::handlers::themes::routes(route);\n"
+      ]
+    ]
+  },
+  "tests/themes.rs": {
+    "sha256": "c0da9f183ee16e9d211c03db92ecac91c94912458515ecbd9d133108ab3222ac",
+    "changes": [
+      [
+        0,
+        0,
+        "use app::{theme_package, theme_store::Store};\nuse laravel::{http::client::Attachment, testing::prelude::*};\nuse serde_json::{Value, json};\nuse std::io::{Cursor, Write};\nuse std::sync::OnceLock;\nuse tempfile::TempDir;\nuse zip::{ZipWriter, write::SimpleFileOptions};\n\nfn archive(version: &str, theme: &Value, extra: Option<&str>) -> Vec<u8> {\n    let manifest = format!(\n        r#\"\n[plugin]\nid = \"sea\"\nkind = \"theme\"\nname = \"海盐蓝\"\nauthor = \"Pear\"\nversion = \"{version}\"\n[theme]\napi = 1\nentry = \"theme.json\"\ntarget = \"admin\"\npreview = \"preview.png\"\n\"#\n    );\n    let mut bytes = Cursor::new(Vec::new());\n    image::RgbImage::new(10, 10)\n        .write_to(&mut bytes, image::ImageFormat::Png)\n        .unwrap();\n    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));\n    let mut add = |name: &str, body: &[u8]| {\n        zip.start_file(name, SimpleFileOptions::default()).unwrap();\n        zip.write_all(body).unwrap();\n    };\n    add(\"plugin.toml\", manifest.as_bytes());\n    add(\"theme.json\", theme.to_string().as_bytes());\n    add(\"preview.png\", bytes.get_ref());\n    if theme[\"login\"][\"image\"].is_string() {\n        add(\"assets/login.png\", bytes.get_ref());\n    }\n    if let Some(file) = extra {\n        add(file, b\"unknown\");\n    }\n    zip.finish().unwrap().into_inner()\n}\n\nfn sample(version: &str) -> Vec<u8> {\n    archive(\n        version,\n        &json!({\"layout\":{\"navigation\":\"side-light\"},\"login\":{\"layout\":\"split\",\"image\":\"assets/login.png\"}}),\n        None,\n    )\n}\n\n#[test]\nfn accepts_only_declarative_themes_and_constrained_assets() {\n    let original = sample(\"1.0.0\");\n    let parsed = theme_package::parse(&original).unwrap();\n    assert_eq!(parsed.id, \"sea\");\n    assert!(parsed.login.is_some());\n    for invalid in [\n        json!({\"light\":{\"primary\":\"#ffffff\"}}),\n        json!({\"layout\":{\"radius\":17}}),\n        json!({\"login\":{\"image\":\"https://example.org/login.png\"}}),\n        json!({\"js\":\"alert(1)\"}),\n        json!({\"layout\":{\"navigation\":\"<html>\"}}),\n        json!({\"dark\":{\"text\":\"#101010\",\"surface\":\"#101010\"}}),\n        json!({\"light\":{\"surface\":\"url(https://example.org)\"}}),\n    ] {\n        assert!(theme_package::parse(&archive(\"1.0.0\", &invalid, None)).is_err());\n    }\n    for file in [\n        \"../payload\",\n        \"assets/../unsafe\",\n        \"source.rs\",\n        \"run.js\",\n        \"style.css\",\n        \"install.sql\",\n    ] {\n        let bytes = archive(\"1.0.0\", &json!({\"layout\":{\"radius\":1}}), Some(file));\n        assert!(theme_package::parse(&bytes).is_err());\n    }\n    assert!(theme_package::parse(&original[..original.len() - 1]).is_err());\n    assert!(theme_package::parse(&sample(\"not-a-version\")).is_err());\n}\n\n#[test]\nfn version_activation_is_atomic_auditable_and_reversible() -> anyhow::Result<()> {\n    let dir = tempfile::tempdir()?;\n    let store = Store::new(dir.path());\n    let first = sample(\"1.0.0\");\n    let second = sample(\"2.0.0\");\n    let saved = json!({\"mode\":\"dark\",\"allowPersonal\":false,\"radius\":6});\n    let installed = store.install(&first, \"upload\", \"A\")?;\n    let hash = installed[\"items\"][1][\"digest\"].as_str().unwrap();\n    assert!(store.image(hash, true, true).is_err());\n    let active = store.apply(\"sea\", None, Some(saved.clone()), Some(1), \"A\")?;\n    assert!(store.image(hash, true, true).is_ok());\n    assert!(store.install(b\"invalid\", \"upload\", \"B\").is_err());\n    let conflict = archive(\"1.0.0\", &json!({\"layout\":{\"radius\":0}}), None);\n    assert!(store.install(&conflict, \"upload\", \"B\").is_err());\n    assert_eq!(store.list()?, active);\n    store.install(&second, \"upload\", \"A\")?;\n    assert_eq!(store.snapshot()?[\"version\"], \"1.0.0\");\n    let attempts = std::thread::scope(|scope| {\n        let task = |n| store.apply(\"sea\", Some(\"2.0.0\"), Some(json!({\"radius\":n})), Some(3), \"B\");\n        let left = scope.spawn(move || task(12));\n        let right = scope.spawn(move || task(10));\n        [left.join().unwrap(), right.join().unwrap()]\n    });\n    assert_eq!(attempts.iter().filter(|r| r.is_ok()).count(), 1);\n    for version in [\"1.0.0\", \"2.0.0\"] {\n        assert!(store.remove(\"sea\", version, false, None, \"B\").is_err());\n    }\n    store.rollback(Some(4), \"A\")?;\n    assert_eq!(store.snapshot()?[\"settings\"], saved);\n    let preview = dir\n        .path()\n        .join(\"storage/themes/sea/1.0.0\")\n        .join(hash)\n        .join(\"preview.png\");\n    std::fs::write(preview, b\"damaged\")?;\n    assert!(store.snapshot().is_err());\n    assert!(store.list()?[\"fault\"].is_string());\n    store.install(&first, \"upload\", \"A\")?;\n    assert_eq!(store.snapshot()?[\"version\"], \"1.0.0\");\n    store.apply(\"pear\", None, None, None, \"A\")?;\n    assert!(store.remove(\"sea\", \"1.0.0\", false, None, \"A\").is_err());\n    store.forget_rollback(None, \"A\")?;\n    assert!(store.rollback(None, \"A\").is_err());\n    store.remove(\"sea\", \"2.0.0\", false, None, \"A\")?;\n    store.remove(\"sea\", \"1.0.0\", false, None, \"A\")?;\n    assert_eq!(store.install(&first, \"upload\", \"A\")?[\"items\"][1][\"settings\"], saved);\n    store.remove(\"sea\", \"1.0.0\", true, None, \"A\")?;\n    assert_eq!(store.install(&first, \"upload\", \"A\")?[\"items\"][1][\"settings\"], json!({}));\n    let errors = std::fs::read_to_string(dir.path().join(\"storage/themes/failures.jsonl\"))?;\n    assert!(errors.contains(\"install rejected\") && errors.contains(\"主题状态已变更\"));\n    Ok(())\n}\n\nstatic PROJECT: OnceLock<TempDir> = OnceLock::new();\n\nfn isolated_app() -> Application {\n    let root = PROJECT.get_or_init(|| tempfile::tempdir().unwrap());\n    app::testing::configure()\n        .with_env(\"PEAR_TEST_THEME_PROJECT\", root.path().to_str().unwrap())\n        .create()\n}\n\n#[laravel::test(app = isolated_app)]\nasync fn host_isolates_drafts_restricts_writes_and_falls_back_on_damage(app: Application) {\n    let admin = json!({\"pear\":{\"user_id\":1,\"permissions\":[]}});\n    let viewer = json!({\"pear\":{\"user_id\":2,\"permissions\":[\"system:theme:main\"]}});\n    let current = \"/system/theme/current.json\";\n    app.get(current)\n        .await\n        .assert_ok()\n        .assert_json_path(\"scope\", \"anonymous\")\n        .assert_json_path(\"id\", \"pear\");\n    app.get(\"/system/theme/list\").await.assert_redirect();\n    app.get(\"/system/theme/\")\n        .with_session(admin.clone())\n        .await\n        .assert_ok()\n        .assert_see(\"主题\");\n    app.get(\"/system/rights/menu\")\n        .with_session(admin.clone())\n        .await\n        .assert_see(\"主题管理\");\n    app.get(\"/system/theme/preview.js\")\n        .with_session(viewer.clone())\n        .await\n        .assert_status(403);\n    for name in [\"install\", \"apply\", \"rollback\", \"forget-rollback\", \"remove\"] {\n        app.post(format!(\"/system/theme/{name}\"))\n            .with_session(viewer.clone())\n            .json(json!({}))\n            .await\n            .assert_status(403);\n    }\n    let stale = json!({\"pear\":{\"user_id\":2,\"permissions\":[\"system:theme:apply\"]}});\n    app.post(\"/system/theme/apply\")\n        .with_session(stale)\n        .json(json!({\"id\":\"pear\",\"version\":\"1.0.0\",\"revision\":0}))\n        .await\n        .assert_status(403);\n    let response = app\n        .post(\"/system/theme/install\")\n        .with_session(admin.clone())\n        .attach(\"file\", Attachment::from_data(sample(\"1.0.0\"), \"sea.zip\"))\n        .await;\n    response.assert_ok().assert_json_path(\"revision\", 1);\n    let item = &response.json()[\"items\"][1];\n    let hash = item[\"digest\"].as_str().unwrap();\n    let asset = format!(\"/system/theme/image/{hash}\");\n    app.get(&asset).await.assert_status(404);\n    app.get(item[\"preview\"].as_str().unwrap())\n        .with_session(viewer.clone())\n        .await\n        .assert_ok();\n    app.get(item[\"loginImage\"].as_str().unwrap())\n        .with_session(viewer.clone())\n        .await\n        .assert_status(403);\n    app.get(\"/system/theme/list\")\n        .with_session(viewer)\n        .await\n        .assert_json_path(\"permissions\", json!([]))\n        .assert_json_path(\"items.1.theme\", Value::Null);\n    let apply = json!({\"id\":\"sea\",\"version\":\"1.0.0\",\"revision\":1,\"settings\":{\"mode\":\"dark\"}});\n    app.post(\"/system/theme/apply\")\n        .with_session(admin.clone())\n        .json(apply.clone())\n        .await\n        .assert_ok()\n        .assert_json_path(\"active.id\", \"sea\");\n    app.post(\"/system/theme/apply\")\n        .with_session(admin.clone())\n        .json(apply)\n        .await\n        .assert_status(409);\n    app.post(\"/system/theme/rollback\")\n        .with_session(admin.clone())\n        .json(json!({}))\n        .await\n        .assert_status(422);\n    let snapshot = app.get(current).await.json();\n    assert_eq!(snapshot[\"loginImage\"], asset);\n    assert!(snapshot.get(\"author\").is_none() && snapshot.get(\"items\").is_none());\n    app.get(&asset)\n        .await\n        .assert_ok()\n        .assert_header(\"content-type\", \"image/png\");\n    app.get(\"/system/theme/current.js\")\n        .await\n        .assert_header(\"cache-control\", \"private, no-store\")\n        .assert_see_html(\"window.PearThemeSnapshot=\");\n    let root = PROJECT.get().unwrap().path();\n    std::fs::remove_file(root.join(\"storage/themes/sea/1.0.0\").join(hash).join(\"login.png\")).unwrap();\n    app.get(current).await.assert_json_path(\"id\", \"pear\");\n    app.post(\"/system/theme/rollback\")\n        .with_session(admin.clone())\n        .json(json!({\"revision\":2}))\n        .await\n        .assert_ok()\n        .assert_json_path(\"active.id\", \"pear\");\n    app.post(\"/system/theme/remove\")\n        .with_session(admin)\n        .json(json!({\"id\":\"sea\",\"version\":\"1.0.0\",\"revision\":3}))\n        .await\n        .assert_ok()\n        .assert_json_path(\"revision\", 4);\n    let session = json!({\"pear\":{\"user_id\":1,\"permissions\":[]}});\n    app.post(\"/system/theme/apply\")\n        .with_session(session.clone())\n        .json(json!({\n            \"id\":\"pear\",\"version\":\"1.0.0\",\"settings\":{\"mode\":\"dark\"},\"revision\":4\n        }))\n        .await\n        .assert_ok();\n    app.post(\"/system/theme/forget-rollback\")\n        .with_session(session)\n        .json(json!({\"revision\":5}))\n        .await\n        .assert_ok()\n        .assert_json_path(\"previous\", Value::Null)\n        .assert_json_path(\"active.settings.mode\", \"dark\");\n    std::fs::remove_dir_all(root.join(\"storage/themes\")).unwrap();\n}\n\n#[laravel::test]\nasync fn legacy_backups_restore_permissions_without_overwriting_existing_menu_ids(\n    app: Application,\n) -> laravel::Result<()> {\n    let name = format!(\"theme-legacy-{}\", std::process::id());\n    let file = format!(\"{name}.json\");\n    let path = laravel::config().app.storage_path(\"app/pear-data\").join(&file);\n    assert!(!path.exists());\n    app.command_args([\"admin\", \"export\", \"--name\", &name])\n        .await\n        .assert_successful();\n    let mut backup: Value = serde_json::from_slice(&std::fs::read(&path)?)?;\n    let rows = backup[\"powers\"].as_array_mut().unwrap();\n    rows.retain(|p| !p[\"code\"].as_str().unwrap_or(\"\").starts_with(\"system:theme:\"));\n    rows.push(json!({\"id\":160,\"type\":\"1\",\"name\":\"Custom\",\"code\":\"example:custom:main\",\"url\":\"/custom\",\"parent_id\":1,\"enable\":1}));\n    std::fs::write(&path, backup.to_string())?;\n    let command = [\"admin\", \"import\", \"--file\", &file, \"--force\"];\n    app.command_args(command).await.assert_successful();\n    app.command(\"admin init\").await.assert_successful();\n    let powers = laravel::db::query!(\"SELECT id FROM admin_power WHERE code LIKE 'system:theme:%'\")\n        .select()\n        .await?;\n    assert_eq!(powers.len(), 5);\n    assert!(powers.iter().all(|p| p.try_get::<i64>(\"id\").unwrap() != 160));\n    backup[\"powers\"].as_array_mut().unwrap().last_mut().unwrap()[\"code\"] = json!(\"system:theme:apply\");\n    std::fs::write(&path, backup.to_string())?;\n    app.command_args(command).await.assert_failed();\n    std::fs::remove_file(path)?;\n    assert_eq!(\n        laravel::db::query!(\"SELECT code FROM admin_power WHERE id=160\")\n            .scalar::<String>()\n            .await?\n            .as_deref(),\n        Some(\"example:custom:main\")\n    );\n    Ok(())\n}\n"
+      ]
+    ]
+  }
+}

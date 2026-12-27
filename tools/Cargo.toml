@@ -13,6 +13,7 @@ build = "cargo/build.rs"
 include = [
     "/cargo/**/*.rs",
     "/cargo/README.md",
+    "/cargo/plugins/theme-preview.js",
     "/Cargo.lock",
     "/scaffold/wizard.html",
     "/scaffold/README.template.md",
@@ -39,9 +40,11 @@ fs2 = "0.4"
 hex = "0.4"
 httparse = "1"
 httpdate = "1"
+image = { version = "0.25.10", default-features = false, features = ["png", "webp", "jpeg"] }
 rand = "0.9"
 regex = "1"
 rpassword = "7"
+semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"

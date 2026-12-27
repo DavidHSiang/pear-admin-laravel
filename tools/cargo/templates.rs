@@ -5,6 +5,7 @@ mod admin;
 mod department;
 pub(crate) mod driver;
 mod organization;
+mod theme;
 mod title;
 
 use crate::{plugins, release};
@@ -103,6 +104,7 @@ fn unpack<T: Read + Seek>(reader: T, include_core: bool) -> Result<TempDir> {
     let mut zip = ZipArchive::new(reader)?;
     let temp = tempfile::Builder::new().prefix("pear-library-").tempdir()?;
     let root = temp.path();
+    let overlay = theme::changes()?;
     for (hash, name) in entries() {
         let path = if name.starts_with("plugins/") {
             root.join(name)
@@ -110,6 +112,11 @@ fn unpack<T: Read + Seek>(reader: T, include_core: bool) -> Result<TempDir> {
             root.join("core").join(name)
         } else {
             continue;
+        };
+        let hash = if LOCAL.is_empty() {
+            hash
+        } else {
+            overlay.get(name).map_or(hash, |change| change.sha256.as_str())
         };
         let data = read_entry(&mut zip, name, hash)?;
         fs::create_dir_all(path.parent().unwrap())?;
@@ -122,6 +129,7 @@ fn unpack<T: Read + Seek>(reader: T, include_core: bool) -> Result<TempDir> {
     fs::write(root.join("plugins/mail/README.md"), include_str!("templates/mail.md"))?;
     title::plugins(&root.join("plugins"))?;
     let core = root.join("core");
+    theme::install(&core, overlay, !LOCAL.is_empty(), include_core)?;
     department::extract(&core, &root.join("plugins"))?;
     if include_core {
         admin::configure(&core)?;

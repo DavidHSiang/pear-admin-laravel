@@ -1,0 +1,13 @@
+[plugin]
+id = "theme-dusk"
+kind = "theme"
+name = "暮紫"
+version = "1.0.0"
+author = "Pear Admin"
+description = "顶部导航、紧凑表格、居中登录页，提供暮紫深色模式。"
+
+[theme]
+api = 1
+target = "admin"
+entry = "theme.json"
+preview = "preview.png"

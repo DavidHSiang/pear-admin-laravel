@@ -19,11 +19,11 @@ pub(super) enum Action {
         #[arg(long)]
         json: bool,
     },
-    /// 安装插件源码，安装后按需启用
+    /// 安装功能插件或主题，安装后按需启用
     Install {
         /// 内置插件 ID，也可用于核对外部插件的 ID
         id: Option<String>,
-        /// 受信任的本地插件目录或 ZIP 源码包
+        /// 受信任的本地插件目录、源码包或主题 ZIP
         #[arg(long, conflicts_with = "git")]
         path: Option<PathBuf>,
         /// 公开的 GitHub 仓库 HTTPS 地址。请仅安装已审查的源码
@@ -78,6 +78,18 @@ pub(super) fn run(action: Action, root: &Path, available: &Path) -> Result<()> {
         }
     }
     crate::require_root(root)?;
+    if let Action::Install {
+        ref id,
+        path: Some(ref path),
+        enable,
+        ..
+    } = action
+    {
+        let source: PathBuf = std::path::absolute(expand(path)?)?.components().collect();
+        if super::theme::install(root, &source, id.as_deref(), enable)? {
+            return Ok(());
+        }
+    }
     with_lock(root, |folder| apply(action, root, folder, available))
 }
 
@@ -212,7 +224,9 @@ fn source(id: Option<&str>, path: Option<PathBuf>, root: &Path, available: &Path
             !root.starts_with(path.canonicalize()?),
             "不能把当前项目或其父目录作为插件安装。"
         );
-        return read_source(&path);
+        let plugin = read_source(&path)?;
+        ensure!(plugin.kind == super::Kind::Plugin, "主题源目录已变更，请重试。");
+        return Ok(plugin);
     }
     let id = id.context("请指定插件 ID、--path 或 --git。")?;
     check_id(id)?;

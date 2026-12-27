@@ -11,6 +11,12 @@ mod release;
 mod settings;
 #[cfg(unix)]
 mod templates;
+#[cfg_attr(windows, allow(dead_code))]
+mod theme_catalog;
+#[cfg_attr(windows, allow(dead_code))]
+mod theme_package;
+#[cfg(unix)]
+mod theme_store;
 
 #[cfg(unix)]
 use anyhow::Context;
@@ -72,8 +78,11 @@ enum Action {
         #[arg(long)]
         yes: bool,
     },
-    /// 查看和管理源码插件
+    /// 开发、打包和发布功能插件或主题
     Plugin(plugins::PluginArgs),
+    /// 管理当前后台的主题，切换外观无需重启
+    #[cfg(unix)]
+    Theme(plugins::ThemeArgs),
     /// 复制当前原生命令到指定目录
     #[cfg(unix)]
     Install {
@@ -161,6 +170,8 @@ fn dispatch(cli: Cli) -> Result<()> {
         Action::Logout(args) => market::logout(args),
         #[cfg(unix)]
         Action::Init(args) => init::run(*args, templates::load(true)?.path()),
+        #[cfg(unix)]
+        Action::Theme(args) => args.run(&root),
         #[cfg(windows)]
         Action::Plugin(args) => plugins::run(args, &root),
         #[cfg(unix)]

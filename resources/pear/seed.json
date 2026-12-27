@@ -295,6 +295,71 @@
       "sort": 3,
       "create_time": "2023-01-01 10:00:00",
       "enable": 1
+    },
+    {
+      "id": 160,
+      "name": "主题管理",
+      "type": "1",
+      "code": "system:theme:main",
+      "url": "/system/theme/",
+      "open_type": "_iframe",
+      "parent_id": "1",
+      "icon": "layui-icon layui-icon-theme",
+      "sort": 15,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    },
+    {
+      "id": 161,
+      "name": "预览主题",
+      "type": "2",
+      "code": "system:theme:preview",
+      "url": "",
+      "open_type": "",
+      "parent_id": "160",
+      "icon": "",
+      "sort": 1,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    },
+    {
+      "id": 162,
+      "name": "安装主题",
+      "type": "2",
+      "code": "system:theme:install",
+      "url": "",
+      "open_type": "",
+      "parent_id": "160",
+      "icon": "",
+      "sort": 2,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    },
+    {
+      "id": 163,
+      "name": "应用主题",
+      "type": "2",
+      "code": "system:theme:apply",
+      "url": "",
+      "open_type": "",
+      "parent_id": "160",
+      "icon": "",
+      "sort": 3,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    },
+    {
+      "id": 164,
+      "name": "卸载主题",
+      "type": "2",
+      "code": "system:theme:remove",
+      "url": "",
+      "open_type": "",
+      "parent_id": "160",
+      "icon": "",
+      "sort": 4,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
     }
   ],
   "roles": [

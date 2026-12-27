@@ -209,7 +209,7 @@ fn refuses_untrusted_paths_nested_links_and_bad_configuration() -> Result<()> {
 #[test]
 fn development_refresh_keeps_the_last_successful_copy_on_sync_failure() -> Result<()> {
     let f = Fixture::new()?;
-    standalone::init(&f.library, "article")?;
+    standalone::init(&f.library, "article", super::Kind::Plugin)?;
     let src = f.library.join("article");
     let plugin = read_source(&src)?;
     let folder = f.root.join("plugins");
@@ -525,5 +525,23 @@ fn all_1024_selections_match_generated_sources() -> Result<()> {
         );
     }
     assert_eq!(valid, 768);
+    Ok(())
+}
+
+#[test]
+fn old_plugin_menu_cannot_claim_theme_management_permissions() -> Result<()> {
+    let fixture = Fixture::new()?;
+    fs::write(fixture.root.join("src/theme_store.rs"), "")?;
+    let plugin = fixture.plugin("legacy", "")?;
+    fs::create_dir(plugin.join("permissions"))?;
+    for power in [json!({"code":"system:theme:apply"}), json!({"url":"/system/theme/"})] {
+        fs::write(
+            plugin.join("permissions/menu.json"),
+            json!({"powers":[power]}).to_string(),
+        )?;
+        let error = fixture.run(&["install", "legacy"]).unwrap_err();
+        assert!(format!("{error:#}").contains("占用系统主题"), "{error:#}");
+        assert!(!fixture.root.join("plugins/legacy").exists());
+    }
     Ok(())
 }

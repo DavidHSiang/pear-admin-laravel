@@ -1,5 +1,5 @@
 //! Publish through the same verified developer workspace as the website.
-use super::{archive, read_source, Plugin};
+use super::{archive, read_source, theme::UNIVERSAL, Kind, Plugin};
 use crate::market::{plain, Client, MarketArgs};
 use anyhow::{bail, ensure, Context, Result};
 use clap::Args;
@@ -14,8 +14,8 @@ use std::time::{Duration, Instant};
 pub(super) struct PublishArgs {
     #[command(flatten)]
     market: MarketArgs,
-    /// 已测试的数据库。多个数据库共用同一个源码包时可用逗号分隔
-    #[arg(long, alias = "db-driver", value_delimiter = ',', value_parser = ["sqlite", "postgres", "mysql"], default_value = "sqlite")]
+    /// 功能插件已测试的数据库，默认 sqlite，多个用逗号分隔。主题请省略
+    #[arg(long, alias = "db-driver", value_delimiter = ',', value_parser = ["sqlite", "postgres", "mysql"])]
     driver: Vec<String>,
     /// 版本更新说明，省略时保留已有说明
     #[arg(long)]
@@ -55,6 +55,7 @@ struct Index {
 #[derive(Deserialize)]
 struct PublishPermissions {
     access_version: Option<u64>,
+    theme_api: Option<u64>,
     user: Value,
     #[serde(default, deserialize_with = "private_permission")]
     can_publish_private: Option<bool>,
@@ -87,6 +88,8 @@ impl PublishPermissions {
 struct Listing {
     id: u64,
     plugin_key: String,
+    #[serde(default)]
+    kind: Kind,
     access: Option<String>,
 }
 
@@ -146,6 +149,14 @@ pub(super) fn run(root: &Path, args: PublishArgs) -> Result<()> {
         "请在包含 plugin.toml 的插件根目录运行 plugin publish。"
     );
     let plugin = read_source(root)?;
+    let drivers = match plugin.kind {
+        Kind::Theme => {
+            ensure!(args.driver.is_empty(), "主题使用通用包，请移除 --driver 参数。");
+            vec![UNIVERSAL.into()]
+        }
+        Kind::Plugin if args.driver.is_empty() => vec!["sqlite".into()],
+        Kind::Plugin => args.driver,
+    };
     ensure!(
         !plugin.description.trim().is_empty() && plugin.description.chars().count() <= 10000,
         "请在 plugin.toml 中填写插件介绍 description（最多 10000 字）。"
@@ -155,12 +166,20 @@ pub(super) fn run(root: &Path, args: PublishArgs) -> Result<()> {
         "更新说明不能超过 10000 字。"
     );
     let (mut client, index) = args.market.authenticated::<Index>()?;
+    ensure!(
+        plugin.kind != Kind::Theme || index.permissions.theme_api == Some(1),
+        "此市场未声明支持主题 API 1，已停止发布。"
+    );
     let supports_access = index.permissions.access_version == Some(1);
     ensure!(
         !matches!(args.access.as_deref(), Some("private" | "paid")) || supports_access,
         "此市场未声明支持私有和付费插件，已停止发布。"
     );
     let existing = index.plugins.iter().find(|p| p.plugin_key == plugin.id);
+    ensure!(
+        existing.is_none_or(|entry| entry.kind == plugin.kind),
+        "此 ID 已用于其他插件类型，请更换 ID。"
+    );
     let listed_access = existing.and_then(|p| p.access.as_deref());
     index.permissions.check(args.access.as_deref())?;
     index.permissions.check(listed_access)?;
@@ -174,7 +193,7 @@ pub(super) fn run(root: &Path, args: PublishArgs) -> Result<()> {
         plugin,
         bytes,
         sha256,
-        drivers: args.driver,
+        drivers,
         changelog: args.changelog.map(|s| s.trim().to_owned()),
         access: args.access,
         price_cents: args.price_cents.unwrap_or_default(),
@@ -196,7 +215,7 @@ pub(super) fn run(root: &Path, args: PublishArgs) -> Result<()> {
 impl Release {
     fn metadata(&self, key: &str) -> Value {
         let p = &self.plugin;
-        json!({
+        let mut metadata = json!({
             (key): p.id,
             "name": p.name,
             "category": p.category,
@@ -204,7 +223,11 @@ impl Release {
             "required": p.required,
             "optional": p.optional,
             "default_enabled": p.default_enabled
-        })
+        });
+        if p.kind == Kind::Theme {
+            metadata["kind"] = json!("theme");
+        }
+        metadata
     }
 
     fn create(&self, client: &mut Client, supports_access: bool) -> Result<u64> {
@@ -264,6 +287,20 @@ impl Release {
         ensure!(
             path == format!("/developer/plugins/{id}") && detail.plugin["plugin_key"] == self.plugin.id,
             "市场插件信息不匹配。"
+        );
+        let valid_kind = match self.plugin.kind {
+            Kind::Theme => detail.permissions.theme_api == Some(1) && detail.plugin["kind"] == "theme",
+            Kind::Plugin => detail.plugin.get("kind").is_none() || detail.plugin["kind"] == "plugin",
+        };
+        ensure!(valid_kind, "市场返回的插件类型与本地清单不一致。");
+        ensure!(
+            detail
+                .versions
+                .iter()
+                .flat_map(|v| &v.revisions)
+                .flat_map(|r| &r.variants)
+                .all(|variant| (variant.driver == UNIVERSAL) == (self.plugin.kind == Kind::Theme)),
+            "市场返回的安装包类型与本地清单不一致。"
         );
         detail.permissions.check(detail.plugin["access"].as_str())?;
         if let Some(access) = &self.access {

@@ -28,6 +28,7 @@ fn page(project: &Project, name: &str, display_name: &str, db_port: u16, http_po
         "required": {},
         "market": project.market.as_ref().map(|m| m.label()),
         "marketFailure": project.confirm_builtin,
+        "themeMarket": project.theme_url.is_some(),
         "info": {},
         "dbPort": db_port,
         "httpPort": http_port,
@@ -73,6 +74,7 @@ struct Form {
     settings: Option<Value>,
     modules: Option<BTreeSet<String>>,
     admin: Option<AdminForm>,
+    theme: Option<super::theme::Choice>,
 }
 
 #[derive(Deserialize)]
@@ -104,8 +106,13 @@ fn submit(project: &Project, body: &[u8]) -> Result<Option<PathBuf>, Value> {
     let modules = form.modules.ok_or_else(|| json!({"error":"请选择有效模块。"}))?;
     let admin = Admin::confirmed(admin.username, &admin.password, &admin.confirm_password)
         .map_err(|error| json!({"error":error.to_string(),"step":2}))?;
+    let theme = form
+        .theme
+        .map(|item| super::theme::Bundle::market(item, project.theme_url.as_deref()))
+        .transpose()
+        .map_err(|error| json!({"error":error.to_string()}))?;
     project
-        .create(&form.name, display_name, &modules, settings, Some(&admin))
+        .create(&form.name, display_name, &modules, settings, Some(&admin), theme)
         .map(Some)
         .map_err(|error| match project.checked_destination(&form.name) {
             // A competing project can claim the directory even during the final rename.
@@ -222,13 +229,25 @@ fn reply(stream: &mut impl Write, status: u16, mime: &str, body: &[u8]) -> io::R
         "HTTP/1.1 {status} {reason}\r\nContent-Type: {mime}; charset=utf-8\r\nContent-Length: {}\r\n\
         Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\
         Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; \
-        connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n",
+        connect-src 'self'; img-src https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n\r\n",
         body.len()
     )?;
     stream.write_all(body)
 }
 
 fn post(project: &Project, body: &[u8], stream: &mut impl Write) -> Option<PathBuf> {
+    // Query only after the user explicitly opens the gallery. Older markets
+    // have no theme catalog; their source plugins remain available.
+    if serde_json::from_slice::<Value>(body).ok() == Some(json!({"action":"themes"})) {
+        let data = project
+            .theme_url
+            .as_deref()
+            .and_then(|url| crate::theme_catalog::list(url).ok());
+        let status = if data.is_some() { 200 } else { 400 };
+        let value = data.unwrap_or_else(|| json!({"error":"主题市场暂不可用"}));
+        let _ = reply(stream, status, "application/json", value.to_string().as_bytes());
+        return None;
+    }
     let (status, response, dest) = match submit(project, body) {
         Err(error) => (400, error, None),
         Ok(None) => (200, json!({"ok":true}), None),
@@ -319,6 +338,7 @@ mod tests {
             core: PathBuf::new(),
             packages: Default::default(),
             market: None,
+            theme_url: None,
             confirm_builtin: true,
             interrupted: Default::default(),
         };
@@ -344,6 +364,7 @@ mod tests {
             core: PathBuf::new(),
             packages: Default::default(),
             market: None,
+            theme_url: None,
             confirm_builtin: false,
             interrupted: Default::default(),
         };
@@ -400,6 +421,7 @@ mod tests {
             core: PathBuf::new(),
             packages: Default::default(),
             market: None,
+            theme_url: None,
             confirm_builtin: false,
             interrupted: Default::default(),
         };
@@ -467,6 +489,7 @@ mod tests {
             core: PathBuf::new(),
             packages: Default::default(),
             market: None,
+            theme_url: None,
             confirm_builtin: false,
             interrupted: Default::default(),
         };

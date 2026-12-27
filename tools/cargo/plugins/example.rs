@@ -78,6 +78,7 @@ optional = []
 <head>
     <meta charset="utf-8">
     <title>{id}</title>
+    {{% include 'system.common.header' %}}
 </head>
 <body class="pear-container">
     <div class="layui-card">

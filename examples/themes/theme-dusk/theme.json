@@ -1,0 +1,32 @@
+{
+    "layout": { "navigation": "top", "density": "compact", "radius": 6 },
+    "login": { "layout": "center" },
+    "light": {
+        "primary": "#6840B9",
+        "onPrimary": "#FFFFFF",
+        "surface": "#FFFFFF",
+        "text": "#302544",
+        "background": "#F6F4FA",
+        "border": "#E0D9EF",
+        "selected": "#EDE3FD",
+        "hover": "#F5F0FF",
+        "focus": "#6840B9",
+        "chart1": "#6840B9",
+        "chart2": "#B584DA",
+        "chart3": "#6777C2"
+    },
+    "dark": {
+        "primary": "#C0A2FF",
+        "onPrimary": "#271943",
+        "surface": "#211D30",
+        "text": "#F7F4FE",
+        "background": "#15111F",
+        "border": "#453A5A",
+        "selected": "#3E2C5C",
+        "hover": "#342748",
+        "focus": "#C0A2FF",
+        "chart1": "#B398FA",
+        "chart2": "#E4A6CB",
+        "chart3": "#82A9F0"
+    }
+}

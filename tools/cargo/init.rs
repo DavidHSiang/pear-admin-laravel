@@ -1,6 +1,7 @@
 //! Create a project from the same staged tree for both command-line and browser input.
 mod admin;
 mod market;
+mod theme;
 mod wizard;
 
 use admin::Admin;
@@ -31,6 +32,9 @@ pub struct InitArgs {
     /// 系统显示名称，留空时使用项目目录名
     #[arg(long, default_value = "", hide_default_value = true, help_heading = "项目设置")]
     display_name: String,
+    /// 随项目启用的主题 ID 或本地 ZIP 路径，默认梨青
+    #[arg(long)]
+    theme: Option<String>,
     /// 仅打印选择页地址
     #[arg(long, group = "selection")]
     no_open: bool,
@@ -248,6 +252,24 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
         env::var_os("PEAR_MARKETPLACE_URL").as_deref(),
         option_env!("PEAR_DEFAULT_MARKETPLACE_URL"),
     )?;
+    ensure!(
+        batch || args.theme.is_none(),
+        "非交互指定主题请同时使用 --minimal、--all 或 --plugins"
+    );
+    let theme_url = if args.no_marketplace {
+        None
+    } else {
+        args.marketplace_url
+            .clone()
+            .or_else(|| env::var("PEAR_THEME_MARKETPLACE_URL").ok().filter(|s| !s.is_empty()))
+            .or_else(|| env::var("PEAR_MARKETPLACE_URL").ok().filter(|s| !s.is_empty()))
+            .or_else(|| {
+                option_env!("PEAR_DEFAULT_MARKETPLACE_URL")
+                    .filter(|s| !s.is_empty())
+                    .map(String::from)
+            })
+            .or_else(|| Some("https://pear.davidhsiang.top/marketplace/".to_owned()))
+    };
     let settings = args.connection.settings()?;
     let interrupted = Arc::new(AtomicBool::new(false));
     let flag = interrupted.clone();
@@ -281,6 +303,7 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
         core: templates.join("core"),
         packages,
         market,
+        theme_url: if confirm_builtin { None } else { theme_url },
         confirm_builtin,
         interrupted,
     };
@@ -293,7 +316,8 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
             BTreeSet::new()
         };
         let admin = args.admin.read()?;
-        let dest = project.create(&name, display_name, &modules, settings, admin.as_ref())?;
+        let theme = theme::Bundle::from_cli(args.theme.as_deref(), project.theme_url.as_deref())?;
+        let dest = project.create(&name, display_name, &modules, settings, admin.as_ref(), theme)?;
         if admin.is_none() {
             eprintln!(
                 "尚未设置后台管理员。请在终端首次启动时设置，或创建时使用 --admin-user 和 --admin-password-stdin。"
@@ -318,6 +342,7 @@ pub(crate) fn development(parent: &Path, port: u16, admin: AdminArgs) -> Result<
         core: templates.path().join("core"),
         packages: Catalog::new(),
         market: None,
+        theme_url: None,
         confirm_builtin: false,
         interrupted: Arc::new(AtomicBool::new(false)),
     };
@@ -327,6 +352,7 @@ pub(crate) fn development(parent: &Path, port: u16, admin: AdminArgs) -> Result<
         &BTreeSet::new(),
         Some(settings),
         Some(&admin),
+        None,
     )
 }
 
@@ -335,6 +361,7 @@ struct Project {
     core: PathBuf,
     packages: Catalog,
     market: Option<Market>,
+    theme_url: Option<String>,
     confirm_builtin: bool,
     interrupted: Arc<AtomicBool>,
 }
@@ -406,6 +433,7 @@ impl Project {
         modules: &BTreeSet<String>,
         settings: Option<Settings>,
         admin: Option<&Admin>,
+        theme: Option<theme::Bundle>,
     ) -> Result<PathBuf> {
         let dest = self.checked_destination(name)?;
         plugins::validate(&self.packages, modules)?;
@@ -457,6 +485,9 @@ impl Project {
         }
         if let Some(admin) = admin {
             admin.save(&root)?;
+        }
+        if let Some(theme) = theme {
+            theme.install(&root)?;
         }
         let readme = root.join("README.md");
         fs::write(&readme, fs::read_to_string(&readme)?.replace("__PROJECT__", name))?;
@@ -583,10 +614,11 @@ mod tests {
             core,
             packages: Catalog::new(),
             market: None,
+            theme_url: None,
             confirm_builtin: false,
             interrupted: Arc::default(),
         };
-        let attempt = || project.create("demo", "", &BTreeSet::new(), None, None);
+        let attempt = || project.create("demo", "", &BTreeSet::new(), None, None, None);
         assert!(attempt().is_err());
         project.interrupted.store(true, Ordering::Relaxed);
         assert!(attempt().unwrap_err().to_string().contains("取消"));
@@ -616,10 +648,18 @@ mod tests {
             core,
             packages: Catalog::new(),
             market: None,
+            theme_url: None,
             confirm_builtin: false,
             interrupted: Arc::default(),
         };
-        let dest = project.create("native-demo", "", &BTreeSet::new(), Some(Settings::default()), None)?;
+        let dest = project.create(
+            "native-demo",
+            "",
+            &BTreeSet::new(),
+            Some(Settings::default()),
+            None,
+            None,
+        )?;
         let marker: Value = serde_json::from_slice(&fs::read(dest.join("pear-project.json"))?)?;
         assert_eq!(marker["display_name"], "native-demo");
         assert_eq!(fs::read_to_string(dest.join("README.md"))?, "# native-demo");

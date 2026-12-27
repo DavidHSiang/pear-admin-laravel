@@ -230,7 +230,16 @@ pub async fn guard(mut req: Request, next: Next) -> laravel::Result<Response> {
             Ok(next.run(req).await)
         };
     };
+    let mut profile = profile;
+    if req.method().as_str() == "POST" && req.path().starts_with("/system/theme/") {
+        // Do not let a stale session retain site-wide write access after revocation.
+        let current = permission_codes(profile["id"].as_i64().or_abort(500)?).await?;
+        profile["permissions"] = json!(current);
+    }
     let granted = match policy.permission {
+        Some(code) if req.path() == "/system/theme/forget-rollback" => {
+            allowed(&profile, code).await? && allowed(&profile, "system:theme:remove").await?
+        }
         Some(code) => allowed(&profile, code).await?,
         None => true,
     };
@@ -239,6 +248,9 @@ pub async fn guard(mut req: Request, next: Next) -> laravel::Result<Response> {
         crate::plugins::audit(&req, profile["id"].as_i64().or_abort(500)?, granted, None).await?;
     }
     if !granted {
+        if req.path().starts_with("/system/theme/") && req.path() != "/system/theme/" {
+            return Ok(result(false, "权限不足").with_status(403));
+        }
         return if req.method().as_str() == "GET" {
             error_page(&req, 403).await
         } else {

@@ -14,6 +14,7 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 			tools = layui.tools;
 
 		var configurationCache;
+		var preferences = window.PearTheme?.preferences || window.localStorage;
 
 		var logout = function () { };
 
@@ -109,6 +110,7 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 				pearAdmin.themeRender(configuration);
 				pearAdmin.keepLoad(configuration);
 				window.PearAdmin = pearAdmin;
+				window.PearTheme?.mount(pearAdmin);
 			}
 
 			/**
@@ -194,6 +196,7 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 					done: function () {
 						pearAdmin.instances.menu.isCollapse = param.menu.collapse;
 						pearAdmin.instances.menu.selectItem(param.menu.select);
+						window.PearTheme?.menuReady(pearAdmin.instances.menu.cache());
 						if (param.menu.collapse) {
 							if ($(window).width() >= 768) {
 								collapse()
@@ -296,8 +299,9 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 			 * 切换主题色
 			 */
 			this.changeTheme = function () {
+				if (window.PearTheme) return window.PearTheme.repaint();
 				const variableKey = "--global-primary-color";
-				const variableVal = localStorage.getItem("theme-color-color");
+				const variableVal = preferences.getItem("theme-color-color");
 				document.documentElement.style.setProperty(variableKey, variableVal);
 			}
 
@@ -307,17 +311,18 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 			 * 主题配置
 			 */
 			this.themeRender = function (option) {
+				if (window.PearTheme?.managed()) return;
 				if (option.theme.allowCustom === false) {
 					$(".setting").remove();
 				}
-				var colorId = localStorage.getItem("theme-color");
+				var colorId = preferences.getItem("theme-color");
 				var currentColor = getColorById(colorId);
-				localStorage.setItem("theme-color", currentColor.id);
-				localStorage.setItem("theme-color-color", currentColor.color);
-				localStorage.setItem("theme-color-second", currentColor.second);
+				preferences.setItem("theme-color", currentColor.id);
+				preferences.setItem("theme-color-color", currentColor.color);
+				preferences.setItem("theme-color-second", currentColor.second);
 				pearAdmin.changeTheme();
 
-				var menu = localStorage.getItem("theme-menu");
+				var menu = preferences.getItem("theme-menu");
 				if (menu === null) {
 					menu = option.theme.defaultMenu;
 				} else {
@@ -326,7 +331,7 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 					}
 				}
 
-				var header = localStorage.getItem("theme-header");
+				var header = preferences.getItem("theme-header");
 				if (header === null) {
 					header = option.theme.defaultHeader;
 				} else {
@@ -335,7 +340,7 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 					}
 				}
 
-				var banner = localStorage.getItem("theme-banner");
+				var banner = preferences.getItem("theme-banner");
 				if (banner === null) {
 					banner = option.theme.banner;
 				} else {
@@ -344,7 +349,7 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 					}
 				}
 
-				var autoHead = localStorage.getItem("auto-head");
+				var autoHead = preferences.getItem("auto-head");
 				if (autoHead === null) {
 					autoHead = option.other.autoHead;
 				} else {
@@ -353,7 +358,7 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 					}
 				}
 
-				var muiltTab = localStorage.getItem("muilt-tab");
+				var muiltTab = preferences.getItem("muilt-tab");
 				if (muiltTab === null) {
 					muiltTab = option.tab.enable;
 				} else {
@@ -362,7 +367,7 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 					}
 				}
 
-				var control = localStorage.getItem("control");
+				var control = preferences.getItem("control");
 				if (control === null) {
 					control = option.menu.control;
 				} else {
@@ -371,7 +376,7 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 					}
 				}
 
-				var footer = localStorage.getItem("footer");
+				var footer = preferences.getItem("footer");
 				if (footer === null) {
 					footer = option.other.footer;
 				} else {
@@ -380,7 +385,7 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 					}
 				}
 
-				var dark = localStorage.getItem("dark");
+				var dark = preferences.getItem("dark");
 				if (dark === null) {
 					dark = option.theme.dark;
 				} else {
@@ -389,14 +394,14 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 					}
 				}
 
-				localStorage.setItem("muilt-tab", muiltTab);
-				localStorage.setItem("theme-banner", banner);
-				localStorage.setItem("theme-menu", menu);
-				localStorage.setItem("footer", footer);
-				localStorage.setItem("control", control);
-				localStorage.setItem("theme-header", header);
-				localStorage.setItem("auto-head", autoHead);
-				localStorage.setItem("dark", dark);
+				preferences.setItem("muilt-tab", muiltTab);
+				preferences.setItem("theme-banner", banner);
+				preferences.setItem("theme-menu", menu);
+				preferences.setItem("footer", footer);
+				preferences.setItem("control", control);
+				preferences.setItem("theme-header", header);
+				preferences.setItem("auto-head", autoHead);
+				preferences.setItem("dark", dark);
 				this.menuSkin(menu);
 				this.headerSkin(header);
 				this.bannerSkin(banner);
@@ -574,6 +579,7 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 		});
 
 		body.on("click", ".setting", function () {
+			if (window.PearTheme?.managed()) return;
 
 			var menuItem =
 				'<li class="layui-this" data-select-bgcolor="dark-theme" >' +
@@ -669,9 +675,9 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 
 					form.render();
 
-					var color = localStorage.getItem("theme-color");
-					var menu = localStorage.getItem("theme-menu");
-					var header = localStorage.getItem("theme-header");
+					var color = preferences.getItem("theme-color");
+					var menu = preferences.getItem("theme-menu");
+					var header = preferences.getItem("theme-header");
 
 					if (color !== "null") {
 						$(".select-color-item").removeClass("layui-icon").removeClass("layui-icon-ok");
@@ -698,60 +704,61 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 					})
 
 					form.on('switch(control)', function (data) {
-						localStorage.setItem("control", this.checked);
+						preferences.setItem("control", this.checked);
 						window.location.reload();
 					})
 
 					form.on('switch(muilt-tab)', function (data) {
-						localStorage.setItem("muilt-tab", this.checked);
+						preferences.setItem("muilt-tab", this.checked);
 						window.location.reload();
 					})
 
 					form.on('switch(auto-head)', function (data) {
-						localStorage.setItem("auto-head", this.checked);
+						preferences.setItem("auto-head", this.checked);
 						pearAdmin.changeTheme();
 					})
 
 					form.on('switch(banner)', function (data) {
-						localStorage.setItem("theme-banner", this.checked);
+						preferences.setItem("theme-banner", this.checked);
 						pearAdmin.bannerSkin(this.checked);
 					})
 
 					form.on('switch(footer)', function (data) {
-						localStorage.setItem("footer", this.checked);
+						preferences.setItem("footer", this.checked);
 						pearAdmin.footer(this.checked);
 					})
 
 					form.on('switch(dark)', function (data) {
-						localStorage.setItem("dark", this.checked);
+						preferences.setItem("dark", this.checked);
 						pearAdmin.switchTheme(this.checked);
+						window.PearTheme?.repaint();
 					})
 
-					if (localStorage.getItem('theme-banner') === 'true') {
+					if (preferences.getItem('theme-banner') === 'true') {
 						$('input[name="banner"]').attr('checked', 'checked')
 					} else {
 						$('input[name="banner"]').removeAttr('checked')
 					}
 
-					if (localStorage.getItem('control') === 'true') {
+					if (preferences.getItem('control') === 'true') {
 						$('input[name="control"]').attr('checked', 'checked')
 					} else {
 						$('input[name="control"]').removeAttr('checked')
 					}
 
-					if (localStorage.getItem('muilt-tab') === 'true') {
+					if (preferences.getItem('muilt-tab') === 'true') {
 						$('input[name="muilt-tab"]').attr('checked', 'checked')
 					} else {
 						$('input[name="muilt-tab"]').removeAttr('checked')
 					}
 
-					if (localStorage.getItem('footer') === 'true') {
+					if (preferences.getItem('footer') === 'true') {
 						$('input[name="footer"]').attr('checked', 'checked')
 					} else {
 						$('input[name="footer"]').removeAttr('checked')
 					}
 
-					if (localStorage.getItem('dark') === 'true') {
+					if (preferences.getItem('dark') === 'true') {
 						$('input[name="dark"]').attr('checked', 'checked')
 					} else {
 						$('input[name="dark"]').removeAttr('checked')
@@ -766,20 +773,21 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 			var theme = $(this).attr('data-select-bgcolor');
 			$('[data-select-bgcolor]').removeClass("layui-this");
 			$(this).addClass("layui-this");
-			localStorage.setItem("theme-menu", theme);
+			preferences.setItem("theme-menu", theme);
 			pearAdmin.menuSkin(theme);
+			window.PearTheme?.repaint();
 		});
 
 		body.on('click', '[data-select-header]', function () {
 			var headerColor = $(this).attr('data-select-header');
 			$('[data-select-header]').removeClass("layui-this");
 			$(this).addClass("layui-this");
-			localStorage.setItem("theme-header", headerColor);
+			preferences.setItem("theme-header", headerColor);
 			if (headerColor == "auto-theme") {
-				localStorage.setItem("auto-head", true);
+				preferences.setItem("auto-head", true);
 				pearAdmin.changeTheme();
 			} else {
-				localStorage.setItem("auto-head", false);
+				preferences.setItem("auto-head", false);
 				pearAdmin.changeTheme();
 			}
 			pearAdmin.headerSkin(headerColor);
@@ -790,9 +798,9 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 			$(this).addClass("layui-icon").addClass("layui-icon-ok");
 			var colorId = $(".select-color-item.layui-icon-ok").attr("color-id");
 			var currentColor = getColorById(colorId);
-			localStorage.setItem("theme-color", currentColor.id);
-			localStorage.setItem("theme-color-color", currentColor.color);
-			localStorage.setItem("theme-color-second", currentColor.second);
+			preferences.setItem("theme-color", currentColor.id);
+			preferences.setItem("theme-color-color", currentColor.color);
+			preferences.setItem("theme-color-second", currentColor.second);
 			pearAdmin.changeTheme();
 		});
 
@@ -832,9 +840,10 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 		}
 
 		function isControl(option) {
+			if (window.PearTheme?.managed()) return false;
 			if (option.theme.allowCustom) {
-				if (localStorage.getItem("control") != null) {
-					return localStorage.getItem("control")
+				if (preferences.getItem("control") != null) {
+					return preferences.getItem("control")
 				} else {
 					return option.menu.control
 				}
@@ -845,8 +854,8 @@ layui.define(['jquery', 'tools', 'element', 'yaml', 'form', 'tabPage', 'menu', '
 
 		function isMuiltTab(option) {
 			if (option.theme.allowCustom) {
-				if (localStorage.getItem("muilt-tab") != null) {
-					return localStorage.getItem("muilt-tab")
+				if (preferences.getItem("muilt-tab") != null) {
+					return preferences.getItem("muilt-tab")
 				} else {
 					return option.tab.enable
 				}

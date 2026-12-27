@@ -27,6 +27,20 @@ pub async fn initialize(tx: &mut Transaction<'_>, force: bool) -> laravel::Resul
     let mut core: Value = serde_json::from_str(pear::INITIAL)?;
     pear::lock(tx).await?;
     if !force {
+        // Upgraded sites can have operator-assigned IDs at the starter's positions.
+        if tx
+            .query("SELECT id FROM admin_power WHERE code='system:theme:main' LIMIT 1")
+            .scalar::<i64>()
+            .await?
+            .is_some()
+            && let Some(powers) = core["powers"].as_array_mut()
+        {
+            powers.retain(|row| {
+                !row["code"]
+                    .as_str()
+                    .is_some_and(|code| code.starts_with("system:theme:"))
+            });
+        }
         // Repeating init must not reinstate a grant that an operator revoked.
         for (group, field, sql) in [
             ("roles", "power_ids", "SELECT id FROM admin_role WHERE id=?"),

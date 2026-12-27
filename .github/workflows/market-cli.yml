@@ -23,8 +23,8 @@ jobs:
         steps:
             - uses: actions/checkout@v7
             - uses: dtolnay/rust-toolchain@stable
-            - name: Test persistent sessions and plugin submission
-              run: cargo test --locked --manifest-path tools/Cargo.toml --test publish
+            - name: Test persistent sessions, publishing and theme packages
+              run: cargo test --locked --manifest-path tools/Cargo.toml --test publish --test themes
 
             - name: Build the Windows CLI
               if: runner.os == 'Windows'

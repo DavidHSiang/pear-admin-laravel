@@ -262,6 +262,74 @@
             .market-filter input {
                 padding-left: 40px;
             }
+            .theme-field {
+                margin: 18px 0 12px;
+                padding: 14px 0;
+                border-block: 1px solid var(--edge);
+            }
+            #themeName {
+                padding-inline: 8px;
+                font-weight: normal;
+                color: var(--muted);
+            }
+            .theme-field .row strong {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+            @media (max-width: 560px) {
+                #themeName {
+                    display: block;
+                    padding-inline: 0;
+                }
+            }
+            #browseThemes {
+                flex: none;
+                white-space: nowrap;
+                min-height: 32px;
+                color: var(--green);
+                font-weight: 600;
+            }
+            #themeOptions {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(min(145px, 100%), 1fr));
+                gap: 12px;
+                max-height: 340px;
+                overflow: auto;
+                padding: 6px;
+                margin-top: 12px;
+            }
+            #themeOptions button {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: flex-start;
+                min-width: 0;
+                padding: 8px;
+                border: 1px solid var(--edge);
+                border-radius: 10px;
+                overflow-wrap: anywhere;
+            }
+            #themeOptions button[aria-pressed='true'] {
+                border-color: var(--green);
+                box-shadow: 0 0 0 1px var(--green);
+                color: var(--green);
+                background: var(--tint);
+            }
+            #themeOptions img,
+            .default-preview {
+                display: block;
+                width: 100%;
+                aspect-ratio: 16 / 9;
+                object-fit: contain;
+                border-radius: 5px;
+                margin-bottom: 8px;
+                background: #f5f8f7;
+            }
+            .default-preview {
+                background:
+                    linear-gradient(to right, #263448 20%, transparent 20%),
+                    linear-gradient(white 18%, #edf2f3 18% 33%, white 33% 44%, #5fb878 44% 52%, white 52%);
+            }
             #marketEmpty {
                 text-align: center;
                 padding: 40px 0 24px;
@@ -1207,6 +1275,21 @@
                                     <button id="full" type="button">全部功能</button>
                                 </div>
                             </div>
+                            <div class="theme-field">
+                                <div class="row">
+                                    <strong>后台主题<span id="themeName">梨青 · 默认</span></strong>
+                                    <button
+                                        id="browseThemes"
+                                        type="button"
+                                        aria-expanded="false"
+                                        aria-controls="themeOptions"
+                                    >
+                                        选择主题
+                                    </button>
+                                </div>
+                                <div id="themeOptions" hidden role="group" aria-label="后台主题"></div>
+                                <p id="themeStatus" hidden role="status"></p>
+                            </div>
                             <div class="market-filter">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">
                                     <circle cx="10" cy="10" r="7" />
@@ -1296,7 +1379,7 @@
                                         基础功能
                                         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></svg>
                                     </summary>
-                                    <p>登录、工作台、个人中心、用户管理、角色管理、权限管理</p>
+                                    <p>登录、工作台、个人中心、用户管理、角色管理、权限管理、主题管理</p>
                                 </details>
                                 <div class="summary">
                                     <div class="label">随项目启用<small id="selectedCount"></small></div>
@@ -1337,6 +1420,58 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
             const config = __CONFIG__;
             const $ = (id) => document.getElementById(id);
             let useBuiltin = false;
+            let themeChoice = null;
+            const gallery = $('themeOptions');
+            const browse = $('browseThemes');
+            browse.hidden = !config.themeMarket;
+            browse.onclick = async () => {
+                gallery.hidden = !gallery.hidden;
+                browse.setAttribute('aria-expanded', String(!gallery.hidden));
+                browse.textContent = gallery.hidden ? '选择主题' : '收起';
+                const status = $('themeStatus');
+                status.hidden = true;
+                if (gallery.hidden || gallery.childElementCount) return;
+                browse.disabled = true;
+                status.hidden = false;
+                status.textContent = '正在读取主题市场…';
+                try {
+                    const response = await fetch(location.pathname, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'themes' }),
+                    });
+                    if (!response.ok) throw new Error();
+                    const { themes } = await response.json();
+                    status.textContent = '暂无上架主题';
+                    if (!themes.length) return;
+                    status.hidden = true;
+                    for (const item of [null, ...themes]) {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.setAttribute('aria-pressed', String(!item));
+                        const sample = document.createElement(item ? 'img' : 'span');
+                        if (item) {
+                            sample.loading = 'lazy';
+                            sample.alt = '';
+                            sample.referrerPolicy = 'no-referrer';
+                            sample.src = item.preview;
+                        } else sample.className = 'default-preview';
+                        const title = item ? item.name + ' · ' + item.version : '梨青 · 默认';
+                        button.append(sample, title);
+                        button.onclick = () => {
+                            themeChoice = item && { id: item.id, version: item.version, sha256: item.sha256 };
+                            $('themeName').textContent = title;
+                            for (const other of gallery.children)
+                                other.setAttribute('aria-pressed', String(other === button));
+                        };
+                        gallery.append(button);
+                    }
+                } catch {
+                    status.textContent = '主题市场暂不可用，可使用梨青继续创建。';
+                } finally {
+                    browse.disabled = false;
+                }
+            };
             if (config.marketFailure) {
                 $('steps').hidden = $('form').hidden = true;
                 $('marketFailure').hidden = false;
@@ -1797,6 +1932,7 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
                 const payload = creating
                     ? { ...project, admin: adminSettings(), modules: keys.filter((id) => boxes.get(id).checked) }
                     : { ...project, action: 'validate' };
+                if (creating && themeChoice) payload.theme = themeChoice;
                 $('form').inert = true;
                 $('submit').disabled = true;
                 submitLabel.textContent = creating

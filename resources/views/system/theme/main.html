@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <title>主题管理</title>
+    {% include 'system.common.header' %}
+    <link rel="stylesheet" href="/static/system/admin/css/theme-manager.css">
+</head>
+<body class="theme-manager">
+<main>
+    <header>
+        <h1>主题管理</h1>
+        <span id="current"></span>
+        <div class="actions">
+            <button type="button" id="rollback" hidden>回退上一版</button>
+            <button type="button" id="upload" hidden>上传 ZIP</button>
+            <input type="file" id="file" accept=".zip,application/zip" hidden>
+        </div>
+    </header>
+    <p id="fault" role="alert" hidden></p>
+    <div id="notice" role="status">
+        <span id="message">正在载入主题…</span>
+        <button id="retry" hidden>重新载入</button>
+    </div>
+    <section id="library" aria-label="主题库" hidden>
+        <div class="tabs" role="group" aria-label="主题来源">
+            <button id="installed" aria-pressed="true">已安装</button>
+            <button id="market" aria-pressed="false" hidden>主题市场</button>
+        </div>
+        <div id="choices" role="group" aria-label="选择主题"></div>
+        <section id="selection" hidden>
+            <div class="summary">
+                <h2 id="title"></h2>
+                <span id="byline"></span>
+                <button id="install" class="primary" hidden>安装</button>
+                <button id="forgetRollback" hidden>放弃回退</button>
+                <button id="remove" hidden>卸载</button>
+            </div>
+            <p id="description" hidden></p>
+            <figure id="screenshot" hidden></figure>
+            <div id="editor" hidden>
+                <div id="preview"></div>
+                <aside aria-label="主题设置">
+                    <div class="summary">
+                        <h3>主题设置</h3>
+                        <button id="defaults">恢复预设</button>
+                    </div>
+                    <label>默认模式
+                        <select id="mode">
+                            <option value="light">浅色</option>
+                            <option value="dark">深色</option>
+                            <option value="system">跟随系统</option>
+                        </select>
+                    </label>
+                    <label>允许个人切换<input type="checkbox" id="allowPersonal"></label>
+                    <label>导航
+                        <select id="navigation">
+                            <option value="side-dark">深色侧栏</option>
+                            <option value="side-light">浅色侧栏</option>
+                            <option value="top">顶部导航</option>
+                        </select>
+                    </label>
+                    <label>密度
+                        <select id="density">
+                            <option value="compact">紧凑</option>
+                            <option value="normal">标准</option>
+                            <option value="comfortable">宽松</option>
+                        </select>
+                    </label>
+                    <label for="radius">圆角
+                        <span><input type="range" id="radius" min="0" max="16"><output for="radius" id="px"></output></span>
+                    </label>
+                    <div class="swatch">
+                        <label for="primary">主色</label>
+                        <button id="clearColor">使用预设</button>
+                        <input type="color" id="primary" aria-label="主色">
+                    </div>
+                </aside>
+            </div>
+            <footer id="draft" hidden>
+                <span id="hint"></span>
+                <div class="actions">
+                    <button id="discard">取消预览</button>
+                    <button id="apply" class="primary" hidden>全站启用</button>
+                </div>
+            </footer>
+        </section>
+    </section>
+</main>
+<dialog id="confirm" aria-labelledby="question" aria-describedby="details">
+    <form method="dialog">
+        <h2 id="question"></h2>
+        <p id="details"></p>
+        <label id="purgeOption" hidden><input type="checkbox" id="purge">同时清除主题设置</label>
+        <div class="actions">
+            <button value="cancel" autofocus>取消</button>
+            <button value="ok" id="agree" class="primary">确认</button>
+        </div>
+    </form>
+</dialog>
+{% include 'system.common.footer' %}
+{% if ("*" in permissions or "system:theme:preview" in permissions) %}
+<script src="/system/theme/preview.js"></script>
+{% endif %}
+<script src="/static/system/admin/js/theme-manager.js"></script>
+</body>
+</html>

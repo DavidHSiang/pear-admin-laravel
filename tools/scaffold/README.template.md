@@ -1,6 +1,6 @@
 # __PROJECT__
 
-由 Pear Admin v2.2.3 原生脚手架生成的独立 Laravel for Rust 后台。登录、工作台、个人中心和组织权限管理随核心提供。
+由 Pear Admin 支持主题 API 1 的原生脚手架生成的独立 Laravel for Rust 后台。登录、工作台、个人中心和组织权限管理随核心提供。
 
 ## 系统显示名称
 
@@ -87,6 +87,17 @@ pear-admin-laravel destroy __PROJECT__
 ```
 
 预览不会停止服务。最后一条命令要求输入目录名确认，随后停止服务并**永久删除整个目录**，包括未提交的代码、上传文件、本机专用 PostgreSQL 数据目录和 SQLite 文件。外接 PostgreSQL、MySQL 和 Redis 的数据不受影响。
+
+## 后台主题
+
+进入「系统管理 → 主题管理」选择主题市场，或上传一个主题 ZIP。安装后可以预览登录、工作台、用户管理和弹窗，确认启用才影响所有用户。应用时无需重新编译。请将私有目录 `storage/themes/` 和数据库一起备份，部署时挂载到应用项目目录的相同位置。
+
+```sh
+pear-admin-laravel theme doctor
+pear-admin-laravel theme list
+```
+
+`pear-admin-laravel theme rollback` 恢复上一版，`pear-admin-laravel theme reset` 切回梨青。当前和上一版受卸载保护。确认无需回退时，可在管理页选择上一版并放弃回退。市场不可用时仍可操作本地主题。
 
 ## 测试与插件
 

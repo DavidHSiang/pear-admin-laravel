@@ -1,5 +1,5 @@
 //! A plugin checkout owns its sources. Only copies are placed in the disposable development host.
-use super::{check_id, example};
+use super::{check_id, example, theme, Kind};
 use anyhow::{ensure, Context, Result};
 use std::fs;
 use std::path::Path;
@@ -41,11 +41,11 @@ pub(super) struct DevArgs {
     admin: AdminArgs,
 }
 
-pub(super) fn init(parent: &Path, id: &str) -> Result<()> {
+pub(super) fn init(parent: &Path, id: &str, kind: Kind) -> Result<()> {
     check_id(id)?;
     ensure!(!super::excluded(Path::new(id)), "插件 ID {id} 是保留的目录名。");
     ensure!(
-        !matches!(id, "user" | "role" | "power"),
+        kind == Kind::Theme || !matches!(id, "user" | "role" | "power" | "theme"),
         "示例路由 /system/{id}/ 与后台基础功能冲突，请更换插件 ID。"
     );
     ensure!(
@@ -59,11 +59,34 @@ pub(super) fn init(parent: &Path, id: &str) -> Result<()> {
     );
     let stage = tempfile::Builder::new().prefix(".pear-plugin-").tempdir_in(parent)?;
     let source = stage.path().join(id);
-    example::write(&source, id, true)?;
+    if kind == Kind::Theme {
+        theme::write(&source, id)?;
+    } else {
+        example::write(&source, id, true)?;
+        write_readme(&source, id)?;
+    }
     fs::write(
         source.join(".gitignore"),
         "/.pear-dev/\n/dist/\n/target/\n/node_modules/\n.env\n.env.*\n!.env.example\n",
     )?;
+    #[cfg(unix)]
+    let result = renameat_with(CWD, &source, CWD, &dest, RenameFlags::NOREPLACE);
+    #[cfg(windows)]
+    let result = move_new_directory(&source, &dest);
+    result.with_context(|| format!("无法创建插件目录 {}", dest.display()))?;
+    let next = match (cfg!(windows), kind) {
+        (true, _) => "build",
+        (_, Kind::Theme) => "dev --watch",
+        _ => "dev",
+    };
+    println!(
+        "已创建独立插件 {}\n\ncd {id}\npear-admin-laravel plugin {next}",
+        dest.display()
+    );
+    Ok(())
+}
+
+fn write_readme(source: &Path, id: &str) -> Result<()> {
     let platform = if cfg!(windows) {
         "Windows 原生命令支持插件创建、打包与送审。以下开发后台和安装命令请在 WSL、Linux 或 macOS 中执行。\n\n"
     } else {
@@ -90,16 +113,6 @@ pub(super) fn init(parent: &Path, id: &str) -> Result<()> {
 "#
         ),
     )?;
-    #[cfg(unix)]
-    let result = renameat_with(CWD, &source, CWD, &dest, RenameFlags::NOREPLACE);
-    #[cfg(windows)]
-    let result = move_new_directory(&source, &dest);
-    result.with_context(|| format!("无法创建插件目录 {}", dest.display()))?;
-    let next = if cfg!(windows) { "build" } else { "dev" };
-    println!(
-        "已创建独立插件 {}\n\ncd {id}\npear-admin-laravel plugin {next}",
-        dest.display()
-    );
     Ok(())
 }
 
@@ -124,6 +137,10 @@ fn installed_in_host(folder: &Path) -> bool {
 
 #[cfg(unix)]
 pub(super) fn dev(root: &Path, args: DevArgs) -> Result<()> {
+    if !args.stop && read_source(root)?.kind == Kind::Theme {
+        ensure!(args.admin == AdminArgs::default(), "主题预览不需要管理员或数据库。");
+        return super::theme_dev::serve(root, args.port, args.watch, !args.no_open);
+    }
     let workspace = root.join(".pear-dev");
     ensure!(!workspace.is_symlink(), ".pear-dev 不能是符号链接。");
     if !args.stop && root.parent().is_some_and(installed_in_host) {
@@ -254,11 +271,11 @@ pub(super) fn refresh(host: &Path, folder: &Path, plugin: &Plugin) -> Result<()>
 }
 
 #[cfg(unix)]
-fn sources(root: &Path) -> Result<BTreeSet<(PathBuf, SystemTime, u64)>> {
+pub(super) fn sources(root: &Path, include: fn(&Path) -> bool) -> Result<BTreeSet<(PathBuf, SystemTime, u64)>> {
     let mut files = BTreeSet::new();
     let entries = WalkDir::new(root)
         .into_iter()
-        .filter_entry(|e| e.depth() == 0 || archive::include(e.path().strip_prefix(root).unwrap()));
+        .filter_entry(|e| e.depth() == 0 || include(e.path().strip_prefix(root).unwrap()));
     for entry in entries {
         let entry = entry?;
         if !entry.file_type().is_dir() {
@@ -274,7 +291,7 @@ fn watch(root: &Path, host: &Path, port: u16, open: bool, start: impl Fn(Option<
     let stop = Arc::new(AtomicBool::new(false));
     let flag = stop.clone();
     ctrlc::set_handler(move || flag.store(true, Ordering::Relaxed))?;
-    let mut last = sources(root)?;
+    let mut last = sources(root, archive::include)?;
     let mut reload = Reload::new(host)?;
     start(Some(reload.next()))?;
     if let Err(error) = reload.ready() {
@@ -290,7 +307,7 @@ fn watch(root: &Path, host: &Path, port: u16, open: bool, start: impl Fn(Option<
         if stop.load(Ordering::Relaxed) {
             break;
         }
-        match sources(root) {
+        match sources(root, archive::include) {
             Ok(snapshot) if snapshot != last => {
                 last = snapshot;
                 if let Err(error) = start(Some(reload.next())).and_then(|_| reload.ready()) {

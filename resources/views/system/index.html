@@ -21,11 +21,12 @@
         </div>
         <!-- 顶 部 左 侧 功 能 -->
         <ul class="layui-nav layui-layout-left">
-            <li class="collapse layui-nav-item"><a href="#" class="layui-icon layui-icon-shrink-right"></a></li>
+            <li class="collapse layui-nav-item"><a href="#" aria-label="展开或收起导航" class="layui-icon layui-icon-shrink-right"></a></li>
             <li class="refresh layui-nav-item"><a href="#" class="layui-icon layui-icon-refresh-1" loading=600></a></li>
         </ul>
         <!-- 多 系 统 菜 单 -->
         <div id="control" class="layui-layout-control"></div>
+        <nav class="pear-top-menu" aria-label="主导航"></nav>
         <!-- 顶 部 右 侧 菜 单 -->
         <ul class="layui-nav layui-layout-right">
             <li class="layui-nav-item layui-hide-xs"><a href="#" class="menuSearch layui-icon layui-icon-search"></a>
@@ -42,6 +43,17 @@
                            user-menu-title="基本资料">基本资料</a></dd>
                     <dd><a href="javascript:void(0);" class="logout">注销登录</a></dd>
                 </dl>
+            </li>
+            <li id="pear-appearance" class="layui-nav-item" hidden>
+                <details>
+                    <summary class="layui-icon layui-icon-theme" title="明暗模式" aria-label="明暗模式"></summary>
+                    <div>
+                        <button type="button" value="">默认</button>
+                        <button type="button" value="light">浅色</button>
+                        <button type="button" value="dark">深色</button>
+                        <button type="button" value="system">跟随系统</button>
+                    </div>
+                </details>
             </li>
             <!-- 主 题 配 置 -->
             <li class="layui-nav-item setting"><a href="#" class="layui-icon layui-icon-more-vertical"></a></li>
@@ -87,7 +99,7 @@
 </div>
 <!-- 移 动 端 便 捷 操 作 -->
 <div class="pear-collapsed-pe collapse">
-    <a href="#" class="layui-icon layui-icon-shrink-right"></a>
+    <a href="#" aria-label="展开或收起导航" class="layui-icon layui-icon-shrink-right"></a>
 </div>
 <!-- 依 赖 脚 本 -->
 <script src="/static/system/component/layui/layui.js"></script>
@@ -101,46 +113,6 @@
 
         // yml | json | api
         admin.setConfigurationPath("/system/rights/configs");
-
-        // 主题色自动通知子页面
-        admin._changeTheme = admin.changeTheme;
-        admin.changeTheme = function () {
-            admin._changeTheme();  // 调用原方法
-
-            /* 遍历所有 iframe 更改主题色 */
-            const variableKey = "--global-primary-color";
-            const variableVal = localStorage.getItem("theme-color-color");
-            const iframes = document.querySelectorAll('iframe');
-            iframes.forEach(function (iframe) {
-                try {
-                    const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
-                    // 设置 iframe 中的主题色
-                    iframeDocument.documentElement.style.setProperty(variableKey, variableVal);
-                } catch (e) {
-                }
-            });
-        }
-
-        // 夜间模式切换通知子页面
-        admin._switchTheme = admin.switchTheme
-        admin.switchTheme = function (checked) {
-            admin.isdrak = checked;
-            admin._switchTheme(checked)
-
-            const iframes = document.querySelectorAll('iframe');
-            iframes.forEach(function (iframe) {
-                try {
-                    const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
-
-                    if (checked === true || checked === "true") {
-                        iframeDocument.body.classList.add("pear-admin-dark");
-                    } else {
-                        iframeDocument.body.classList.remove("pear-admin-dark");
-                    }
-                } catch (e) {
-                }
-            });
-        }
 
         // 渲染
         admin.render();

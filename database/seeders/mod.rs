@@ -17,3 +17,4 @@ pub async fn database() -> laravel::Result<()> {
 }
 
 pub mod pear;
+pub(crate) mod themes;

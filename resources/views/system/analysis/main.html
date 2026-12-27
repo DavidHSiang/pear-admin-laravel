@@ -2,6 +2,7 @@
 <html>
 
 <head>
+    {% if not pear_fragment %}{% include 'system.common.header' %}{% endif %}
     <meta charset="utf-8">
     <title>分析页</title>
     <meta name="renderer" content="webkit">
@@ -306,6 +307,7 @@
             </div>
         </div>
     </div>
+    {% if not pear_fragment %}{% include 'system.common.footer' %}{% endif %}
     <script>
         layui.use(['layer', 'echarts', 'element', 'count'], function () {
             var $ = layui.jquery,
@@ -344,7 +346,6 @@
 
             var echartsRecords = echarts.init(document.getElementById('echarts-records'), 'walden');
 
-            const colorList = ["#9E87FF", '#73DDFF', '#fe9a8b', '#F56948', '#9E87FF']
             var option = {
                 xAxis: {
                     type: 'category',
@@ -377,16 +378,34 @@
                     }
                 ]
             };
-            echartsRecords.setOption(option);
-
-            setInterval(() => {
-                echartsRecords.resize();
-            }, 500);
-
-            window.onresize = function () {
-                echartsRecords.resize();
+            const panel = echartsRecords.getDom();
+            function paintChart() {
+                const style = getComputedStyle(document.documentElement);
+                const managed = window.PearTheme?.managed();
+                const color = name => style.getPropertyValue('--pear-' + name).trim();
+                const axis = {
+                    axisLabel: { color: managed ? color('muted') : '#6E7079' },
+                    axisLine: { lineStyle: { color: managed ? color('border') : '#6E7079' } }
+                };
+                Object.assign(option.xAxis, axis);
+                Object.assign(option.yAxis, axis);
+                if (managed) option.color = ['chart1', 'chart2', 'chart3'].map(color);
+                else delete option.color;
+                option.series[0].itemStyle.normal.color = managed ? color('chart1') : '#16baaa';
+                echartsRecords.setOption(option, true);
             }
-
+            paintChart();
+            document.addEventListener('pear:theme', paintChart);
+            const observer = new ResizeObserver(() => {
+                if (panel.isConnected) {
+                    if (panel.clientWidth) echartsRecords.resize();
+                    return;
+                }
+                observer.disconnect();
+                document.removeEventListener('pear:theme', paintChart);
+                echartsRecords.dispose();
+            });
+            observer.observe(panel);
         });
     </script>
 </body>

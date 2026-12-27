@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+    {% if not pear_fragment %}{% include 'system.common.header' %}{% endif %}
     <title>个人中心</title>
     <style>
         .layui-form-item {
@@ -154,6 +155,7 @@
         </div>
     </div>
 </div>
+{% if not pear_fragment %}{% include 'system.common.footer' %}{% endif %}
 <script>
   layui.use(['element', 'jquery', 'layer', 'form'], function () {
     let $ = layui.jquery

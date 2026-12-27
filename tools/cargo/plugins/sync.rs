@@ -74,6 +74,29 @@ pub fn sync(root: &Path) -> Result<()> {
     enabled(&folder, &plugins)?;
     let marker = root.join("pear-project.json");
     let mut state: State = serde_json::from_slice(&fs::read(&marker)?)?;
+    if root.join("src/theme_store.rs").is_file() {
+        for (id, plugin) in &plugins {
+            let menu = plugin.path.join("permissions/menu.json");
+            if let Some(contents) = contents(&menu)? {
+                let document: Value = serde_json::from_slice(&contents)?;
+                for power in document["powers"].as_array().into_iter().flatten() {
+                    let url = power["url"]
+                        .as_str()
+                        .unwrap_or("")
+                        .split(['?', '#'])
+                        .next()
+                        .unwrap_or("");
+                    let code = power["code"].as_str().unwrap_or("");
+                    ensure!(
+                        !code.starts_with("system:theme:")
+                            && url != "/system/theme"
+                            && !url.starts_with("/system/theme/"),
+                        "插件 {id} 占用系统主题路由或权限，请先调整插件菜单。"
+                    );
+                }
+            }
+        }
+    }
     let outputs = registration::render(&plugins)?;
     let mut changes = Vec::new();
 

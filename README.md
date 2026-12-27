@@ -24,6 +24,8 @@ v2.1 将脚手架迁移到 Rust。创建项目时可选择需要的功能，生�
 
 标签 `v1.0` 对应首个验收版本，功能和界面以 [Pear Admin Flask](https://gitee.com/lunarlanding/pear-admin-flask) 的 [`master@97eda740`](https://gitee.com/lunarlanding/pear-admin-flask/blob/97eda740fee635740f145757a6ced9488f9e6174/README.md) 为参照。
 
+开发版支持[主题插件](#主题插件)。管理员可上传主题 ZIP、切换登录页和菜单布局，预览后全站启用，也可恢复上一版本。现有 v2.2.3 用户请先阅读[旧工程升级说明](docs/themes.md#升级旧工程)。
+
 ## 项目脚手架
 
 用 `pear-admin-laravel init` 可以在浏览器中选择功能，生成一个独立的 Laravel for Rust 后台。要直接运行仓库里的完整后台，请看[快速开始](#快速开始)。
@@ -238,6 +240,24 @@ pear-admin-laravel start
 
 安装内置插件时，脚手架会按项目的数据库类型生成对应代码。通过 `plugin install --path` 安装的自定义插件需自行适配该数据库。登录后可在系统管理菜单打开 `article` 页面。需要停用时执行 `pear-admin-laravel plugin disable article`，需要移除源码时执行 `pear-admin-laravel plugin uninstall article`，随后重启。查看[插件指南](docs/plugins.md)了解本地安装、开发、依赖和升级。
 
+### 主题插件
+
+开发版后台内置「系统管理 → 主题管理」。创建向导第三步默认使用梨青，可按需选择市场主题。已有项目支持离线上传 ZIP。安装后先预览，确认时才切换全站外观。
+
+从本仓库根目录试用[海盐蓝](examples/themes/theme-sea/)或[暮紫](examples/themes/theme-dusk/)。以下命令构建开发版脚手架，并在新建的 SQLite 项目中启用海盐蓝。
+
+```sh
+cargo build --locked --manifest-path tools/Cargo.toml
+export PATH="$PWD/tools/target/debug:$PATH"
+(cd examples/themes/theme-sea && pear-admin-laravel plugin build)
+pear-admin-laravel init sea-admin --minimal --db-driver sqlite --no-marketplace \
+  --theme examples/themes/theme-sea/dist/theme-sea-1.0.0.zip
+cd sea-admin
+pear-admin-laravel start
+```
+
+开发自己的主题可用 `pear-admin-laravel plugin init lagoon --kind theme`，在主题目录中运行 `pear-admin-laravel plugin dev --watch`。详见[主题创作、发布与运维](docs/themes.md)和[分阶段实施计划](docs/theme-implementation.md)。
+
 ### 独立开发插件
 
 从 v2.2.0 起，可以在后台项目之外创建独立插件。在已有工程中，仍可用 `plugin make` 创建插件。
@@ -333,7 +353,7 @@ v2.2.3 支持独立的 Pear Admin Marketplace v1.0。维护者可在编译时指
 pear-admin-laravel start
 ```
 
-首次启动时，脚本会生成应用密钥、安装前端依赖、构建前后端并执行数据库迁移。仓库演示默认使用本机独立 PostgreSQL 数据库 `pear_app`，生成的项目使用向导中选择的数据库。仓库完整版本首次迁移会写入 5 个部门、32 项权限、2 个角色和 3 个账号，无需手动执行 `admin init`。
+首次启动时，脚本会生成应用密钥、安装前端依赖、构建前后端并执行数据库迁移。仓库演示默认使用本机独立 PostgreSQL 数据库 `pear_app`，生成的项目使用向导中选择的数据库。仓库完整版本首次迁移会写入 5 个部门、2 个角色和 3 个账号，权限项随安装的插件变化，无需手动执行 `admin init`。
 
 打开终端显示的后台地址，默认为 [http://localhost:18082/](http://localhost:18082/)。直接运行本仓库的演示后台时，使用账号 `admin` 和初始密码 `123456`，填入图片验证码后登录。建议首次登录后点击右上角的用户图标，选择「基本资料 → 更改密码」。使用三步向导创建的工程请用自己设置的管理员凭据。
 
@@ -379,11 +399,12 @@ pear-admin-laravel destroy my-admin
 
 ## 内置功能
 
-管理员默认可见九个业务菜单。个人中心和工作台工具可从顶部导航栏打开。
+管理员可在系统管理中配置主题及业务菜单。个人中心和工作台工具可从顶部导航栏打开。
 
 | 模块 | 功能 |
 | --- | --- |
 | 登录与工作台 | 图片验证码、自动登录、注销、菜单搜索、多页签、主题切换和消息查看 |
+| 主题管理（开发版） | 主题市场、ZIP 安装、隔离预览、明暗模式、侧栏或顶部导航、应用和回退 |
 | 用户管理、部门管理 | 按部门管理账号，分配角色，启停用户，维护部门层级 |
 | 权限管理、角色管理 | 配置菜单和按钮权限，通过权限树向角色授权 |
 | 数据字典 | 维护字典分类及分类下的字典项 |

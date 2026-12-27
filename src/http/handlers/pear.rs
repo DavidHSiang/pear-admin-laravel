@@ -15,6 +15,7 @@ pub async fn render(req: &Request, template: &str, mut data: Value) -> laravel::
     if !data.is_object() {
         data = json!({});
     }
+    data["pear_fragment"] = json!(req.ajax());
     data["permissions"] = json!(pear_auth::permissions(req).await?);
     Ok(view(name, data).render()?.into_response())
 }
