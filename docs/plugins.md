@@ -42,7 +42,7 @@ pear-admin-laravel login
 pear-admin-laravel plugin publish
 ```
 
-在同一台电脑上，同一系统用户的所有项目和终端共用该市场的登录状态。首次运行 `login` 时输入邮箱和密码，密码不回显。切换项目后可直接运行 `plugin publish`，也可再次运行 `login` 验证登录。Windows 原生支持 `login`、`logout`、`plugin init`、`plugin build` 和 `plugin publish`。WSL 有独立的用户目录。
+在同一台电脑上，同一系统用户的所有项目和终端共用该市场的登录状态。首次运行 `login` 时输入邮箱和密码，密码不回显。切换项目后可直接运行 `plugin publish`，也可再次运行 `login` 验证登录。Windows 原生支持 `login`、`logout`、`plugin init`、`plugin build`、`plugin publish` 和 `plugin download`。WSL 有独立的用户目录。
 
 - CLI 默认请求长期登录。市场 v1.0.1 签发的长期凭据有效期为 400 天，短会话过期后自动恢复。凭据过期、被撤销或密码变更后需重新认证。升级前的短会话可继续使用，执行一次 `login --force` 可立即获取长期凭据。
 - macOS 和 Linux 将会话保存到 `~/.config/pear-admin-laravel/`，目录权限为 `0700`，文件权限为 `0600`。Windows 使用当前用户的 DPAPI 加密后保存到 `%LOCALAPPDATA%\pear-admin-laravel`。请勿分享登录文件。
@@ -66,10 +66,9 @@ pear-admin-laravel plugin publish --driver sqlite,postgres,mysql --changelog "�
 
 普通开发者可以公开发布免费插件。只想保存源码时，在插件根目录运行 `pear-admin-laravel plugin build`，即可在 `dist/` 生成 ZIP，无需登录或上传。
 
-创建私有插件和付费商品需要已验证的官方账号（`official`）。以下示例使用开发版脚手架和已启动的本机市场。若市场不支持受限发布或账号没有相应权限，脚手架会在上传前停止。
+创建私有插件和付费商品需要已验证的官方账号（`official`）。请使用 v2.2.3 或更新版本。以下命令默认连接 [Pear 官网](https://pear.davidhsiang.top/store)。若市场不支持受限发布或账号没有相应权限，脚手架会在上传前停止。
 
 ```sh
-export PEAR_MARKETPLACE_URL=http://127.0.0.1:8000
 pear-admin-laravel login
 
 # 在新插件 article 的根目录执行
@@ -99,7 +98,7 @@ pear-admin-laravel plugin install --path ../article/dist/article-0.1.0.zip --ena
 pear-admin-laravel plugin install --git https://github.com/OWNER/article.git --rev v0.1.0 --enable
 
 # 多插件仓库中的一个子目录
-pear-admin-laravel plugin install --git https://github.com/DavidHSiang/pear-admin-laravel.git --rev v2.2.2 --subdir plugins/replacePage --enable
+pear-admin-laravel plugin install --git https://github.com/DavidHSiang/pear-admin-laravel.git --rev v2.2.3 --subdir plugins/replacePage --enable
 ```
 
 `--git` 支持公开 GitHub 仓库的 HTTPS 地址。默认读取 HEAD，`--rev` 可指定分支、标签或提交哈希。`--subdir` 指向包含 `plugin.toml` 的仓库相对目录。GitHub 下载的整个仓库 ZIP 限 32 MiB，本地 ZIP 限 64 MiB。需要固定源码时建议指定完整提交哈希。
@@ -108,7 +107,7 @@ pear-admin-laravel plugin install --git https://github.com/DavidHSiang/pear-admi
 
 ## 在后台中创建插件
 
-请按[安装说明](../README.md#项目脚手架)下载 v2.2.2，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
+请按[安装说明](../README.md#项目脚手架)下载 v2.2.3，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
 
 从 v2.1.1 起，新工程支持 PostgreSQL、SQLite 和 MySQL。安装内置插件时，脚手架会根据工程的数据库类型生成相应代码和迁移。仓库根目录的演示后台使用 PostgreSQL。
 
