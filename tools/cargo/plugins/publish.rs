@@ -89,8 +89,7 @@ pub(super) fn run(root: &Path, args: PublishArgs) -> Result<()> {
         args.changelog.as_ref().is_none_or(|s| s.chars().count() <= 10000),
         "更新说明不能超过 10000 字。"
     );
-    let mut client = args.market.authenticated()?;
-    let index: Index = client.workspace("/developer")?;
+    let (mut client, index) = args.market.authenticated::<Index>()?;
     let mut bytes = Vec::new();
     archive::package(&plugin)?
         .take(archive::MAX_ARCHIVE as u64 + 1)

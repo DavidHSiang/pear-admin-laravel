@@ -1,12 +1,14 @@
 //! Standalone source bundles and GitHub snapshots share a single top-level directory.
-use super::{read, read_source, source_excluded, Plugin};
+use super::{read_source, source_excluded, Plugin};
 use anyhow::{ensure, Context, Result};
 use std::fs::{self, File};
-use std::io::{self, Read, Seek, SeekFrom};
+use std::io::{self, Read, Seek};
 use std::path::Path;
 use tempfile::NamedTempFile;
 use walkdir::WalkDir;
-use zip::{write::SimpleFileOptions, DateTime, ZipArchive, ZipWriter};
+use zip::{write::SimpleFileOptions, DateTime, ZipWriter};
+#[cfg(unix)]
+use {super::read, std::io::SeekFrom, zip::ZipArchive};
 
 pub(crate) const MAX_ARCHIVE: usize = 64 * 1024 * 1024;
 const MAX_ENTRIES: usize = 10_000;
@@ -129,6 +131,8 @@ pub(super) fn package(plugin: &Plugin) -> Result<File> {
         count += 1;
         ensure!(count <= MAX_ENTRIES, "插件文件数量超限。");
         let name = format!("{id}/{}", path.to_str().context("插件路径须为 UTF-8。")?);
+        #[cfg(windows)]
+        let name = name.replace('\\', "/");
         validate_path(Path::new(&name))?;
         writer.start_file(name, options)?;
         let source = File::open(entry.path())?;
@@ -146,6 +150,7 @@ pub(super) fn package(plugin: &Plugin) -> Result<File> {
 }
 
 // zip 4 coalesces duplicate names. Compare with the classic ZIP end record before extracting.
+#[cfg(unix)]
 fn open<R: Read + Seek>(mut reader: R) -> Result<ZipArchive<R>> {
     const END: usize = 22;
     let size = reader.seek(SeekFrom::End(0))?;
@@ -172,6 +177,7 @@ fn open<R: Read + Seek>(mut reader: R) -> Result<ZipArchive<R>> {
     Ok(zip)
 }
 
+#[cfg(unix)]
 pub(crate) fn unpack<R: Read + Seek>(reader: R, dest: &Path, subdir: Option<&Path>) -> Result<Plugin> {
     if let Some(dir) = subdir {
         validate_path(dir)?;
@@ -213,7 +219,7 @@ pub(crate) fn unpack<R: Read + Seek>(reader: R, dest: &Path, subdir: Option<&Pat
     read(&target)
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::io::{Cursor, Write};

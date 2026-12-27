@@ -1,29 +1,81 @@
 //! Source plugin catalogs, including the installed subset of a project.
 mod archive;
 mod example;
+#[cfg(unix)]
 mod github;
+#[cfg(unix)]
 mod lifecycle;
 mod publish;
+// Windows uses only the migration and menu checks during packaging.
+#[cfg_attr(windows, allow(dead_code))]
 mod registration;
+#[cfg(unix)]
 mod reload;
 mod standalone;
+#[cfg(unix)]
 mod sync;
 
-#[cfg(test)]
+#[cfg(all(unix, test))]
 mod tests;
 
+#[cfg(unix)]
 pub(crate) use archive::{unpack, MAX_ARCHIVE};
+#[cfg(unix)]
 pub(crate) use lifecycle::save as save_enabled;
-pub use lifecycle::{run, PluginArgs};
+#[cfg(unix)]
 pub use registration::manifest;
+#[cfg(unix)]
 pub use sync::sync;
 
 use anyhow::{bail, ensure, Context, Result};
+use clap::{Args, Subcommand};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
+
+#[derive(Args)]
+pub struct PluginArgs {
+    #[command(subcommand)]
+    action: Action,
+}
+
+#[derive(Subcommand)]
+enum Action {
+    /// 创建独立的插件源码目录，无需现有后台
+    Init { id: String },
+    /// 在插件根目录启动或刷新隔离的 SQLite 开发后台
+    #[cfg(unix)]
+    Dev(standalone::DevArgs),
+    /// 将当前插件打包到 dist 目录
+    Build,
+    /// 将当前插件打包、上传到市场并提交人工审核
+    Publish(publish::PublishArgs),
+    #[cfg(unix)]
+    #[command(flatten)]
+    Host(lifecycle::Action),
+}
+
+#[cfg(unix)]
+impl PluginArgs {
+    pub fn needs_library(&self) -> bool {
+        matches!(&self.action, Action::Host(action) if action.needs_library())
+    }
+}
+
+pub fn run(args: PluginArgs, root: &Path, #[cfg(unix)] available: &Path) -> Result<()> {
+    let root = root.canonicalize()?;
+    match args.action {
+        Action::Init { id } => standalone::init(&root, &id),
+        #[cfg(unix)]
+        Action::Dev(options) => standalone::dev(&root, options),
+        Action::Build => archive::build(&root),
+        Action::Publish(options) => publish::run(&root, options),
+        #[cfg(unix)]
+        Action::Host(action) => lifecycle::run(action, &root, available),
+    }
+}
 
 pub type Catalog = BTreeMap<String, Plugin>;
 
@@ -39,6 +91,7 @@ pub struct Plugin {
     #[serde(default)]
     pub default_enabled: bool,
     #[serde(default, skip_serializing)]
+    #[cfg_attr(windows, allow(dead_code))]
     standalone: bool,
     #[serde(skip_deserializing)]
     pub required: Vec<String>,
@@ -85,6 +138,7 @@ struct Cargo {
     dependencies: toml::Table,
 }
 
+#[cfg(unix)]
 pub fn discover(folder: &Path) -> Result<Catalog> {
     let plugins = scan(folder)?;
     order(&plugins)?;
@@ -92,6 +146,7 @@ pub fn discover(folder: &Path) -> Result<Catalog> {
 }
 
 // Scan without ordering to allow installing a newly introduced dependency.
+#[cfg(unix)]
 pub fn scan(folder: &Path) -> Result<Catalog> {
     ensure!(
         folder.is_dir() && !folder.is_symlink(),
@@ -122,6 +177,7 @@ fn check_id(id: &str) -> Result<()> {
     Ok(())
 }
 
+#[cfg(unix)]
 fn read(path: &Path) -> Result<Plugin> {
     let plugin = read_manifest(path, false)?;
     ensure!(
@@ -282,6 +338,7 @@ pub fn order(plugins: &Catalog) -> Result<Vec<String>> {
     Ok(result)
 }
 
+#[cfg(unix)]
 pub fn validate(plugins: &Catalog, selected: &BTreeSet<String>) -> Result<()> {
     let mut subset = Catalog::new();
     for id in selected {
@@ -292,6 +349,7 @@ pub fn validate(plugins: &Catalog, selected: &BTreeSet<String>) -> Result<()> {
     Ok(())
 }
 
+#[cfg(unix)]
 pub fn defaults(plugins: &Catalog) -> Result<BTreeSet<String>> {
     let mut active = BTreeSet::new();
     for id in order(plugins)? {
@@ -303,6 +361,7 @@ pub fn defaults(plugins: &Catalog) -> Result<BTreeSet<String>> {
     Ok(active)
 }
 
+#[cfg(unix)]
 pub fn configured(folder: &Path) -> Result<Option<BTreeSet<String>>> {
     let path = folder.join("enabled.json");
     ensure!(
@@ -321,6 +380,7 @@ pub fn configured(folder: &Path) -> Result<Option<BTreeSet<String>>> {
     Ok(Some(active))
 }
 
+#[cfg(unix)]
 pub fn enabled(folder: &Path, plugins: &Catalog) -> Result<BTreeSet<String>> {
     match configured(folder)? {
         Some(active) => {
@@ -367,6 +427,7 @@ fn workspace_path(relative: &Path) -> bool {
     })
 }
 
+#[cfg(unix)]
 pub fn copy_plugin(plugin: &Plugin, dest: &Path) -> Result<()> {
     // Legacy directory installs may load files outside the standalone bundle layout.
     if plugin.standalone {
@@ -376,6 +437,7 @@ pub fn copy_plugin(plugin: &Plugin, dest: &Path) -> Result<()> {
     }
 }
 
+#[cfg(unix)]
 fn copy_tree(src: &Path, dest: &Path, include: fn(&Path) -> bool) -> Result<()> {
     ensure!(
         src.is_dir() && !src.is_symlink(),

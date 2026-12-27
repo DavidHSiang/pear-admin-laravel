@@ -1,0 +1,37 @@
+name: Marketplace CLI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+    market-cli:
+        name: Marketplace CLI (${{ matrix.os }})
+        runs-on: ${{ matrix.os }}
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [windows-latest, ubuntu-latest, macos-latest]
+        steps:
+            - uses: actions/checkout@v7
+            - uses: dtolnay/rust-toolchain@stable
+            - name: Test persistent sessions and plugin submission
+              run: cargo test --locked --manifest-path tools/Cargo.toml --test publish
+
+            - name: Build the Windows CLI
+              if: runner.os == 'Windows'
+              run: cargo build --locked --release --manifest-path tools/Cargo.toml
+            - uses: actions/upload-artifact@v4
+              if: runner.os == 'Windows'
+              with:
+                  name: pear-admin-laravel-windows-x64
+                  path: tools/target/release/pear-admin-laravel.exe
+                  if-no-files-found: error

@@ -1,4 +1,7 @@
 //! Catalog downloads and developer sessions share the market's transport rules.
+mod cookies;
+#[cfg(target_os = "macos")]
+mod keychain;
 mod session;
 
 use anyhow::{bail, ensure, Context, Result};
@@ -67,16 +70,23 @@ pub struct MarketArgs {
 pub struct LoginArgs {
     #[command(flatten)]
     market: MarketArgs,
-    /// 已通过邮箱验证的市场账号，省略时在终端询问
+    /// 指定已验证的市场邮箱，重新登录该账号
     #[arg(long)]
     email: Option<String>,
+    /// 忽略已保存的会话，重新输入账号和密码
+    #[arg(long)]
+    force: bool,
+    /// 兼容未支持长期登录的 HTTPS 市场，允许将密码存入本机钥匙串
+    #[cfg(target_os = "macos")]
+    #[arg(long)]
+    keychain: bool,
     /// 从标准输入读取一行密码，适合自动化登录
     #[arg(long, requires = "email")]
     password_stdin: bool,
 }
 
 impl MarketArgs {
-    fn connect(self, login: Option<String>) -> Result<Client> {
+    fn connect(self) -> Result<Client> {
         let url = match self.marketplace_url {
             Some(url) => url,
             None => match std::env::var_os("PEAR_MARKETPLACE_URL") {
@@ -94,10 +104,7 @@ impl MarketArgs {
             uri.authority().unwrap().as_str().to_ascii_lowercase()
         );
         let store = Store::open(&origin)?;
-        let session = match login {
-            Some(email) => Session::new(origin.clone(), email),
-            None => store.load(&origin)?,
-        };
+        let session = Session::new(origin.clone(), String::new());
         let agent = config
             .http_status_as_error(false)
             .timeout_global(Some(Duration::from_secs(120)))
@@ -112,12 +119,37 @@ impl MarketArgs {
         })
     }
 
-    pub fn authenticated(self) -> Result<Client> {
-        self.connect(None)
+    pub fn authenticated<T: DeserializeOwned>(self) -> Result<(Client, T)> {
+        let mut client = self.connect()?;
+        let workspace = client
+            .resume()?
+            .with_context(|| format!("未登录 {}，请先运行 pear-admin-laravel login。", client.origin))?;
+        Ok((client, workspace))
     }
 }
 
 pub fn login(args: LoginArgs) -> Result<()> {
+    let mut client = args.market.connect()?;
+    #[cfg(target_os = "macos")]
+    let use_keychain = args.keychain;
+    #[cfg(not(target_os = "macos"))]
+    let use_keychain = false;
+    if args.email.is_none() && !args.force && !use_keychain {
+        match client.resume::<serde::de::IgnoredAny>() {
+            Ok(Some(_)) => {
+                println!("已登录，已复用本机市场会话。\n{}/developer", client.origin);
+                return Ok(());
+            }
+            Ok(None) => (),
+            Err(err) if err.is::<Expired>() && io::stdin().is_terminal() => (),
+            Err(err) => return Err(err),
+        }
+    }
+    ensure!(
+        !use_keychain || client.origin.starts_with("https://"),
+        "仅 HTTPS 市场可使用钥匙串。"
+    );
+    eprintln!("登录市场 {}", client.origin);
     let email = match args.email {
         Some(value) => value,
         None => {
@@ -137,24 +169,43 @@ pub fn login(args: LoginArgs) -> Result<()> {
         email.contains('@') && !email.chars().any(|c| c.is_control() || c.is_whitespace()),
         "请填写有效的市场邮箱。"
     );
-    let mut client = args.market.connect(Some(email.clone()))?;
-    eprintln!("登录市场 {}", client.origin);
-    ensure!(client.get("/login", false)?.status() == 200, "无法打开市场登录页。");
-    client.session.csrf()?;
     let password = if args.password_stdin {
-        crate::init::read_password(io::stdin().lock(), "市场")?
+        crate::read_password(io::stdin().lock(), "市场")?
     } else {
         ensure!(io::stdin().is_terminal(), "非交互登录请使用 --password-stdin。");
         rpassword::prompt_password("市场密码：")?
     };
-    ensure!(!password.is_empty(), "市场密码不能为空。");
-    let target = client.post("/login", &json!({"email": email, "password": password}))?;
-    ensure!(target == "/developer", "市场未接受登录，请检查邮箱和密码。");
-    client.workspace::<serde::de::IgnoredAny>("/developer")?;
+    client.sign_in::<serde::de::IgnoredAny>(email, &password)?;
+    #[cfg(target_os = "macos")]
+    if use_keychain && !client.session.remembered() {
+        keychain::save(&client.session, &password)?;
+        client.session.keychain = true;
+    }
     client.store.save(&client.session)?;
-    println!("已登录 {email}\n{}/developer", client.origin);
+    if !client.session.remembered() && !client.session.keychain {
+        eprintln!("市场未返回长期登录凭据，当前会话过期后需要重新登录。");
+    }
+    println!("已登录市场。\n{}/developer", client.origin);
     Ok(())
 }
+
+pub fn logout(args: MarketArgs) -> Result<()> {
+    let client = args.connect()?;
+    client.store.forget()?;
+    println!("已清除本机登录状态。\n{}", client.origin);
+    Ok(())
+}
+
+#[derive(Debug)]
+struct Expired;
+
+impl std::fmt::Display for Expired {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("登录已失效，请重新运行 pear-admin-laravel login。")
+    }
+}
+
+impl std::error::Error for Expired {}
 
 pub struct Client {
     pub origin: String,
@@ -169,6 +220,42 @@ fn header<'a>(response: &'a Response<Body>, key: &str) -> Option<&'a str> {
 }
 
 impl Client {
+    fn sign_in<T: DeserializeOwned>(&mut self, email: String, password: &str) -> Result<T> {
+        ensure!(!password.is_empty(), "市场密码不能为空。");
+        self.session = Session::new(self.origin.clone(), email);
+        self.version = None;
+        ensure!(self.get("/login", false)?.status() == 200, "无法打开市场登录页。");
+        let target = self.post(
+            "/login",
+            &json!({"email": self.session.email, "password": password, "remember": true}),
+        )?;
+        ensure!(target == "/developer", "市场未接受登录，请检查邮箱和密码。");
+        self.workspace("/developer")
+    }
+
+    // Only the initial read can trigger reauthentication. Never replay a publish request.
+    fn resume<T: DeserializeOwned>(&mut self) -> Result<Option<T>> {
+        let Some(saved) = self.store.load(&self.origin)? else {
+            return Ok(None);
+        };
+        self.session = saved;
+        match self.workspace("/developer") {
+            #[cfg(target_os = "macos")]
+            Err(err) if err.is::<Expired>() && self.session.keychain => {
+                let user_id = self.session.user_id;
+                let password = keychain::read(&self.session)?;
+                let workspace = self
+                    .sign_in(self.session.email.clone(), &password)
+                    .context("自动登录失败，请运行 pear-admin-laravel login --force 重新登录。")?;
+                ensure!(self.session.user_id == user_id, "开发者账号已变化，请重新登录。");
+                self.session.keychain = !self.session.remembered();
+                self.store.save(&self.session)?;
+                Ok(Some(workspace))
+            }
+            result => result.map(Some),
+        }
+    }
+
     fn receive(&mut self, mut response: Response<Body>, login: bool) -> Result<Response<Body>> {
         if self.session.update(response.headers())? && self.session.user_id.is_some() {
             self.store.save(&self.session)?;
@@ -184,13 +271,13 @@ impl Client {
                     "已拒绝非预期市场跳转。"
                 );
                 match path {
-                    "/login" => bail!("登录已失效，请重新运行 pear-admin-laravel login。"),
+                    "/login" => bail!(Expired),
                     "/verify-email" => bail!("请先在 {}/verify-email 完成邮箱验证，再重新登录。", self.origin),
                     _ => (),
                 }
             }
             401 | 403 | 422 if login => bail!("登录失败，请检查市场邮箱和密码。"),
-            401 | 419 => bail!("登录已失效，请重新运行 pear-admin-laravel login。"),
+            401 | 419 => bail!(Expired),
             403 => bail!("市场拒绝了请求，请检查邮箱验证及账号权限，或重新运行 pear-admin-laravel login。"),
             413 => bail!("上传内容超过市场大小限制。"),
             422 => {
@@ -254,7 +341,7 @@ impl Client {
         let id = user["id"].as_u64().context("市场未返回用户编号。")?;
         ensure!(
             user["email"].as_str() == Some(&self.session.email) && self.session.user_id.is_none_or(|uid| uid == id),
-            "当前市场账号不匹配，请重新运行 pear-admin-laravel login。"
+            "当前市场账号不匹配，请运行 pear-admin-laravel login --force。"
         );
         self.session.user_id = Some(id);
         serde_json::from_value(page["props"].take()).context("开发者工作台数据格式异常。")

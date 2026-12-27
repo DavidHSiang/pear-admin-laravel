@@ -1,9 +1,11 @@
-use super::Catalog;
-use anyhow::{ensure, Result};
-use serde_json::{json, Value};
+use anyhow::Result;
+use serde_json::json;
 use std::fs;
 use std::path::Path;
+#[cfg(unix)]
+use {super::Catalog, anyhow::ensure, serde_json::Value};
 
+#[cfg(unix)]
 pub(super) fn create(root: &Path, installed: &Catalog, path: &Path, id: &str) -> Result<()> {
     let route = format!("/system/{id}");
     let code = format!("system:{id}:main");

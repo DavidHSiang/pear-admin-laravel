@@ -2,19 +2,30 @@ use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::fs::{DirBuilder, File, OpenOptions};
+use std::fs::{self, File};
+#[cfg(unix)]
+use std::fs::{DirBuilder, OpenOptions};
 use std::io::Read;
+#[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::PathBuf;
 use tempfile::NamedTempFile;
 use ureq::http::HeaderMap;
+
+use super::cookies;
+#[cfg(windows)]
+mod windows;
 
 #[derive(Deserialize, Serialize)]
 pub(super) struct Session {
     pub origin: String,
     pub email: String,
     pub user_id: Option<u64>,
+    #[serde(default)]
+    pub keychain: bool,
     cookies: BTreeMap<String, String>,
+    #[serde(default)]
+    expires: BTreeMap<String, u64>,
 }
 
 impl Session {
@@ -23,25 +34,18 @@ impl Session {
             origin,
             email,
             user_id: None,
+            keychain: false,
             cookies: BTreeMap::new(),
+            expires: BTreeMap::new(),
         }
     }
 
     pub fn update(&mut self, headers: &HeaderMap) -> Result<bool> {
-        let mut changed = false;
-        for value in headers.get_all("set-cookie") {
-            let pair = value.to_str()?.split(';').next().unwrap_or_default();
-            let Some((key, value)) = pair.split_once('=') else {
-                continue;
-            };
-            if value.is_empty() {
-                changed |= self.cookies.remove(key).is_some();
-            } else if self.cookies.get(key).is_none_or(|v| v != value) {
-                self.cookies.insert(key.into(), value.into());
-                changed = true;
-            }
-        }
-        Ok(changed)
+        cookies::update(&mut self.cookies, &mut self.expires, headers)
+    }
+
+    pub fn remembered(&self) -> bool {
+        self.cookies.contains_key("remember_web")
     }
 
     pub fn header(&self) -> String {
@@ -67,7 +71,8 @@ pub(super) struct Store {
 }
 
 impl Store {
-    pub fn open(origin: &str) -> Result<Self> {
+    #[cfg(unix)]
+    fn directory() -> Result<(PathBuf, File)> {
         let home = std::env::var_os("HOME").context("请设置 HOME。")?;
         let dir = PathBuf::from(home).join(".config/pear-admin-laravel");
         ensure!(dir.is_absolute(), "HOME 须为绝对路径。");
@@ -82,37 +87,75 @@ impl Store {
             "请将 {} 设置为仅本人可访问的目录（0700）。",
             dir.display()
         );
+        Ok((dir, lock))
+    }
+
+    pub fn open(origin: &str) -> Result<Self> {
+        #[cfg(unix)]
+        let (dir, lock) = Self::directory()?;
+        #[cfg(windows)]
+        let (dir, lock) = windows::directory()?;
         fs2::FileExt::try_lock_exclusive(&lock).context("另一个命令正在使用市场会话，请稍后重试。")?;
         let key = hex::encode(Sha256::digest(origin.as_bytes()));
         Ok(Self {
+            #[cfg(unix)]
             path: dir.join(format!("market-{key}.json")),
+            #[cfg(windows)]
+            path: dir.join(format!("market-{key}.dat")),
             _lock: lock,
         })
     }
 
-    pub fn load(&self, origin: &str) -> Result<Session> {
-        let file = OpenOptions::new()
+    pub fn load(&self, origin: &str) -> Result<Option<Session>> {
+        #[cfg(unix)]
+        let opened = OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-            .open(&self.path)
-            .with_context(|| format!("未登录 {origin}，请先运行 pear-admin-laravel login。"))?;
+            .open(&self.path);
+        #[cfg(windows)]
+        let opened = windows::open(&self.path);
+        let file = match opened {
+            Ok(file) => file,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(err) => return Err(err).context("无法读取市场登录文件。"),
+        };
         let meta = file.metadata()?;
+        ensure!(meta.is_file() && meta.len() <= 65536, "市场登录文件类型或大小异常。");
+        #[cfg(unix)]
         ensure!(
-            meta.is_file() && meta.uid() == unsafe { libc::geteuid() } && meta.mode() & 0o077 == 0,
+            meta.uid() == unsafe { libc::geteuid() } && meta.mode() & 0o077 == 0,
             "市场登录文件必须是仅本人可读写的普通文件（0600）。"
         );
-        let data: Session = serde_json::from_reader(file.take(65536))
-            .map_err(|_| anyhow::anyhow!("登录文件无效，请重新运行 pear-admin-laravel login。"))?;
+        let mut bytes = Vec::new();
+        file.take(65536).read_to_end(&mut bytes)?;
+        #[cfg(windows)]
+        let bytes = windows::unprotect(&bytes)?;
+        let mut data: Session = serde_json::from_slice(&bytes)
+            .map_err(|_| anyhow::anyhow!("登录文件无效，请运行 pear-admin-laravel login --force。"))?;
         ensure!(
             data.origin == origin && data.user_id.is_some(),
-            "登录的市场不匹配，请重新运行 pear-admin-laravel login。"
+            "登录的市场不匹配，请运行 pear-admin-laravel login --force。"
         );
-        Ok(data)
+        cookies::purge(&mut data.cookies, &mut data.expires);
+        Ok(Some(data))
+    }
+
+    pub fn forget(&self) -> Result<()> {
+        match fs::remove_file(&self.path) {
+            Ok(()) => Ok(()),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(err) => Err(err).context("无法清除本机市场登录文件。"),
+        }
     }
 
     pub fn save(&self, data: &Session) -> Result<()> {
         let mut temp = NamedTempFile::new_in(self.path.parent().unwrap())?;
-        serde_json::to_writer(&mut temp, data)?;
+        use std::io::Write;
+        let bytes = serde_json::to_vec(data)?;
+        #[cfg(windows)]
+        let bytes = windows::protect(&bytes)?;
+        ensure!(bytes.len() <= 65536, "市场登录文件过大。");
+        temp.write_all(&bytes)?;
         temp.persist(&self.path)?;
         Ok(())
     }

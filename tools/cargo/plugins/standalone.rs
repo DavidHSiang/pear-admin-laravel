@@ -1,17 +1,28 @@
 //! A plugin checkout owns its sources. Only copies are placed in the disposable development host.
-use super::{archive, check_id, copy_tree, example, lifecycle, read_source, reload::Reload, sync, Plugin};
-use crate::{init::AdminArgs, local, settings};
+use super::{check_id, example};
 use anyhow::{ensure, Context, Result};
-use clap::Args;
-use rustix::fs::{renameat_with, RenameFlags, CWD};
-use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
-use std::time::{Duration, SystemTime};
-use walkdir::WalkDir;
+use std::path::Path;
 
+#[cfg(unix)]
+use {
+    super::{archive, copy_tree, lifecycle, read_source, reload::Reload, sync, Plugin},
+    crate::{init::AdminArgs, local, settings},
+    clap::Args,
+    rustix::fs::{renameat_with, RenameFlags, CWD},
+    std::{
+        collections::BTreeSet,
+        path::PathBuf,
+        sync::{
+            atomic::{AtomicBool, Ordering},
+            Arc,
+        },
+        time::{Duration, SystemTime},
+    },
+    walkdir::WalkDir,
+};
+
+#[cfg(unix)]
 #[derive(Args)]
 pub(super) struct DevArgs {
     /// 开发后台端口，首次默认从 18083 开始选择
@@ -53,12 +64,17 @@ pub(super) fn init(parent: &Path, id: &str) -> Result<()> {
         source.join(".gitignore"),
         "/.pear-dev/\n/dist/\n/target/\n/node_modules/\n.env\n.env.*\n!.env.example\n",
     )?;
+    let platform = if cfg!(windows) {
+        "Windows 原生命令支持插件创建、打包与送审。以下开发后台和安装命令请在 WSL、Linux 或 macOS 中执行。\n\n"
+    } else {
+        ""
+    };
     fs::write(
         source.join("README.md"),
         format!(
             r#"# {id}
 
-在本目录执行 `pear-admin-laravel plugin dev --watch`，首次启动请设置开发管理员。
+{platform}在本目录执行 `pear-admin-laravel plugin dev --watch`，首次启动请设置开发管理员。
 服务就绪后会自动打开浏览器，登录后打开「系统管理」中的 `{id}`，页面地址为 `/system/{id}/`。
 重新构建成功后页面自动刷新。如需手动打开浏览器，使用 `--watch --no-open`。
 
@@ -74,12 +90,30 @@ pub(super) fn init(parent: &Path, id: &str) -> Result<()> {
 "#
         ),
     )?;
-    renameat_with(CWD, &source, CWD, &dest, RenameFlags::NOREPLACE)
-        .with_context(|| format!("无法创建插件目录 {}", dest.display()))?;
+    #[cfg(unix)]
+    let result = renameat_with(CWD, &source, CWD, &dest, RenameFlags::NOREPLACE);
+    #[cfg(windows)]
+    let result = move_new_directory(&source, &dest);
+    result.with_context(|| format!("无法创建插件目录 {}", dest.display()))?;
+    let next = if cfg!(windows) { "build" } else { "dev" };
     println!(
-        "已创建独立插件 {}\n\ncd {id}\npear-admin-laravel plugin dev",
+        "已创建独立插件 {}\n\ncd {id}\npear-admin-laravel plugin {next}",
         dest.display()
     );
+    Ok(())
+}
+
+#[cfg(windows)]
+fn move_new_directory(source: &Path, dest: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::MoveFileW;
+
+    let wide = |path: &Path| path.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>();
+    let (source, dest) = (wide(source), wide(dest));
+    // MoveFileW fails if another process created the destination during staging.
+    if unsafe { MoveFileW(source.as_ptr(), dest.as_ptr()) } == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
     Ok(())
 }
 
@@ -88,6 +122,7 @@ fn installed_in_host(folder: &Path) -> bool {
         && folder.parent().is_some_and(|p| p.join("pear-project.json").is_file())
 }
 
+#[cfg(unix)]
 pub(super) fn dev(root: &Path, args: DevArgs) -> Result<()> {
     let workspace = root.join(".pear-dev");
     ensure!(!workspace.is_symlink(), ".pear-dev 不能是符号链接。");
@@ -166,6 +201,7 @@ pub(super) fn dev(root: &Path, args: DevArgs) -> Result<()> {
     watch(root, &host, port, !args.no_open, start)
 }
 
+#[cfg(unix)]
 fn existing(workspace: &Path) -> Result<(PathBuf, String)> {
     let host = workspace.join("host");
     let owner = workspace.join("plugin-id");
@@ -184,6 +220,7 @@ fn existing(workspace: &Path) -> Result<(PathBuf, String)> {
 }
 
 // Only the managed plugin copy may be replaced. sync rolls back the host's published files.
+#[cfg(unix)]
 pub(super) fn refresh(host: &Path, folder: &Path, plugin: &Plugin) -> Result<()> {
     let temp = tempfile::Builder::new().prefix(".pear-refresh-").tempdir_in(host)?;
     let next = temp.path().join(&plugin.id);
@@ -216,6 +253,7 @@ pub(super) fn refresh(host: &Path, folder: &Path, plugin: &Plugin) -> Result<()>
     Ok(())
 }
 
+#[cfg(unix)]
 fn sources(root: &Path) -> Result<BTreeSet<(PathBuf, SystemTime, u64)>> {
     let mut files = BTreeSet::new();
     let entries = WalkDir::new(root)
@@ -231,6 +269,7 @@ fn sources(root: &Path) -> Result<BTreeSet<(PathBuf, SystemTime, u64)>> {
     Ok(files)
 }
 
+#[cfg(unix)]
 fn watch(root: &Path, host: &Path, port: u16, open: bool, start: impl Fn(Option<String>) -> Result<()>) -> Result<()> {
     let stop = Arc::new(AtomicBool::new(false));
     let flag = stop.clone();

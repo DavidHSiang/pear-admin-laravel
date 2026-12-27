@@ -9,7 +9,7 @@ cd my-admin
 pear-admin-laravel start
 ```
 
-v2.2 的脚手架和本机测试邮箱均使用 Rust，无需安装 Python 或 curl。支持 macOS 和 Linux。Cargo 发行包首次创建项目或读取内置插件库时，从 GitHub 下载固定提交快照，逐个校验模板的 SHA-256 后缓存。后续可离线复用。
+v2.2 的脚手架和本机测试邮箱均使用 Rust，无需安装 Python 或 curl。macOS 和 Linux 支持完整脚手架。Windows 原生支持 `login`、`logout`、`plugin init`、`plugin build` 和 `plugin publish`，完整后台请使用 WSL。Cargo 发行包首次创建项目或读取内置插件库时，从 GitHub 下载固定提交快照，逐个校验模板的 SHA-256 后缓存。后续可离线复用。
 
 ### 创建项目
 
@@ -54,4 +54,6 @@ pear-admin-laravel login
 pear-admin-laravel plugin publish --driver sqlite --changelog "首次发布"
 ```
 
-`login` 仅在用户私有目录保存会话。`plugin publish` 会重新打包并等待市场校验，成功后提交人工审核。默认数据库为 SQLite。若同一源码支持多个数据库，可指定 `--driver sqlite,postgres,mysql`。审核进度见[开发者工作台](https://pear.davidhsiang.top/developer)。
+v2.2.2 起，`login` 默认记住登录。切换插件项目后可直接执行 `plugin publish`。再次运行 `login` 会验证已有会话。用 `login --force` 切换账号，`logout` 清除本机在该市场的登录。
+
+`plugin publish` 会重新打包并等待市场校验，成功后提交人工审核。默认数据库为 SQLite。若同一源码支持多个数据库，可指定 `--driver sqlite,postgres,mysql`。审核进度见[开发者工作台](https://pear.davidhsiang.top/developer)。

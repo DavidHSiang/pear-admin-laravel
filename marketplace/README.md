@@ -4,7 +4,7 @@
 
 ## 独立市场接入与回退
 
-先启动独立的 `pear-admin-marketplace`，按其 `docs/OPERATIONS.md` 核验初始目录、31 份 ZIP 和嵌入权限。上新前核对后端实际可达的地址。创建向导和后台入口默认使用内置资源。v2.2.1 的[登录与送审](../docs/plugins.md#登录与送审)默认使用 [Pear 官网](https://pear.davidhsiang.top/store)。下例地址仅用于演示，请换成已验证的完整首页地址。
+先启动独立的 `pear-admin-marketplace`，按其 `docs/OPERATIONS.md` 核验初始目录、31 份 ZIP 和嵌入权限。上新前核对后端实际可达的地址。创建向导和后台入口默认使用内置资源。v2.2.2 的[登录与送审](../docs/plugins.md#登录与送审)默认使用 [Pear 官网](https://pear.davidhsiang.top/store)。下例地址仅用于演示，请换成已验证的完整首页地址。
 
 | 入口 | 地址优先级，从高到低 | 单独回退 |
 | --- | --- | --- |

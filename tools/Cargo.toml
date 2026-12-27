@@ -1,6 +1,6 @@
 [package]
 name = "pear-admin-laravel"
-version = "2.2.1"
+version = "2.2.2"
 edition = "2021"
 rust-version = "1.88"
 description = "Native Rust CLI for Pear Admin projects with Laravel for Rust and selectable source plugins"
@@ -33,20 +33,15 @@ marketplace-test-ca = []
 
 [dependencies]
 anyhow = "1"
-base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
 crc32fast = "1"
-dotenvy = "0.15"
 fs2 = "0.4"
 hex = "0.4"
 httparse = "1"
-libc = "0.2"
+httpdate = "1"
 rand = "0.9"
 regex = "1"
-ring = "0.17"
 rpassword = "7"
-rustix = { version = "1", features = ["fs"] }
-ctrlc = "3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
@@ -56,6 +51,20 @@ ureq = { version = "3.6", default-features = false, features = ["rustls"] }
 urlencoding = "2"
 walkdir = "2"
 zip = { version = "4", default-features = false, features = ["deflate"] }
+
+[target.'cfg(unix)'.dependencies]
+base64 = "0.22"
+ctrlc = "3"
+dotenvy = "0.15"
+libc = "0.2"
+ring = "0.17"
+rustix = { version = "1", features = ["fs"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Storage_FileSystem"] }
 
 [build-dependencies]
 zip = { version = "4", default-features = false, features = ["deflate"] }

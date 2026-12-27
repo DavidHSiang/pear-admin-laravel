@@ -15,7 +15,8 @@ fn main() -> std::io::Result<()> {
     let file = File::create(out)?;
     // Never include files from an unrelated workspace when Cargo unpacks a crate.
     let root = fs::canonicalize("..")?;
-    if std::env::var_os("PEAR_THIN_BUILD").is_some()
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
+        || std::env::var_os("PEAR_THIN_BUILD").is_some()
         || !root.join("pear-project.json").is_file()
         || !root.join("tools/cargo/main.rs").is_file()
         || root.join("tools") != fs::canonicalize(".")?

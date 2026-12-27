@@ -7,6 +7,7 @@ use admin::Admin;
 pub(crate) use admin::{prepare_for_start, AdminArgs};
 
 use crate::plugins::{self, Catalog};
+pub(crate) use crate::read_password;
 use crate::settings::{Driver, Settings};
 use crate::templates::driver;
 use anyhow::{bail, ensure, Context, Result};
@@ -17,7 +18,7 @@ use serde_json::{Map, Value};
 use std::collections::BTreeSet;
 use std::env;
 use std::fs;
-use std::io::{self, BufRead, IsTerminal};
+use std::io::{self, IsTerminal};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -135,20 +136,6 @@ struct Connection {
     /// Redis 缓存库号，默认 1
     #[arg(long, requires = "redis")]
     redis_cache_db: Option<String>,
-}
-
-pub(crate) fn read_password(reader: impl BufRead, label: &str) -> Result<String> {
-    let mut line = String::new();
-    // Only one line, up to 512 bytes of password plus CRLF.
-    ensure!(reader.take(514).read_line(&mut line)? != 0, "没有读到{label}密码。");
-    if line.ends_with('\n') {
-        line.pop();
-        if line.ends_with('\r') {
-            line.pop();
-        }
-    }
-    ensure!(line.len() <= 512, "请填写单行{label}密码，最多 512 字节。");
-    Ok(line)
 }
 
 impl Connection {

@@ -1,32 +1,18 @@
 use super::sync::{contents, put};
 use super::{
-    archive, check_id, configured, copy_plugin, copy_tree, defaults, discover, enabled, example, github, order,
-    publish, read, read_source, scan, standalone, sync, validate, Catalog, Plugin,
+    archive, check_id, configured, copy_plugin, copy_tree, defaults, discover, enabled, example, github, order, read,
+    read_source, scan, sync, validate, Catalog, Plugin,
 };
 use anyhow::{bail, ensure, Context, Result};
-use clap::{Args, Subcommand};
+use clap::Subcommand;
 use serde::Serialize;
 use std::collections::BTreeSet;
 use std::fs;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
-#[derive(Args)]
-pub struct PluginArgs {
-    #[command(subcommand)]
-    action: Action,
-}
-
 #[derive(Subcommand)]
-enum Action {
-    /// 创建独立的插件源码目录，无需现有后台
-    Init { id: String },
-    /// 在插件根目录启动或刷新隔离的 SQLite 开发后台
-    Dev(standalone::DevArgs),
-    /// 将当前插件打包到 dist 目录
-    Build,
-    /// 将当前插件打包、上传到市场并提交人工审核
-    Publish(publish::PublishArgs),
+pub(super) enum Action {
     /// 查看内置插件和当前项目的安装、启用状态
     List {
         /// 以 JSON 数组输出
@@ -70,10 +56,10 @@ enum Action {
     Sync,
 }
 
-impl PluginArgs {
-    pub fn needs_library(&self) -> bool {
+impl Action {
+    pub(super) fn needs_library(&self) -> bool {
         matches!(
-            self.action,
+            self,
             Action::List { .. }
                 | Action::Install {
                     path: None,
@@ -84,21 +70,15 @@ impl PluginArgs {
     }
 }
 
-pub fn run(args: PluginArgs, root: &Path, available: &Path) -> Result<()> {
-    let root = root.canonicalize()?;
+pub(super) fn run(action: Action, root: &Path, available: &Path) -> Result<()> {
     let marker = root.join("pear-project.json");
-    match args.action {
-        Action::Init { id } => return standalone::init(&root, &id),
-        Action::Dev(options) => return standalone::dev(&root, options),
-        Action::Build => return archive::build(&root),
-        Action::Publish(options) => return publish::run(&root, options),
-        Action::List { json } if !marker.try_exists()? && !marker.is_symlink() => {
+    if let Action::List { json } = action {
+        if !marker.try_exists()? && !marker.is_symlink() {
             return list(&Catalog::new(), &BTreeSet::new(), &discover(available)?, json);
         }
-        _ => (),
     }
-    crate::require_root(&root)?;
-    with_lock(&root, |folder| apply(args.action, &root, folder, available))
+    crate::require_root(root)?;
+    with_lock(root, |folder| apply(action, root, folder, available))
 }
 
 pub(super) fn with_lock<T>(root: &Path, operation: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
@@ -148,7 +128,6 @@ fn apply(action: Action, root: &Path, folder: &Path, available: &Path) -> Result
             change(root, &source.id, Some(&source), enable, None)?;
         }
         Action::Make { id } => change(root, &id, None, true, None)?,
-        Action::Init { .. } | Action::Dev(_) | Action::Build | Action::Publish(_) => unreachable!(),
         Action::Uninstall { id, backup_dir } => {
             let directory = backup_dir.unwrap_or_else(|| PathBuf::from("~/.local/share/pear-admin-laravel/backups"));
             change(root, &id, None, false, Some(&directory))?;
