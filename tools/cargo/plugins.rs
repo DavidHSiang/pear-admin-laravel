@@ -1,5 +1,6 @@
 //! Source plugin catalogs, including the installed subset of a project.
 mod archive;
+mod download;
 mod example;
 #[cfg(unix)]
 mod github;
@@ -50,8 +51,10 @@ enum Action {
     Dev(standalone::DevArgs),
     /// 将当前插件打包到 dist 目录
     Build,
-    /// 将当前插件打包、上传到市场并提交人工审核
+    /// 将当前插件打包并提交审核，私有插件直接保存到个人插件库
     Publish(publish::PublishArgs),
+    /// 从个人插件库下载当前版本的源码包
+    Download(download::DownloadArgs),
     #[cfg(unix)]
     #[command(flatten)]
     Host(lifecycle::Action),
@@ -72,6 +75,7 @@ pub fn run(args: PluginArgs, root: &Path, #[cfg(unix)] available: &Path) -> Resu
         Action::Dev(options) => standalone::dev(&root, options),
         Action::Build => archive::build(&root),
         Action::Publish(options) => publish::run(&root, options),
+        Action::Download(options) => download::run(&root, options),
         #[cfg(unix)]
         Action::Host(action) => lifecycle::run(action, &root, available),
     }

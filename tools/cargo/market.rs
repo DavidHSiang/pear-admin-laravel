@@ -224,7 +224,10 @@ impl Client {
         ensure!(!password.is_empty(), "市场密码不能为空。");
         self.session = Session::new(self.origin.clone(), email);
         self.version = None;
-        ensure!(self.get("/login", false)?.status() == 200, "无法打开市场登录页。");
+        ensure!(
+            self.get("/login", "text/html", false)?.status() == 200,
+            "无法打开市场登录页。"
+        );
         let target = self.post(
             "/login",
             &json!({"email": self.session.email, "password": password, "remember": true}),
@@ -296,11 +299,11 @@ impl Client {
         Ok(response)
     }
 
-    fn get(&mut self, path: &str, inertia: bool) -> Result<Response<Body>> {
+    fn get(&mut self, path: &str, accept: &str, inertia: bool) -> Result<Response<Body>> {
         let mut req = self
             .agent
             .get(format!("{}{path}", self.origin))
-            .header("Accept", "text/html");
+            .header("Accept", accept);
         let cookies = self.session.header();
         if !cookies.is_empty() {
             req = req.header("Cookie", cookies);
@@ -311,18 +314,24 @@ impl Client {
                 req = req.header("X-Inertia-Version", version);
             }
         }
-        self.receive(req.call().context("无法连接插件市场。")?, false)
+        let response = req.call().context("无法连接插件市场。")?;
+        ensure!(response.status() != 422, "市场拒绝了读取请求。");
+        self.receive(response, false)
     }
 
     pub fn workspace<T: DeserializeOwned>(&mut self, path: &str) -> Result<T> {
-        let mut response = self.get(path, true)?;
+        self.page(path, "Developer/Workspace")
+    }
+
+    pub fn page<T: DeserializeOwned>(&mut self, path: &str, component: &str) -> Result<T> {
+        let mut response = self.get(path, "text/html", true)?;
         if response.status() == 409 {
             self.version = Some(
                 header(&response, "x-inertia-version")
                     .context("市场未提供页面版本。")?
                     .into(),
             );
-            response = self.get(path, true)?;
+            response = self.get(path, "text/html", true)?;
         }
         ensure!(
             response.status() == 200,
@@ -336,7 +345,7 @@ impl Client {
                 .read_to_vec()?,
         )
         .context("市场未返回工作台数据，请检查市场地址。")?;
-        ensure!(page["component"] == "Developer/Workspace", "未能进入开发者工作台。");
+        ensure!(page["component"] == component, "市场未返回预期的开发者页面。");
         let user = &page["props"]["user"];
         let id = user["id"].as_u64().context("市场未返回用户编号。")?;
         ensure!(
@@ -345,6 +354,14 @@ impl Client {
         );
         self.session.user_id = Some(id);
         serde_json::from_value(page["props"].take()).context("开发者工作台数据格式异常。")
+    }
+
+    pub fn download(&mut self, path: &str, size: u64) -> Result<Vec<u8>> {
+        let mut response = self.get(path, "application/zip", false)?;
+        ensure!(response.status() == 200, "市场未直接返回插件包，已停止下载。");
+        let bytes = response.body_mut().with_config().limit(size + 1).read_to_vec()?;
+        ensure!(bytes.len() as u64 == size, "插件包大小与个人库记录不符。");
+        Ok(bytes)
     }
 
     pub fn post(&mut self, path: &str, data: &Value) -> Result<String> {

@@ -15,6 +15,7 @@ use tempfile::TempDir;
 const PASSWORD: &str = "test-only-password!23";
 const LOGIN: &[&str] = &["login", "--email", "user@example.org", "--password-stdin"];
 const PUBLISH: &[&str] = &["plugin", "publish", "--driver", "sqlite", "--changelog", "首次提交"];
+const DOWNLOAD: &[&str] = &["plugin", "download", "demo", "--driver", "sqlite"];
 
 #[test]
 fn login_reuses_the_session_across_plugins_unless_credentials_are_supplied() -> Result<()> {
@@ -172,10 +173,197 @@ fn switching_market_origins_requires_a_new_login_before_any_request() -> Result<
     Ok(())
 }
 
+#[test]
+fn restricted_publish_needs_server_support_before_creating_or_uploading() -> Result<()> {
+    let mut market = Market::new()?;
+    market.cli(".", LOGIN, true)?;
+    market.cli(".", &["plugin", "init", "demo"], true)?;
+    for version in [None, Some(2)] {
+        market.access_version = version;
+        for flags in [&["--access", "private"][..], &["--access", "paid", "--price", "19.90"]] {
+            market.requests.clear();
+            let log = market.cli("demo", &[PUBLISH, flags].concat(), false)?;
+            assert!(log.contains("未声明支持"));
+            assert_eq!(market.requests, ["GET /developer"]);
+            assert!(!market.home.path().join("demo/dist").exists());
+        }
+    }
+    market.requests.clear();
+    market.access_version = Some(1);
+    market.discard_access = true;
+    let log = market.cli("demo", &[PUBLISH, &["--access", "private"]].concat(), false)?;
+    assert!(log.contains("访问类型或价格"));
+    assert_eq!(
+        market.requests,
+        ["GET /developer", "POST /developer/plugins", "GET /developer/plugins/7"]
+    );
+    Ok(())
+}
+
+#[test]
+fn paid_plugins_require_official_permission_even_when_republishing_without_flags() -> Result<()> {
+    let mut market = Market::new()?;
+    market.access_version = Some(1);
+    market.cli(".", LOGIN, true)?;
+    market.cli(".", &["plugin", "init", "demo"], true)?;
+    market.requests.clear();
+    let paid = [PUBLISH, &["--access", "paid", "--price", "19.90"]].concat();
+    assert!(market.cli("demo", &paid, false)?.contains("仅官方账号可发布付费插件"));
+    assert_eq!(market.requests, ["GET /developer"]);
+    assert!(!market.home.path().join("demo/dist").exists());
+    market.can_publish_paid = Some(true);
+    market.cli("demo", &paid, true)?;
+    market.can_publish_paid = Some(false);
+    market.requests.clear();
+    assert!(market.cli("demo", PUBLISH, false)?.contains("仅官方账号可发布付费插件"));
+    assert_eq!(market.requests, ["GET /developer"]);
+    Ok(())
+}
+
+#[test]
+fn access_and_price_only_apply_at_creation_and_are_checked_on_republish() -> Result<()> {
+    for (flags, access, price) in [
+        (&[][..], "free", 0),
+        (&["--access", "private"], "private", 0),
+        (&["--access", "paid", "--price", "19.90"], "paid", 1990),
+    ] {
+        let mut market = Market::new()?;
+        market.access_version = Some(1);
+        market.can_publish_paid = Some(true);
+        market.cli(".", LOGIN, true)?;
+        market.cli(".", &["plugin", "init", "demo"], true)?;
+        let log = market.cli("demo", &[PUBLISH, flags].concat(), true)?;
+        assert_eq!(market.profile["access"], access);
+        assert_eq!(market.profile["price_cents"], price);
+        if access == "private" {
+            assert!(log.contains("已存入个人插件库，仅本人可见"));
+            assert_eq!(market.versions[0]["revisions"][0]["state"], "published");
+        } else {
+            assert_eq!(market.versions[0]["revisions"][0]["state"], "submitted");
+        }
+        market.requests.clear();
+        assert!(market.cli("demo", PUBLISH, true)?.contains("未重复提交"));
+        assert_eq!(market.requests, ["GET /developer", "GET /developer/plugins/7"]);
+        market.requests.clear();
+        let mismatch = [PUBLISH, &["--access", "paid", "--price", "19.99"]].concat();
+        assert!(market.cli("demo", &mismatch, false)?.contains("访问类型或价格"));
+        assert_eq!(market.requests, ["GET /developer", "GET /developer/plugins/7"]);
+    }
+    Ok(())
+}
+
+#[test]
+fn invalid_prices_are_rejected_before_any_market_request() -> Result<()> {
+    let mut market = Market::new()?;
+    market.cli(".", &["plugin", "init", "demo"], true)?;
+    for flags in [
+        &["--access", "paid"][..],
+        &["--price", "1.00"],
+        &["--access", "free", "--price", "1.00"],
+        &["--access", "private", "--price", "1.00"],
+    ] {
+        assert!(market
+            .cli("demo", &[PUBLISH, flags].concat(), false)?
+            .contains("--price"));
+    }
+    for price in [
+        "0",
+        "0.00",
+        "1.101",
+        "1e3",
+        "1.",
+        "+2",
+        "1000000",
+        "18446744073709551616",
+    ] {
+        let args = [PUBLISH, &["--access", "paid", "--price", price]].concat();
+        assert!(market.cli("demo", &args, false)?.contains("0.01"));
+    }
+    assert!(market.requests.is_empty());
+    Ok(())
+}
+
+#[test]
+fn library_download_uses_the_saved_session_and_never_overwrites_a_file() -> Result<()> {
+    let mut market = Market::with_library()?;
+    let args = [DOWNLOAD, &["--output-dir", "downloads"]].concat();
+    market.cli(".", &args, true)?;
+    assert_eq!(
+        market.requests,
+        [
+            "GET /developer",
+            "GET /developer/library",
+            "GET /developer/library/18/sqlite"
+        ]
+    );
+    let path = market.home.path().join("downloads/demo-0.1.0-sqlite.zip");
+    assert_eq!(fs::read(&path)?, market.package);
+    #[cfg(unix)]
+    assert_eq!(path.metadata()?.permissions().mode() & 0o077, 0);
+    fs::write(&path, b"keep")?;
+    market.requests.clear();
+    assert!(market.cli(".", &args, false)?.contains("已存在"));
+    assert_eq!(market.requests, ["GET /developer", "GET /developer/library"]);
+    assert_eq!(fs::read(&path)?, b"keep");
+    Ok(())
+}
+
+#[test]
+fn library_download_requires_a_matching_account_grant_driver_and_safe_version() -> Result<()> {
+    let mut market = Market::with_library()?;
+    market.cli(".", &["plugin", "download", "../demo"], false)?;
+    assert!(market.requests.is_empty());
+    let original = market.library.clone();
+    for (field, value) in [
+        ("/component", json!("Developer/Workspace")),
+        ("/props/user/id", json!(2)),
+        ("/props/plugins/0/version", json!("../moved")),
+        ("/props/plugins/0/downloads/0/driver", json!("mysql")),
+        ("/props/plugins/0/downloads/0/size", json!(64 * 1024 * 1024 + 1)),
+        ("/props/plugins", json!([])),
+    ] {
+        market.library = original.clone();
+        *market.library.pointer_mut(field).unwrap() = value;
+        market.requests.clear();
+        market.cli(".", DOWNLOAD, false)?;
+        assert_eq!(market.requests, ["GET /developer", "GET /developer/library"]);
+    }
+    Ok(())
+}
+
+#[test]
+fn rejected_redirected_or_corrupt_downloads_leave_no_files() -> Result<()> {
+    let mut market = Market::with_library()?;
+    let args = [DOWNLOAD, &["--output-dir", "rejected"]].concat();
+    for response in [
+        "403 Forbidden",
+        "302 Found\r\nLocation: /developer",
+        "302 Found\r\nLocation: https://example.invalid/archive",
+    ] {
+        market.download_response = response;
+        market.requests.clear();
+        market.cli(".", &args, false)?;
+        assert_eq!(market.requests.len(), 3);
+    }
+    market.download_response = "200 OK";
+    market.package[0] ^= 1;
+    assert!(market.cli(".", &args, false)?.contains("SHA-256"));
+    market.package.pop();
+    assert!(market.cli(".", &args, false)?.contains("大小"));
+    assert!(!market.home.path().join("rejected").exists());
+    Ok(())
+}
+
 struct Market {
     listener: TcpListener,
     home: TempDir,
     profile: Value,
+    access_version: Option<u64>,
+    can_publish_paid: Option<bool>,
+    discard_access: bool,
+    library: Value,
+    package: Vec<u8>,
+    download_response: &'static str,
     versions: Value,
     fail_validation: bool,
     expire_session: bool,
@@ -192,6 +380,12 @@ impl Market {
             listener,
             home: tempfile::tempdir()?,
             profile: Value::Null,
+            access_version: None,
+            can_publish_paid: None,
+            discard_access: false,
+            library: Value::Null,
+            package: Vec::new(),
+            download_response: "200 OK\r\nContent-Type: application/zip",
             versions: json!([]),
             fail_validation: false,
             expire_session: false,
@@ -203,6 +397,29 @@ impl Market {
 
     fn config(&self) -> std::path::PathBuf {
         self.home.path().join(".config/pear-admin-laravel")
+    }
+
+    fn with_library() -> Result<Self> {
+        let mut market = Self::new()?;
+        market.cli(".", LOGIN, true)?;
+        market.cli(".", &["plugin", "init", "demo"], true)?;
+        market.cli("demo", &["plugin", "build"], true)?;
+        market.package = fs::read(market.home.path().join("demo/dist/demo-0.1.0.zip"))?;
+        market.library = json!({
+            "component": "Developer/Library",
+            "props": {
+                "user": {"id":1, "email":"user@example.org"},
+                "plugins": [{
+                    "plugin_key":"demo", "version":"0.1.0", "revision_id":18,
+                    "downloads":[{
+                        "driver":"sqlite", "size":market.package.len(),
+                        "sha256":hex::encode(Sha256::digest(&market.package))
+                    }]
+                }]
+            }
+        });
+        market.requests.clear();
+        Ok(market)
     }
 
     fn cli(&mut self, cwd: &str, args: &[&str], success: bool) -> Result<String> {
@@ -284,7 +501,7 @@ impl Market {
                 assert!(headers["cookie"].contains("laravel_session=private-cookie"));
             }
         }
-        let mut data = String::new();
+        let mut data = Vec::new();
         let response = match request {
             "GET /login" => concat!(
                 "200 OK\r\nSet-Cookie: XSRF-TOKEN=first%3D; Path=/\r\n",
@@ -305,18 +522,35 @@ impl Market {
                 )
             }
             "GET /developer" if self.redirect.is_some() => self.redirect.unwrap(),
+            "GET /developer/library" => {
+                assert_eq!(headers["x-inertia"], "true");
+                data = serde_json::to_vec(&self.library)?;
+                "200 OK\r\nX-Inertia: true\r\nContent-Type: application/json"
+            }
+            "GET /developer/library/18/sqlite" => {
+                assert_eq!(headers["accept"], "application/zip");
+                assert!(!headers.contains_key("x-inertia"));
+                data = self.package.clone();
+                self.download_response
+            }
             "GET /developer" | "GET /developer/plugins/7" => {
                 assert_eq!(headers["x-inertia"], "true");
                 let detail = request.ends_with("/7");
                 let plugins: Vec<_> = self.profile.as_object().into_iter().collect();
-                data = json!({
+                let mut page = json!({
                     "component":"Developer/Workspace", "props":{
                         "user":{"id":1,"email":"user@example.org","name":"Test","role":"developer"},
                         "plugins":plugins, "plugin":detail.then_some(&self.profile),
                         "versions":if detail { self.versions.clone() } else { json!([]) }
                     }
-                })
-                .to_string();
+                });
+                if let Some(version) = self.access_version {
+                    page["props"]["access_version"] = json!(version);
+                }
+                if let Some(allowed) = self.can_publish_paid {
+                    page["props"]["can_publish_paid"] = json!(allowed);
+                }
+                data = serde_json::to_vec(&page)?;
                 if std::mem::take(&mut self.expire_session) {
                     self.restore_session = true;
                     concat!(
@@ -340,9 +574,10 @@ impl Market {
         };
         write!(
             stream,
-            "HTTP/1.1 {response}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{data}",
+            "HTTP/1.1 {response}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
             data.len()
         )?;
+        stream.write_all(&data)?;
         Ok(())
     }
 
@@ -351,8 +586,16 @@ impl Market {
             "POST /developer/plugins" => {
                 assert!(self.profile.is_null());
                 self.profile = serde_json::from_slice(body)?;
+                let mut profile = self.profile.clone();
+                if self.access_version == Some(1) {
+                    profile.as_object_mut().unwrap().remove("access").unwrap();
+                    profile.as_object_mut().unwrap().remove("price_cents").unwrap();
+                    if self.discard_access {
+                        self.profile = profile.clone();
+                    }
+                }
                 assert_eq!(
-                    self.profile,
+                    profile,
                     json!({
                         "plugin_key":"demo","name":"demo","category":"business","description":"demo 示例页面",
                         "required":[],"optional":[],"default_enabled":true
@@ -367,6 +610,8 @@ impl Market {
                     json!({"version":"0.1.0","changelog":"首次提交"})
                 );
                 let mut metadata = self.profile.clone();
+                metadata.as_object_mut().unwrap().remove("access");
+                metadata.as_object_mut().unwrap().remove("price_cents");
                 metadata["id"] = metadata.as_object_mut().unwrap().remove("plugin_key").unwrap();
                 self.versions = json!([{
                     "id":12,"version":"0.1.0","head_revision_id":17,"published_revision_id":null,
@@ -405,7 +650,12 @@ impl Market {
             "POST /developer/plugins/7/versions/12/revisions/18/submissions" => {
                 let state = &mut self.versions[0]["revisions"][0]["state"];
                 assert_eq!(*state, "ready");
-                *state = json!("submitted");
+                if self.profile["access"] == "private" {
+                    *state = json!("published");
+                    self.versions[0]["published_revision_id"] = json!(18);
+                } else {
+                    *state = json!("submitted");
+                }
             }
             _ => panic!("unexpected mutation {request}"),
         }

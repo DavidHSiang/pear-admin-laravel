@@ -277,7 +277,9 @@ pear-admin-laravel plugin publish
 
 从 v2.2.2 起，`login` 默认记住登录。切换插件项目后可直接执行 `plugin publish`，再次运行 `login` 也能复用同一市场的有效会话。用 `login --force` 切换账号，`logout` 清除本机登录。
 
-发布命令会重新打包源码、上传、等待校验并提交人工审核。默认提交 SQLite 包。若同一份源码已在多个数据库上验证，可使用 `--driver sqlite,postgres,mysql`。审核通过后才会上架，可在[开发者工作台](https://pear.davidhsiang.top/developer)查看进度。详见[登录与送审](docs/plugins.md#登录与送审)。
+公开发布会重新打包源码、上传、等待校验并提交人工审核。默认提交 SQLite 包。若同一份源码已在多个数据库上验证，可使用 `--driver sqlite,postgres,mysql`。审核通过后才会上架，可在[开发者工作台](https://pear.davidhsiang.top/developer)查看进度。详见[登录与送审](docs/plugins.md#登录与送审)。
+
+开发版脚手架配合新版市场支持[个人插件库和官方付费商品](docs/plugins.md#个人插件库和官方付费商品)。首次执行 `plugin publish --access private` 可将插件存入仅本人可见的个人库。官方付费商品目前仅展示，暂未开放购买。
 
 ### 创建项目时勾选
 

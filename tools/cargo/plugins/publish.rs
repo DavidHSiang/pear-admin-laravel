@@ -20,22 +20,51 @@ pub(super) struct PublishArgs {
     /// 版本更新说明，省略时保留已有说明
     #[arg(long)]
     changelog: Option<String>,
+    /// 首次创建时设置访问类型，默认免费。仅官方账号可发布付费插件
+    #[arg(long, value_parser = ["free", "private", "paid"])]
+    access: Option<String>,
+    /// 付费插件价格（人民币元，如 19.90），仅与 --access paid 一起使用
+    #[arg(long = "price", value_name = "CNY", required_if_eq("access", "paid"), value_parser = parse_price)]
+    price_cents: Option<u64>,
+}
+
+fn parse_price(value: &str) -> Result<u64, &'static str> {
+    const INVALID: &str = "请输入 0.01 至 999999.99 元，最多两位小数。";
+    let (yuan, fraction) = match value.split_once('.') {
+        Some((yuan, fraction)) if (1..=2).contains(&fraction.len()) => (yuan, fraction),
+        Some(_) => return Err(INVALID),
+        None => (value, ""),
+    };
+    if yuan.is_empty() || !yuan.bytes().chain(fraction.bytes()).all(|b| b.is_ascii_digit()) {
+        return Err(INVALID);
+    }
+    format!("{yuan}{fraction:0<2}")
+        .parse::<u64>()
+        .ok()
+        .filter(|price| (1..=99_999_999).contains(price))
+        .ok_or(INVALID)
 }
 
 #[derive(Deserialize)]
 struct Index {
     plugins: Vec<Listing>,
+    access_version: Option<u64>,
+    #[serde(default)]
+    can_publish_paid: bool,
 }
 
 #[derive(Deserialize)]
 struct Listing {
     id: u64,
     plugin_key: String,
+    access: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct Detail {
     plugin: Value,
+    #[serde(default)]
+    can_publish_paid: bool,
     versions: Vec<Version>,
 }
 
@@ -73,9 +102,15 @@ struct Release {
     sha256: String,
     drivers: Vec<String>,
     changelog: Option<String>,
+    access: Option<String>,
+    price_cents: u64,
 }
 
 pub(super) fn run(root: &Path, args: PublishArgs) -> Result<()> {
+    ensure!(
+        args.price_cents.is_none() || args.access.as_deref() == Some("paid"),
+        "仅 --access paid 可指定 --price。"
+    );
     ensure!(
         root.join("plugin.toml").is_file(),
         "请在包含 plugin.toml 的插件根目录运行 plugin publish。"
@@ -90,26 +125,38 @@ pub(super) fn run(root: &Path, args: PublishArgs) -> Result<()> {
         "更新说明不能超过 10000 字。"
     );
     let (mut client, index) = args.market.authenticated::<Index>()?;
+    ensure!(
+        !matches!(args.access.as_deref(), Some("private" | "paid")) || index.access_version == Some(1),
+        "此市场未声明支持私有和付费插件，已停止发布。"
+    );
+    let existing = index.plugins.iter().find(|p| p.plugin_key == plugin.id);
+    let paid = args.access.as_deref() == Some("paid") || existing.and_then(|p| p.access.as_deref()) == Some("paid");
+    ensure!(!paid || index.can_publish_paid, "仅官方账号可发布付费插件。");
     let mut bytes = Vec::new();
     archive::package(&plugin)?
         .take(archive::MAX_ARCHIVE as u64 + 1)
         .read_to_end(&mut bytes)?;
     ensure!(bytes.len() <= archive::MAX_ARCHIVE, "插件包超过 64 MiB。");
     let sha256 = hex::encode(Sha256::digest(&bytes));
-    let release = Release {
+    let mut release = Release {
         plugin,
         bytes,
         sha256,
         drivers: args.driver,
         changelog: args.changelog.map(|s| s.trim().to_owned()),
+        access: args.access,
+        price_cents: args.price_cents.unwrap_or_default(),
     };
     eprintln!("目标市场 {}（{}）", client.origin, release.drivers.join(", "));
-    let id = release.plugin_id(&mut client, index)?;
+    let id = match existing {
+        Some(listing) => listing.id,
+        None => release.create(&mut client, index.access_version == Some(1))?,
+    };
     let path = format!("/developer/plugins/{id}");
     let link = format!("{}{path}", client.origin);
     let message = release
-        .submit(&mut client, &path, id)
-        .with_context(|| format!("未完成送审，请核对 {link}"))?;
+        .submit(&mut client, &path)
+        .with_context(|| format!("未完成发布，请核对 {link}"))?;
     println!("{} {} {message}\n{link}", release.plugin.id, release.plugin.version);
     Ok(())
 }
@@ -128,19 +175,37 @@ impl Release {
         })
     }
 
-    fn plugin_id(&self, client: &mut Client, index: Index) -> Result<u64> {
-        if let Some(plugin) = index.plugins.iter().find(|p| p.plugin_key == self.plugin.id) {
-            return Ok(plugin.id);
+    fn create(&self, client: &mut Client, supports_access: bool) -> Result<u64> {
+        let mut profile = self.metadata("plugin_key");
+        if supports_access {
+            profile["access"] = json!(self.access.as_deref().unwrap_or("free"));
+            profile["price_cents"] = json!(self.price_cents);
         }
-        let target = client.post("/developer/plugins", &self.metadata("plugin_key"))?;
+        let target = client.post("/developer/plugins", &profile)?;
         target
             .strip_prefix("/developer/plugins/")
             .and_then(|id| id.parse().ok())
             .context("市场未确认插件编号。")
     }
 
-    fn submit(&self, client: &mut Client, path: &str, id: u64) -> Result<&'static str> {
-        let (version, head) = self.prepare(client, path, id)?;
+    fn private(&self) -> bool {
+        self.access.as_deref() == Some("private")
+    }
+
+    fn submit(&mut self, client: &mut Client, path: &str) -> Result<&'static str> {
+        let detail = self.detail(client, path)?;
+        if self.access.is_none() {
+            self.access = detail.plugin["access"].as_str().map(str::to_owned);
+            self.price_cents = detail.plugin["price_cents"].as_u64().unwrap_or_default();
+        }
+        let (version, head) = self.prepare(client, path, detail)?;
+        if head.state == "published" {
+            ensure!(
+                self.matches(&head),
+                "个人插件库中已有该版本，请在 plugin.toml 中更新版本号。"
+            );
+            return Ok("已在个人插件库中，未重复提交。");
+        }
         if head.state == "submitted" {
             ensure!(
                 self.matches(&head),
@@ -149,20 +214,41 @@ impl Release {
             return Ok("已在审核队列中，未重复提交。");
         }
         let head = self.upload_drivers(client, path, version, head)?;
-        self.request_review(client, path, version, head)?;
-        Ok("已提交审核，审核通过后上架。")
+        self.finish(client, path, version, head)?;
+        if self.private() {
+            Ok("已存入个人插件库，仅本人可见。")
+        } else {
+            Ok("已提交审核，审核通过后上架。")
+        }
     }
 
-    fn prepare(&self, client: &mut Client, path: &str, id: u64) -> Result<(u64, Revision)> {
+    fn detail(&self, client: &mut Client, path: &str) -> Result<Detail> {
         let detail: Detail = client.workspace(path)?;
+        let id = detail.plugin["id"].as_u64().context("市场未返回插件编号。")?;
         ensure!(
-            detail.plugin["id"] == id && detail.plugin["plugin_key"] == self.plugin.id,
+            path == format!("/developer/plugins/{id}") && detail.plugin["plugin_key"] == self.plugin.id,
             "市场插件信息不匹配。"
         );
+        ensure!(
+            detail.plugin["access"] != "paid" || detail.can_publish_paid,
+            "仅官方账号可发布付费插件。"
+        );
+        if let Some(access) = &self.access {
+            let plugin = &detail.plugin;
+            let legacy_free = access == "free" && plugin.get("access").is_none() && plugin.get("price_cents").is_none();
+            ensure!(
+                legacy_free || (plugin["access"] == *access && plugin["price_cents"] == self.price_cents),
+                "市场返回的访问类型或价格与指定值不符，已停止发布。插件创建后不能更改访问类型和价格。"
+            );
+        }
+        Ok(detail)
+    }
+
+    fn prepare(&self, client: &mut Client, path: &str, detail: Detail) -> Result<(u64, Revision)> {
         let version = detail.versions.into_iter().find(|v| v.version == self.plugin.version);
-        let current = version.map(Version::head).transpose()?;
+        let current = version.map(|v| v.head(self.private())).transpose()?;
         if let Some((version, head)) = current {
-            if head.state == "submitted" {
+            if matches!(head.state.as_str(), "submitted" | "published") {
                 return Ok((version, head));
             }
             ensure!(
@@ -232,7 +318,7 @@ impl Release {
                     && self.has_package(&next, driver)
                     && next.metadata == self.metadata("id")
                     && next.changelog == changelog,
-                "市场修订或插件包摘要不匹配，已停止送审。"
+                "市场修订或插件包摘要不匹配，已停止发布。"
             );
             head = next;
         }
@@ -240,7 +326,7 @@ impl Release {
         Ok(head)
     }
 
-    fn request_review(&self, client: &mut Client, path: &str, version: u64, mut head: Revision) -> Result<()> {
+    fn finish(&self, client: &mut Client, path: &str, version: u64, mut head: Revision) -> Result<()> {
         let revision = head.id;
         let endpoint = format!("{path}/versions/{version}/revisions/{revision}");
         if head.state == "interrupted" {
@@ -256,44 +342,46 @@ impl Release {
             while head.state == "pending" {
                 ensure!(
                     start.elapsed() < Duration::from_secs(120),
-                    "市场仍在校验，稍后重新执行相同命令可继续送审。"
+                    "市场仍在校验，稍后重新执行相同命令可继续发布。"
                 );
                 std::thread::sleep(Duration::from_secs(2));
                 head = self.refresh(client, path, version, revision)?;
             }
         }
         match head.state.as_str() {
-            "submitted" => return Ok(()),
+            "submitted" | "published" => return Ok(()),
             "ready" => (),
             "invalid" => bail!("市场校验失败。{}", head.failure()),
             "interrupted" => bail!("市场校验中断，稍后重新执行相同命令可重试。"),
-            _ => bail!("当前修订不可送审，请检查工作台。"),
+            _ => bail!("当前修订不可提交，请检查工作台。"),
         }
         ensure!(
             client.post(&format!("{endpoint}/submissions"), &json!({}))? == path,
-            "市场未确认送审。"
+            "市场未确认提交。"
         );
         let final_head = self.refresh(client, path, version, revision)?;
-        ensure!(final_head.state == "submitted", "市场未确认修订已进入审核队列。");
+        if self.private() {
+            ensure!(final_head.state == "published", "市场未确认插件已存入个人插件库。");
+        } else {
+            ensure!(final_head.state == "submitted", "市场未确认修订已进入审核队列。");
+        }
         Ok(())
     }
 
     fn current(&self, client: &mut Client, path: &str) -> Result<(u64, Revision)> {
-        let detail: Detail = client.workspace(path)?;
-        ensure!(detail.plugin["plugin_key"] == self.plugin.id, "市场插件不匹配。");
-        detail
+        self.detail(client, path)?
             .versions
             .into_iter()
             .find(|v| v.version == self.plugin.version)
             .context("市场没有返回目标版本。")?
-            .head()
+            .head(self.private())
     }
 
     fn refresh(&self, client: &mut Client, path: &str, version: u64, revision: u64) -> Result<Revision> {
         let (id, head) = self.current(client, path)?;
         ensure!(
             id == version && head.id == revision && self.matches(&head),
-            "修订已变更，已停止送审。"
+            "修订已变更，已停止发布。"
         );
         Ok(head)
     }
@@ -350,16 +438,22 @@ impl Release {
 }
 
 impl Version {
-    fn head(self) -> Result<(u64, Revision)> {
-        ensure!(
-            self.published_revision_id.is_none(),
-            "此版本已发布，请在 plugin.toml 中更新版本号。"
-        );
+    fn head(self, private: bool) -> Result<(u64, Revision)> {
         let revision = self
             .revisions
             .into_iter()
             .find(|r| r.id == self.head_revision_id)
             .context("市场未返回当前修订。")?;
+        if self.published_revision_id.is_some() || revision.state == "published" {
+            ensure!(
+                private && self.published_revision_id == Some(revision.id) && revision.state == "published",
+                "此版本已发布，请在 plugin.toml 中更新版本号。"
+            );
+        }
+        ensure!(
+            !private || revision.state != "submitted",
+            "私有插件不应进入审核队列，请检查工作台。"
+        );
         Ok((self.id, revision))
     }
 }
@@ -377,5 +471,23 @@ impl Revision {
             .map(plain)
             .collect::<Vec<_>>()
             .join("；")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_price;
+
+    #[test]
+    fn prices_are_exact_in_fen_for_whole_and_fractional_amounts() {
+        for (input, cents) in [
+            ("0.01", 1),
+            ("0.29", 29),
+            ("19", 1900),
+            ("19.9", 1990),
+            ("999999.99", 99_999_999),
+        ] {
+            assert_eq!(parse_price(input), Ok(cents));
+        }
     }
 }

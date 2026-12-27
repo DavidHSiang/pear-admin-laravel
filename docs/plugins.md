@@ -28,7 +28,8 @@ pear-admin-laravel plugin dev --watch
 | `pear-admin-laravel plugin dev --stop` | 停止后台模式启动的服务，保留数据库 |
 | `pear-admin-laravel plugin build` | 按清单 ID 和版本生成源码 ZIP |
 | `pear-admin-laravel login` | 登录插件市场或验证本机已有会话，可在任意目录运行 |
-| `pear-admin-laravel plugin publish` | 重新打包当前插件并提交市场审核 |
+| `pear-admin-laravel plugin publish` | 重新打包当前插件，首次创建默认为公开免费 |
+| `pear-admin-laravel plugin download article` | 从个人插件库下载自己的源码包，默认使用 SQLite |
 
 插件依赖其他模块时，先在 `.pear-dev/host` 中用 `pear-admin-laravel plugin install log --enable` 等命令准备必需依赖，再回插件根目录运行 `plugin dev`。请直接维护独立插件目录中的原件，开发后台内的同名副本会被刷新。
 
@@ -57,9 +58,28 @@ pear-admin-laravel plugin publish --driver sqlite,postgres,mysql --changelog "�
 
 - 首次送审会创建插件资料和版本。后续执行会按照清单同步资料，并在 `dist/` 重新生成 ZIP。命令不会转换数据库代码。
 - 同一草稿已有的其他数据库包会保留。需要为不同数据库上传不同源码包时，请使用[开发者工作台](https://pear.davidhsiang.top/developer)分别上传。新版本需要重新指定支持的数据库。
-- 市场校验通过后自动提交人工审核。校验超时可重新执行相同命令，已送审的相同内容不会重复提交。被退回后可修正重提，已发布版本需要在 `plugin.toml` 中递增版本号。
+- 公开插件校验通过后自动提交人工审核。校验超时可重新执行相同命令，已送审的相同内容不会重复提交。被退回后可修正重提，已发布版本需要在 `plugin.toml` 中递增版本号。
 
 两个命令默认使用 `https://pear.davidhsiang.top`。连接自建市场时，优先使用 `--marketplace-url`，其次使用 `PEAR_MARKETPLACE_URL`，再使用编译时配置的默认市场。登录和发布必须使用同一站点。地址中的 `/marketplace/` 等路径只用于目录下载，开发者接口位于该站点根路径。远程市场须使用 HTTPS，本机调试可用回环 HTTP 地址。
+
+### 个人插件库和官方付费商品
+
+以下命令需要同时使用开发版脚手架和支持发布方式的市场。旧市场不支持时，脚手架会在上传前停止。请先指定本机已启动的市场，使用该站点的已验证账号登录。
+
+```sh
+export PEAR_MARKETPLACE_URL=http://127.0.0.1:8000
+pear-admin-laravel login
+
+# 在新插件 article 的根目录执行
+pear-admin-laravel plugin publish --access private
+pear-admin-laravel plugin download article --driver sqlite --output-dir ../downloads
+```
+
+私有插件通过自动校验后直接存入个人插件库，仅本人可见和下载。也可在网页开发者中心新建私有插件，上传并校验后点「存入个人库」。下载命令校验文件大小、SHA-256 和 ZIP 目录，保留已有同名文件。安装时在目标项目中运行 `pear-admin-laravel plugin install --path <下载的 ZIP 路径>`。
+
+官方发布账号可以在另一个新插件目录执行 `pear-admin-laravel plugin publish --access paid --price 19.90`。价格以人民币元输入，范围为 0.01 至 999999.99，最多两位小数。审核通过后市场展示商品资料和价格，作者可以上下架。暂未开放购买。
+
+发布方式和售价在创建时确定。已有插件省略这些参数会沿用原设置，更新版本前请修改 `plugin.toml` 中的版本号。个人库提供当前已存入或已审核的版本。私有和付费源码包均不会进入公开下载目录、静态市场或 `init` 向导。
 
 ### 打包和安装
 

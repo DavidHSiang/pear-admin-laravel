@@ -1,14 +1,14 @@
 //! Standalone source bundles and GitHub snapshots share a single top-level directory.
+#[cfg(unix)]
+use super::read;
 use super::{read_source, source_excluded, Plugin};
 use anyhow::{ensure, Context, Result};
 use std::fs::{self, File};
-use std::io::{self, Read, Seek};
+use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 use tempfile::NamedTempFile;
 use walkdir::WalkDir;
-use zip::{write::SimpleFileOptions, DateTime, ZipWriter};
-#[cfg(unix)]
-use {super::read, std::io::SeekFrom, zip::ZipArchive};
+use zip::{write::SimpleFileOptions, DateTime, ZipArchive, ZipWriter};
 
 pub(crate) const MAX_ARCHIVE: usize = 64 * 1024 * 1024;
 const MAX_ENTRIES: usize = 10_000;
@@ -93,11 +93,7 @@ pub(super) fn build(root: &Path) -> Result<()> {
     package(&plugin).map(drop)
 }
 
-pub(super) fn package(plugin: &Plugin) -> Result<File> {
-    let root = &plugin.path;
-    check_entry(root)?;
-    super::registration::migrations(plugin, &mut Default::default())?;
-    let version = &plugin.version;
+pub(super) fn validate_version(version: &str) -> Result<()> {
     ensure!(
         version.len() <= 64
             && version.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
@@ -106,6 +102,15 @@ pub(super) fn package(plugin: &Plugin) -> Result<File> {
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'+' | b'_' | b'-')),
         "插件版本号须以英文字母或数字开头，最多 64 位，只能包含英文字母、数字、点、加号、下划线和短横线。"
     );
+    Ok(())
+}
+
+pub(super) fn package(plugin: &Plugin) -> Result<File> {
+    let root = &plugin.path;
+    check_entry(root)?;
+    super::registration::migrations(plugin, &mut Default::default())?;
+    let version = &plugin.version;
+    validate_version(version)?;
     let dist = root.join("dist");
     ensure!(!dist.is_symlink(), "dist 不能是符号链接。");
     fs::create_dir_all(&dist)?;
@@ -150,8 +155,7 @@ pub(super) fn package(plugin: &Plugin) -> Result<File> {
 }
 
 // zip 4 coalesces duplicate names. Compare with the classic ZIP end record before extracting.
-#[cfg(unix)]
-fn open<R: Read + Seek>(mut reader: R) -> Result<ZipArchive<R>> {
+pub(super) fn open<R: Read + Seek>(mut reader: R) -> Result<ZipArchive<R>> {
     const END: usize = 22;
     let size = reader.seek(SeekFrom::End(0))?;
     ensure!(size <= MAX_ARCHIVE as u64, "插件压缩包不能超过 64 MiB。");
