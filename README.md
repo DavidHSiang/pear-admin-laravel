@@ -279,7 +279,7 @@ pear-admin-laravel plugin publish
 
 公开发布会重新打包源码、上传、等待校验并提交人工审核。默认提交 SQLite 包。若同一份源码已在多个数据库上验证，可使用 `--driver sqlite,postgres,mysql`。审核通过后才会上架，可在[开发者工作台](https://pear.davidhsiang.top/developer)查看进度。详见[登录与送审](docs/plugins.md#登录与送审)。
 
-开发版脚手架配合新版市场支持[个人插件库和官方付费商品](docs/plugins.md#个人插件库和官方付费商品)。首次执行 `plugin publish --access private` 可将插件存入仅本人可见的个人库。官方付费商品目前仅展示，暂未开放购买。
+只想在本地留存插件时，执行 `pear-admin-laravel plugin build` 即可在 `dist/` 生成源码包，无需登录或上传。普通开发者可向市场发布免费插件。开发版脚手架配合新版市场还支持[官方账号的私有插件和付费商品](docs/plugins.md#个人插件库和官方付费商品)，暂未开放购买。
 
 ### 创建项目时勾选
 

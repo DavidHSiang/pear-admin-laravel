@@ -29,7 +29,7 @@ pear-admin-laravel plugin dev --watch
 | `pear-admin-laravel plugin build` | 按清单 ID 和版本生成源码 ZIP |
 | `pear-admin-laravel login` | 登录插件市场或验证本机已有会话，可在任意目录运行 |
 | `pear-admin-laravel plugin publish` | 重新打包当前插件，首次创建默认为公开免费 |
-| `pear-admin-laravel plugin download article` | 从个人插件库下载自己的源码包，默认使用 SQLite |
+| `pear-admin-laravel plugin download article` | 从个人插件库下载本人有权访问的源码包，默认使用 SQLite |
 
 插件依赖其他模块时，先在 `.pear-dev/host` 中用 `pear-admin-laravel plugin install log --enable` 等命令准备必需依赖，再回插件根目录运行 `plugin dev`。请直接维护独立插件目录中的原件，开发后台内的同名副本会被刷新。
 
@@ -64,7 +64,9 @@ pear-admin-laravel plugin publish --driver sqlite,postgres,mysql --changelog "�
 
 ### 个人插件库和官方付费商品
 
-以下命令需要同时使用开发版脚手架和支持发布方式的市场。旧市场不支持时，脚手架会在上传前停止。请先指定本机已启动的市场，使用该站点的已验证账号登录。
+普通开发者可以公开发布免费插件。只想保存源码时，在插件根目录运行 `pear-admin-laravel plugin build`，即可在 `dist/` 生成 ZIP，无需登录或上传。
+
+创建私有插件和付费商品需要已验证的官方账号（`official`）。以下示例使用开发版脚手架和已启动的本机市场。若市场不支持受限发布或账号没有相应权限，脚手架会在上传前停止。
 
 ```sh
 export PEAR_MARKETPLACE_URL=http://127.0.0.1:8000
@@ -75,7 +77,7 @@ pear-admin-laravel plugin publish --access private
 pear-admin-laravel plugin download article --driver sqlite --output-dir ../downloads
 ```
 
-私有插件通过自动校验后直接存入个人插件库，仅本人可见和下载。也可在网页开发者中心新建私有插件，上传并校验后点「存入个人库」。下载命令校验文件大小、SHA-256 和 ZIP 目录，保留已有同名文件。安装时在目标项目中运行 `pear-admin-laravel plugin install --path <下载的 ZIP 路径>`。
+私有插件通过自动校验后直接存入个人插件库。只有保有官方身份的作者本人可见和下载，其他官方账号也无权访问。也可在网页开发者中心新建私有插件，上传并校验后点「存入个人库」。下载命令校验文件大小、SHA-256 和 ZIP 目录，保留已有同名文件。安装时在目标项目中运行 `pear-admin-laravel plugin install --path <下载的 ZIP 路径>`。
 
 官方发布账号可以在另一个新插件目录执行 `pear-admin-laravel plugin publish --access paid --price 19.90`。价格以人民币元输入，范围为 0.01 至 999999.99，最多两位小数。审核通过后市场展示商品资料和价格，作者可以上下架。暂未开放购买。
 

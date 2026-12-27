@@ -58,4 +58,4 @@ v2.2.2 起，`login` 默认记住登录。切换插件项目后可直接执行 `
 
 `plugin publish` 首次创建默认为公开免费，重新打包并等待市场校验后提交人工审核。默认数据库为 SQLite。若同一源码支持多个数据库，可指定 `--driver sqlite,postgres,mysql`。审核进度见[开发者工作台](https://pear.davidhsiang.top/developer)。
 
-配合支持个人库的市场，用 `plugin publish --access private` 创建私有插件。通过自动校验后仅本人可见，可用 `plugin download article --driver sqlite` 下载。仅官方发布账号可用 `plugin publish --access paid --price 19.90` 创建付费商品，购买暂未开放。发布方式和售价创建后固定，旧市场不支持受限发布时命令会在上传前停止。
+普通开发者可公开发布免费插件，也可通过 `plugin build` 在本地打包，无需登录或上传。仅已验证的官方账号可以用 `plugin publish --access private` 创建私有插件，或用 `plugin publish --access paid --price 19.90` 创建付费商品。私有插件通过自动校验后仅官方作者本人可用 `plugin download article --driver sqlite` 下载。暂未开放购买。发布方式和售价创建后固定，旧市场不支持受限发布时命令会在上传前停止。

@@ -190,6 +190,7 @@ fn restricted_publish_needs_server_support_before_creating_or_uploading() -> Res
     }
     market.requests.clear();
     market.access_version = Some(1);
+    market.can_publish_private = Some(json!(true));
     market.discard_access = true;
     let log = market.cli("demo", &[PUBLISH, &["--access", "private"]].concat(), false)?;
     assert!(log.contains("访问类型或价格"));
@@ -201,9 +202,83 @@ fn restricted_publish_needs_server_support_before_creating_or_uploading() -> Res
 }
 
 #[test]
+fn private_publication_checks_the_current_official_grant_before_packaging() -> Result<()> {
+    let mut market = Market::new()?;
+    market.access_version = Some(1);
+    market.can_publish_paid = Some(true);
+    market.cli(".", LOGIN, true)?;
+    market.cli(".", &["plugin", "init", "demo"], true)?;
+    let private = [PUBLISH, &["--access", "private"]].concat();
+    for (role, grant) in [
+        (json!("developer"), None),
+        (json!("reviewer"), None),
+        (json!("operator"), None),
+        (Value::Null, None),
+        (json!("official"), Some(json!(false))),
+        (json!("official"), Some(Value::Null)),
+        (json!("official"), Some(json!("true"))),
+    ] {
+        market.user["role"] = role;
+        market.can_publish_private = grant;
+        market.requests.clear();
+        assert!(market
+            .cli("demo", &private, false)?
+            .contains("仅官方账号可发布私有插件"));
+        assert_eq!(market.requests, ["GET /developer"]);
+        assert!(!market.home.path().join("demo/dist").exists());
+    }
+
+    // Original v1 markets identify an official account by role alone.
+    market.can_publish_private = None;
+    market.can_publish_paid = Some(false);
+    market.user["role"] = json!("official");
+    market.cli("demo", &private, true)?;
+    let archive = market.home.path().join("demo/dist/demo-0.1.0.zip");
+    fs::write(&archive, b"keep")?;
+    market.can_publish_private = Some(json!(false));
+    for args in [PUBLISH, &[PUBLISH, &["--access", "free"]].concat()] {
+        market.requests.clear();
+        assert!(market.cli("demo", args, false)?.contains("仅官方账号可发布私有插件"));
+        assert_eq!(market.requests, ["GET /developer"]);
+        assert_eq!(fs::read(&archive)?, b"keep");
+    }
+    Ok(())
+}
+
+#[test]
+fn private_permission_is_checked_again_on_the_plugin_detail_before_upload() -> Result<()> {
+    let mut market = Market::new()?;
+    market.access_version = Some(1);
+    market.can_publish_private = Some(json!(true));
+    market.detail_private = Some(false);
+    market.cli(".", LOGIN, true)?;
+    market.cli(".", &["plugin", "init", "demo"], true)?;
+    market.requests.clear();
+    let args = [PUBLISH, &["--access", "private"]].concat();
+    assert!(market.cli("demo", &args, false)?.contains("仅官方账号可发布私有插件"));
+    assert_eq!(
+        market.requests,
+        ["GET /developer", "POST /developer/plugins", "GET /developer/plugins/7"]
+    );
+    market.requests.clear();
+    assert!(market.cli("demo", PUBLISH, false)?.contains("仅官方账号可发布私有插件"));
+    assert_eq!(market.requests, ["GET /developer", "GET /developer/plugins/7"]);
+    market.detail_private = Some(true);
+    market.discard_access = true;
+    market.requests.clear();
+    assert!(market.cli("demo", PUBLISH, false)?.contains("访问类型不一致"));
+    assert_eq!(market.requests, ["GET /developer", "GET /developer/plugins/7"]);
+    market.discard_access = false;
+    market.cli("demo", PUBLISH, true)?;
+    assert_eq!(market.versions[0]["revisions"][0]["state"], "published");
+    Ok(())
+}
+
+#[test]
 fn paid_plugins_require_official_permission_even_when_republishing_without_flags() -> Result<()> {
     let mut market = Market::new()?;
     market.access_version = Some(1);
+    market.can_publish_private = Some(json!(true));
     market.cli(".", LOGIN, true)?;
     market.cli(".", &["plugin", "init", "demo"], true)?;
     market.requests.clear();
@@ -229,6 +304,7 @@ fn access_and_price_only_apply_at_creation_and_are_checked_on_republish() -> Res
     ] {
         let mut market = Market::new()?;
         market.access_version = Some(1);
+        market.can_publish_private = Some(json!(access == "private"));
         market.can_publish_paid = Some(true);
         market.cli(".", LOGIN, true)?;
         market.cli(".", &["plugin", "init", "demo"], true)?;
@@ -280,6 +356,24 @@ fn invalid_prices_are_rejected_before_any_market_request() -> Result<()> {
         assert!(market.cli("demo", &args, false)?.contains("0.01"));
     }
     assert!(market.requests.is_empty());
+    Ok(())
+}
+
+#[test]
+fn library_visibility_is_independent_of_private_publishing_rights() -> Result<()> {
+    let mut market = Market::with_library()?;
+    market.user["show_library"] = json!(false);
+    assert!(market.cli(".", DOWNLOAD, false)?.contains("当前账号没有个人插件库"));
+    assert_eq!(market.requests, ["GET /developer"]);
+    market.user["show_library"] = json!(true);
+    market.can_publish_private = Some(json!(false));
+    market.can_publish_paid = Some(false);
+    market.library["props"]["plugins"][0]["access"] = json!("paid");
+    market.cli(".", DOWNLOAD, true)?;
+    assert_eq!(
+        fs::read(market.home.path().join("demo-0.1.0-sqlite.zip"))?,
+        market.package
+    );
     Ok(())
 }
 
@@ -358,7 +452,10 @@ struct Market {
     listener: TcpListener,
     home: TempDir,
     profile: Value,
+    user: Value,
     access_version: Option<u64>,
+    can_publish_private: Option<Value>,
+    detail_private: Option<bool>,
     can_publish_paid: Option<bool>,
     discard_access: bool,
     library: Value,
@@ -380,7 +477,10 @@ impl Market {
             listener,
             home: tempfile::tempdir()?,
             profile: Value::Null,
+            user: json!({"id":1,"email":"user@example.org","name":"Test","role":"developer"}),
             access_version: None,
+            can_publish_private: None,
+            detail_private: None,
             can_publish_paid: None,
             discard_access: false,
             library: Value::Null,
@@ -539,13 +639,26 @@ impl Market {
                 let plugins: Vec<_> = self.profile.as_object().into_iter().collect();
                 let mut page = json!({
                     "component":"Developer/Workspace", "props":{
-                        "user":{"id":1,"email":"user@example.org","name":"Test","role":"developer"},
+                        "user":self.user,
                         "plugins":plugins, "plugin":detail.then_some(&self.profile),
                         "versions":if detail { self.versions.clone() } else { json!([]) }
                     }
                 });
                 if let Some(version) = self.access_version {
                     page["props"]["access_version"] = json!(version);
+                }
+                if let Some(allowed) = &self.can_publish_private {
+                    page["props"]["can_publish_private"] = allowed.clone();
+                }
+                if detail {
+                    if let Some(allowed) = self.detail_private {
+                        page["props"]["can_publish_private"] = json!(allowed);
+                    }
+                    if self.discard_access {
+                        let plugin = page["props"]["plugin"].as_object_mut().unwrap();
+                        plugin.remove("access");
+                        plugin.remove("price_cents");
+                    }
                 }
                 if let Some(allowed) = self.can_publish_paid {
                     page["props"]["can_publish_paid"] = json!(allowed);
@@ -590,9 +703,6 @@ impl Market {
                 if self.access_version == Some(1) {
                     profile.as_object_mut().unwrap().remove("access").unwrap();
                     profile.as_object_mut().unwrap().remove("price_cents").unwrap();
-                    if self.discard_access {
-                        self.profile = profile.clone();
-                    }
                 }
                 assert_eq!(
                     profile,

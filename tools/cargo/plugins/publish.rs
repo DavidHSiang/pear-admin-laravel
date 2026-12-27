@@ -20,7 +20,7 @@ pub(super) struct PublishArgs {
     /// 版本更新说明，省略时保留已有说明
     #[arg(long)]
     changelog: Option<String>,
-    /// 首次创建时设置访问类型，默认免费。仅官方账号可发布付费插件
+    /// 首次创建时设置访问类型，默认免费。仅官方账号可发布私有和付费插件
     #[arg(long, value_parser = ["free", "private", "paid"])]
     access: Option<String>,
     /// 付费插件价格（人民币元，如 19.90），仅与 --access paid 一起使用
@@ -48,9 +48,39 @@ fn parse_price(value: &str) -> Result<u64, &'static str> {
 #[derive(Deserialize)]
 struct Index {
     plugins: Vec<Listing>,
+    #[serde(flatten)]
+    permissions: PublishPermissions,
+}
+
+#[derive(Deserialize)]
+struct PublishPermissions {
     access_version: Option<u64>,
+    user: Value,
+    #[serde(default, deserialize_with = "private_permission")]
+    can_publish_private: Option<bool>,
     #[serde(default)]
     can_publish_paid: bool,
+}
+
+// Only a missing field means the original v1 protocol. An explicit denial or malformed value wins over role.
+fn private_permission<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Option<bool>, D::Error> {
+    Ok(Some(Value::deserialize(input)? == true))
+}
+
+impl PublishPermissions {
+    fn check(&self, access: Option<&str>) -> Result<()> {
+        match access {
+            Some("private") => {
+                let allowed = self
+                    .can_publish_private
+                    .unwrap_or_else(|| self.access_version == Some(1) && self.user["role"] == "official");
+                ensure!(allowed, "仅官方账号可发布私有插件。");
+            }
+            Some("paid") => ensure!(self.can_publish_paid, "仅官方账号可发布付费插件。"),
+            _ => (),
+        }
+        Ok(())
+    }
 }
 
 #[derive(Deserialize)]
@@ -63,8 +93,8 @@ struct Listing {
 #[derive(Deserialize)]
 struct Detail {
     plugin: Value,
-    #[serde(default)]
-    can_publish_paid: bool,
+    #[serde(flatten)]
+    permissions: PublishPermissions,
     versions: Vec<Version>,
 }
 
@@ -125,13 +155,15 @@ pub(super) fn run(root: &Path, args: PublishArgs) -> Result<()> {
         "更新说明不能超过 10000 字。"
     );
     let (mut client, index) = args.market.authenticated::<Index>()?;
+    let supports_access = index.permissions.access_version == Some(1);
     ensure!(
-        !matches!(args.access.as_deref(), Some("private" | "paid")) || index.access_version == Some(1),
+        !matches!(args.access.as_deref(), Some("private" | "paid")) || supports_access,
         "此市场未声明支持私有和付费插件，已停止发布。"
     );
     let existing = index.plugins.iter().find(|p| p.plugin_key == plugin.id);
-    let paid = args.access.as_deref() == Some("paid") || existing.and_then(|p| p.access.as_deref()) == Some("paid");
-    ensure!(!paid || index.can_publish_paid, "仅官方账号可发布付费插件。");
+    let listed_access = existing.and_then(|p| p.access.as_deref());
+    index.permissions.check(args.access.as_deref())?;
+    index.permissions.check(listed_access)?;
     let mut bytes = Vec::new();
     archive::package(&plugin)?
         .take(archive::MAX_ARCHIVE as u64 + 1)
@@ -150,12 +182,12 @@ pub(super) fn run(root: &Path, args: PublishArgs) -> Result<()> {
     eprintln!("目标市场 {}（{}）", client.origin, release.drivers.join(", "));
     let id = match existing {
         Some(listing) => listing.id,
-        None => release.create(&mut client, index.access_version == Some(1))?,
+        None => release.create(&mut client, supports_access)?,
     };
     let path = format!("/developer/plugins/{id}");
     let link = format!("{}{path}", client.origin);
     let message = release
-        .submit(&mut client, &path)
+        .submit(&mut client, &path, listed_access)
         .with_context(|| format!("未完成发布，请核对 {link}"))?;
     println!("{} {} {message}\n{link}", release.plugin.id, release.plugin.version);
     Ok(())
@@ -192,8 +224,12 @@ impl Release {
         self.access.as_deref() == Some("private")
     }
 
-    fn submit(&mut self, client: &mut Client, path: &str) -> Result<&'static str> {
+    fn submit(&mut self, client: &mut Client, path: &str, listed_access: Option<&str>) -> Result<&'static str> {
         let detail = self.detail(client, path)?;
+        ensure!(
+            listed_access.is_none_or(|access| detail.plugin["access"] == access),
+            "市场列表和详情中的访问类型不一致，已停止发布。"
+        );
         if self.access.is_none() {
             self.access = detail.plugin["access"].as_str().map(str::to_owned);
             self.price_cents = detail.plugin["price_cents"].as_u64().unwrap_or_default();
@@ -229,10 +265,7 @@ impl Release {
             path == format!("/developer/plugins/{id}") && detail.plugin["plugin_key"] == self.plugin.id,
             "市场插件信息不匹配。"
         );
-        ensure!(
-            detail.plugin["access"] != "paid" || detail.can_publish_paid,
-            "仅官方账号可发布付费插件。"
-        );
+        detail.permissions.check(detail.plugin["access"].as_str())?;
         if let Some(access) = &self.access {
             let plugin = &detail.plugin;
             let legacy_free = access == "free" && plugin.get("access").is_none() && plugin.get("price_cents").is_none();

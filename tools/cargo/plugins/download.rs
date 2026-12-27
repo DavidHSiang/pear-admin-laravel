@@ -48,7 +48,8 @@ pub(super) fn run(root: &Path, args: DownloadArgs) -> Result<()> {
     let id = args.id;
     let driver = args.driver;
     check_id(&id)?;
-    let (mut client, _) = args.market.authenticated::<serde::de::IgnoredAny>()?;
+    let (mut client, workspace) = args.market.authenticated::<serde_json::Value>()?;
+    ensure!(workspace["user"]["show_library"] != false, "当前账号没有个人插件库。");
     let library: Library = client.page("/developer/library", "Developer/Library")?;
     let entry = library
         .plugins

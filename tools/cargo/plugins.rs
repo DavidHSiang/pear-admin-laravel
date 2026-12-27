@@ -51,7 +51,7 @@ enum Action {
     Dev(standalone::DevArgs),
     /// 将当前插件打包到 dist 目录
     Build,
-    /// 将当前插件打包并提交审核，私有插件直接保存到个人插件库
+    /// 将当前插件打包并提交审核。官方账号的私有插件直接保存到个人插件库
     Publish(publish::PublishArgs),
     /// 从个人插件库下载当前版本的源码包
     Download(download::DownloadArgs),
