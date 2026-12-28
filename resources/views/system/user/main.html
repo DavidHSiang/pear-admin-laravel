@@ -6,6 +6,12 @@
     <link rel="stylesheet" href="/static/system/admin/css/other/user.css"/>
 </head>
 <body class="pear-container">
+{% if ("*" in permissions or "system:user:access:grant" in permissions) %}
+<div class="layui-card"><div class="layui-card-body">
+    当前列表为后台档案。查看所有本站用户、开通或撤销权限，请前往
+    <a class="layui-font-blue" href="/system/user/access">账号与后台访问 ›</a>
+</div></div>
+{% endif %}
 {# 查询表单 #}
 <div class="layui-card">
     <div class="layui-card-body">

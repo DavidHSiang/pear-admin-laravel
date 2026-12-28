@@ -35,10 +35,13 @@ pub struct InitArgs {
     /// 随项目启用的主题 ID 或本地 ZIP 路径，默认梨青
     #[arg(long)]
     theme: Option<String>,
+    /// 单独指定前台主题 ID 或 ZIP，此时 --theme 仅设置后台
+    #[arg(long)]
+    frontend_theme: Option<String>,
     /// 仅打印选择页地址
     #[arg(long, group = "selection")]
     no_open: bool,
-    /// 生成全部模块和插件
+    /// 生成全部内置模块和插件，不下载市场插件
     #[arg(long, group = "selection")]
     all: bool,
     /// 仅生成核心后台
@@ -239,6 +242,33 @@ fn instructions(dest: &Path) -> String {
     format!("cd {quoted}\npear-admin-laravel start")
 }
 
+fn public_market_url(explicit: Option<String>) -> Result<String> {
+    if let Some(url) = explicit {
+        return Ok(url);
+    }
+    if let Some(url) = env::var_os("PEAR_MARKETPLACE_URL").filter(|value| !value.is_empty()) {
+        return url.into_string().map_err(|_| anyhow::anyhow!("市场地址须为 UTF-8。"));
+    }
+    Ok(option_env!("PEAR_DEFAULT_MARKETPLACE_URL")
+        .filter(|url| !url.is_empty())
+        .unwrap_or("https://pear.davidhsiang.top/marketplace/")
+        .to_owned())
+}
+
+pub(crate) fn market_plugin(
+    id: &str,
+    url: Option<String>,
+    driver: Driver,
+    mut packages: Catalog,
+    folder: &Path,
+) -> Result<plugins::Plugin> {
+    let url = public_market_url(url)?;
+    let market = Market::load(Some(&url), &mut packages)?.context("无法读取指定的市场目录。")?;
+    ensure!(market.contains(id), "市场中未找到已上架的免费插件 {id}。");
+    market.check_selection(&BTreeSet::from([id.to_owned()]), driver)?;
+    market.install(&packages[id], driver, folder)
+}
+
 pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
     let batch = args.all || args.minimal || args.modules.is_some();
     ensure!(!batch || args.directory.is_some(), "非交互模式需指定项目目录。");
@@ -253,22 +283,17 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
         option_env!("PEAR_DEFAULT_MARKETPLACE_URL"),
     )?;
     ensure!(
-        batch || args.theme.is_none(),
+        batch || (args.theme.is_none() && args.frontend_theme.is_none()),
         "非交互指定主题请同时使用 --minimal、--all 或 --plugins"
     );
     let theme_url = if args.no_marketplace {
         None
     } else {
-        args.marketplace_url
+        let url = args
+            .marketplace_url
             .clone()
-            .or_else(|| env::var("PEAR_THEME_MARKETPLACE_URL").ok().filter(|s| !s.is_empty()))
-            .or_else(|| env::var("PEAR_MARKETPLACE_URL").ok().filter(|s| !s.is_empty()))
-            .or_else(|| {
-                option_env!("PEAR_DEFAULT_MARKETPLACE_URL")
-                    .filter(|s| !s.is_empty())
-                    .map(String::from)
-            })
-            .or_else(|| Some("https://pear.davidhsiang.top/marketplace/".to_owned()))
+            .or_else(|| env::var("PEAR_THEME_MARKETPLACE_URL").ok().filter(|s| !s.is_empty()));
+        Some(public_market_url(url)?)
     };
     let settings = args.connection.settings()?;
     let interrupted = Arc::new(AtomicBool::new(false));
@@ -316,7 +341,11 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
             BTreeSet::new()
         };
         let admin = args.admin.read()?;
-        let theme = theme::Bundle::from_cli(args.theme.as_deref(), project.theme_url.as_deref())?;
+        let theme = theme::Bundle::from_cli(
+            args.theme.as_deref(),
+            args.frontend_theme.as_deref(),
+            project.theme_url.as_deref(),
+        )?;
         let dest = project.create(&name, display_name, &modules, settings, admin.as_ref(), theme)?;
         if admin.is_none() {
             eprintln!(

@@ -170,13 +170,15 @@ pub(super) fn core(root: &Path, driver: Driver) -> Result<()> {
         "    dept_id BIGINT,\n"
     };
     edit(root, SCHEMA, &[(department_table(&schema)?, "", 1), (column, "", 1)])?;
-    if driver != Driver::Postgres {
-        edit(
-            root,
-            "src/http/handlers/pear_auth.rs",
-            &[("enable,dept_id,create_at", "enable,create_at", 1)],
-        )?;
-    }
+    // The optional department editor loads this field through its own hook.
+    edit(
+        root,
+        "src/accounts.rs",
+        &[
+            ("enable, dept_id, account_id", "enable, account_id", 1),
+            (r#", "dept_id":row.try_get::<Option<i64>>("dept_id")?"#, "", 1),
+        ],
+    )?;
     split_migration(root, driver)?;
     seeder(root, driver)?;
     console(root, driver)?;

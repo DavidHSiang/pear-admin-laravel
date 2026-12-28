@@ -1,22 +1,18 @@
 use laravel::testing::prelude::*;
-use serde_json::Value;
-
-fn admin() -> Value {
-    json!({"pear":{"user_id":1, "permissions":[]}})
-}
 
 fn enabled() -> Application {
     app::testing::configure().with_env("PEAR_PLUGINS", "realip").create()
 }
 
 async fn recorded_address(app: &Application, peer: [u8; 4]) -> String {
+    let admin = app::testing::root_user().await.unwrap();
     app.get("/system/user/add")
         .with_ip(peer)
         .header("x-forwarded-for", "203.0.113.41")
-        .with_session(admin())
+        .acting_as(&admin)
         .await
         .assert_ok();
-    let rows = app.get("/system/log/operateLog").with_session(admin()).await.json();
+    let rows = app.get("/system/log/operateLog").acting_as(&admin).await.json();
     rows["data"][0]["ip"].as_str().unwrap().to_owned()
 }
 

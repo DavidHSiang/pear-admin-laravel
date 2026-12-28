@@ -1,6 +1,6 @@
 //! Adapt the pinned v2.0.4 snapshot after verification, for both embedded and downloaded templates.
 use super::edit;
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::Path;
@@ -8,15 +8,12 @@ use std::path::Path;
 pub(super) fn configure(core: &Path) -> Result<()> {
     let path = core.join("resources/pear/seed.json");
     let mut seed: Value = serde_json::from_slice(&fs::read(&path)?)?;
-    let admin = seed["users"]
-        .as_array_mut()
-        .and_then(|users| {
-            users
-                .iter_mut()
-                .find(|user| user["id"] == 1 && user["username"] == "admin")
-        })
-        .and_then(Value::as_object_mut)
-        .context("模板缺少初始管理员。")?;
+    let users = seed["users"].as_array_mut().context("模板缺少用户列表。")?;
+    ensure!(
+        users.len() == 1 && users[0]["id"] == 1 && users[0]["username"] == "admin",
+        "新项目模板只能包含一个初始管理员。"
+    );
+    let admin = users[0].as_object_mut().context("初始管理员格式无效。")?;
     admin.remove("username");
     let fixture = admin.remove("password_hash").context("模板缺少管理员测试凭据。")?;
     admin.insert("initial_admin".into(), json!(true));
@@ -55,29 +52,23 @@ pub(super) fn configure(core: &Path) -> Result<()> {
         .refresh_database()"#
     );
     edit(core, "src/testing.rs", &[(".refresh_database()", &testing, 1)])?;
+    // The scaffold provisions the owner at id 1 with a site-specific login.
     edit(
         core,
-        "src/http/handlers/pear_auth.rs",
-        &[
-            (
-                "const LOGIN: &str",
-                "const INITIAL_ADMIN_ID: i64 = 1;\nconst LOGIN: &str",
-                1,
-            ),
-            (r#"user["username"] == "admin""#, r#"user["id"] == INITIAL_ADMIN_ID"#, 3),
-        ],
+        "src/accounts/maintenance.rs",
+        &[(
+            r#"tx.query("UPDATE admin_user SET is_root=1 WHERE id=1 AND username='admin' AND account_id IS NULL AND password_hash IS NOT NULL").statement().await?;"#,
+            "crate::seeders::initial_admin::restore_owner(tx).await?;",
+            1,
+        )],
     )?;
     edit(
         core,
-        "resources/views/system/login.html",
-        &[(r#" value="admin""#, "", 1), (r#" value="123456""#, "", 1)],
-    )?;
-    edit(
-        core,
-        "resources/js/pages/PearLogin.tsx",
-        &[
-            (r#"defaultValue="admin""#, r#"defaultValue="""#, 1),
-            (r#"defaultValue="123456""#, r#"defaultValue="""#, 1),
-        ],
+        "database/migrations/2026_12_28_001001_unified_accounts.rs",
+        &[(
+            r#""UPDATE admin_user SET is_root=1 WHERE id=1 AND username='admin'""#,
+            r#""UPDATE admin_user SET is_root=1 WHERE id=1""#,
+            1,
+        )],
     )
 }

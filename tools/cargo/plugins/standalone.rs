@@ -41,7 +41,7 @@ pub(super) struct DevArgs {
     admin: AdminArgs,
 }
 
-pub(super) fn init(parent: &Path, id: &str, kind: Kind) -> Result<()> {
+pub(super) fn init(parent: &Path, id: &str, kind: Kind, target: &str) -> Result<()> {
     check_id(id)?;
     ensure!(!super::excluded(Path::new(id)), "插件 ID {id} 是保留的目录名。");
     ensure!(
@@ -60,7 +60,7 @@ pub(super) fn init(parent: &Path, id: &str, kind: Kind) -> Result<()> {
     let stage = tempfile::Builder::new().prefix(".pear-plugin-").tempdir_in(parent)?;
     let source = stage.path().join(id);
     if kind == Kind::Theme {
-        theme::write(&source, id)?;
+        theme::write(&source, id, target)?;
     } else {
         example::write(&source, id, true)?;
         write_readme(&source, id)?;
@@ -103,6 +103,8 @@ fn write_readme(source: &Path, id: &str) -> Result<()> {
 
 - 在 `src/mod.rs` 中维护路由、权限策略和业务逻辑。
 - 在 `permissions/menu.json` 中设置菜单和权限，在 `resources/views/plugins/{id}/index.html` 中编辑页面。
+- 后台页面沿用示例中的 `system.common.header`，自动跟随后台主题。
+- 新增前台列表页时，在 `/system/` 以外的 GET 路由输出完整 HTML，使用 `<html data-pear-page="list">` 和 `<main data-pear-slot="listing">`。样式可引用 `var(--pear-primary, #13724e)`，保留默认值兼容旧宿主。
 - 临时后台位于 `.pear-dev/host`，仅用于本机开发。请勿提交开发数据和凭据。
 
 运行 `pear-admin-laravel plugin build` 生成 ZIP。在目标后台根目录执行

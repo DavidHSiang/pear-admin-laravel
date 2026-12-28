@@ -55,6 +55,9 @@ enum Action {
         /// 插件类型，theme 用于仅含外观资源的主题
         #[arg(long, value_enum, default_value = "plugin")]
         kind: Kind,
+        /// 主题适用范围，默认后台
+        #[arg(long, value_parser = ["admin", "frontend", "both"])]
+        target: Option<String>,
     },
     /// 在插件根目录启动开发后台或主题预览
     #[cfg(unix)]
@@ -80,7 +83,13 @@ impl PluginArgs {
 pub fn run(args: PluginArgs, root: &Path, #[cfg(unix)] available: &Path) -> Result<()> {
     let root = root.canonicalize()?;
     match args.action {
-        Action::Init { id, kind } => standalone::init(&root, &id, kind),
+        Action::Init { id, kind, target } => {
+            ensure!(
+                kind == Kind::Theme || target.is_none(),
+                "--target 仅用于 --kind theme。"
+            );
+            standalone::init(&root, &id, kind, target.as_deref().unwrap_or("admin"))
+        }
         #[cfg(unix)]
         Action::Dev(options) => standalone::dev(&root, options),
         Action::Build => archive::build(&root),

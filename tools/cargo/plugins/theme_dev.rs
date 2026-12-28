@@ -23,8 +23,11 @@ html{color-scheme:light dark}body{font:14px/1.5 system-ui,sans-serif;max-width:1
 header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 h1{font-size:20px;overflow-wrap:anywhere;margin:0}small{opacity:.75}output{display:block;overflow-wrap:anywhere}
 output:not(:empty){padding:12px;background:light-dark(#fff2d9,#563700);margin-bottom:12px;border-radius:6px}
+select{font:inherit;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:7px;padding:8px 12px;margin-inline-start:auto}
 </style></head>
-<body><header><h1>主题预览</h1><small></small></header><output role="alert"></output>
+<body><header><h1>主题预览</h1><small></small>
+<select hidden aria-label="预览范围"><option value="admin">后台</option><option value="frontend">前台</option></select>
+</header><output role="alert"></output>
 <main></main><script src="preview.js"></script><script src="client.js"></script></body></html>"#;
 
 const CLIENT: &str = r#"
@@ -39,7 +42,13 @@ async function update() {
     if (state.revision !== revision) {
       document.querySelector('h1').textContent = state.name;
       document.querySelector('small').textContent = state.version + (state.watch ? ' · 正在监听' : '');
-      window.PearThemePreview.render(document.querySelector('main'), state);
+      const selector = document.querySelector('select');
+      selector.hidden = state.target !== 'both';
+      if (selector.hidden) selector.value = state.target;
+      selector.onchange = () => window.PearThemePreview.render(document.querySelector('main'), {
+        ...state, target: selector.value,
+      });
+      selector.onchange();
       revision = state.revision;
     }
     if (!state.watch) return;
@@ -113,7 +122,8 @@ impl Preview {
             Some("state.json") => {
                 let package = &self.package;
                 data = serde_json::to_vec(&json!({
-                    "name":package.name, "version":package.version, "theme":package.theme, "mode":"light",
+                    "name":package.name, "version":package.version, "theme":package.theme,
+                    "target":package.target, "mode":"light",
                     "revision":self.revision,"error":self.warning,"watch":self.watch,
                     "settings":{}, "image":package.login.as_ref().map(|_| format!("{}login-{}.png",self.prefix,self.revision))
                 }))?;

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>{% if security %}账号安全{% else %}账号中心{% endif %} · Pear</title>
+    <link rel="stylesheet" href="/static/system/admin/css/account.css">
+</head>
+<body>
+    <header><a href="/account"><img src="/static/system/admin/images/logo-vue.png" alt=""> 账号中心</a>
+        <form method="post" action="/account/logout">{{ csrf_field() }}<button class="quiet">退出登录</button></form>
+    </header>
+    <main>
+        <section class="identity">
+            <div><small>用户 #{{ uid }}</small><h1>{{ name }}</h1>
+            <span>{% if email %}{{ email }} · {% if verified %}已验证{% else %}未验证{% endif %}{% else %}暂未设置邮箱{% endif %}</span></div>
+            {% if admin %}<div class="badge">管理员 · 永久会员</div>{% endif %}
+        </section>
+        {% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+        {% for field in ['email','username','current_password','password','code','password_confirmation'] %}
+        {% if error(field) %}<p role="alert">{{ error(field) }}</p>{% endif %}
+        {% endfor %}
+        {% if not security %}
+        <section class="links">
+            <a href="/account/security">邮箱与密码 <span>账号安全 ›</span></a>
+            {% for page in pages %}<a href="{{ page[1] }}">{{ page[0] }} <span>管理 ›</span></a>{% endfor %}
+            {% if membership %}<a href="/membership/profile">会员中心 <span>我的权益 ›</span></a>{% endif %}
+            {% if dashboard %}<a href="/system/dashboard">进入后台 <span>管理控制台 ›</span></a>
+            {% elif admin %}<p>后台访问权限已变化，请退出后重新登录以启用新权限。</p>{% endif %}
+        </section>
+        {% else %}
+        <a href="/account">‹ 返回账号中心</a>
+        {% if not password and not recent %}<p role="alert">请退出后使用第三方账号重新登录，在 10 分钟内完成安全设置。</p>{% endif %}
+        <section>
+            <h2>验证邮箱</h2>
+            <p>验证后的邮箱可用于密码登录。修改邮箱后，其他设备将退出登录。</p>
+            <form method="post" action="/account/email">
+                {{ csrf_field() }}
+                <label>邮箱地址<input name="email" required type="email" autocomplete="email" value="{{ email or '' }}"></label>
+                {% if password %}<label>当前密码<input name="current_password" type="password" autocomplete="current-password" required></label>{% endif %}
+                <button>发送验证码</button>
+            </form>
+            {% if pending %}
+            <form method="post" action="/account/email/verify">
+                {{ csrf_field() }}<label>邮件中的验证码<input name="code" required autocomplete="one-time-code"></label>
+                <button>确认邮箱</button>
+            </form>
+            {% endif %}
+        </section>
+        <section>
+            <h2>{% if password %}修改密码{% else %}首次设置密码{% endif %}</h2>
+            {% if not password and not verified %}<p>请先完成邮箱验证。</p>{% else %}
+            <form method="post" action="/account/password">
+                {{ csrf_field() }}
+                {% if password %}<label>当前密码<input name="current_password" type="password" autocomplete="current-password" required></label>{% endif %}
+                <label>新密码<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+                <label>再次输入新密码<input name="password_confirmation" type="password" autocomplete="new-password" minlength="8" required></label>
+                <button>保存密码</button>
+            </form>
+            {% endif %}
+        </section>
+        {% if not alias and verified and password %}
+        <section>
+            <details><summary>关联尚未迁移的旧后台账号</summary>
+            <p>仅适用于尚未在新版登录过的后台账号。关联后会保留当前用户和订单，旧后台密码随即失效。</p>
+            <form method="post" action="/account/claim">
+                {{ csrf_field() }}
+                <label>当前本站密码<input name="current_password" type="password" autocomplete="current-password" required></label>
+                <label>旧后台用户名<input name="username" required autocomplete="off"></label>
+                <label>旧后台密码<input name="password" type="password" autocomplete="off" required></label>
+                <button>验证并关联</button>
+            </form></details>
+        </section>
+        {% endif %}
+        {% endif %}
+    </main>
+</body>
+</html>

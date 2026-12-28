@@ -1,6 +1,6 @@
 # Pear Admin · Laravel for Rust
 
-使用三步向导创建独立的 Laravel for Rust 后台。选择 PostgreSQL、SQLite 或 MySQL，按需启用 Redis，设置初始管理员、勾选所需功能并选择后台主题。
+使用三步向导创建独立的 Laravel for Rust 后台。选择 PostgreSQL、SQLite 或 MySQL，按需启用 Redis，设置初始管理员、勾选所需功能并选择前后台主题。
 
 ```sh
 cargo install pear-admin-laravel --locked
@@ -14,8 +14,8 @@ v2.2 的脚手架和本机测试邮箱均使用 Rust，无需安装 Python 或 c
 ### 创建项目
 
 1. 在项目设置中填写项目目录名、系统显示名称和应用端口。再选择 PostgreSQL、SQLite 或 MySQL，按需启用 Redis。
-2. 设置后台管理员账号并确认密码。
-3. 在「插件市场」中按名称、功能或 ID 搜索插件。默认仅保留基础功能。点击「创建项目」时按所选数据库获取并校验插件，未选插件的源码不会写入项目。可同时选择一个后台主题，默认使用内置「梨青」。
+2. 设置后台管理员账号并确认密码。首次初始化只创建该管理员。
+3. 在「插件市场」中按名称、功能或 ID 搜索插件。默认仅保留基础功能。点击「创建项目」时按所选数据库获取并校验插件，未选插件的源码不会写入项目。展开「选择主题」，可分别设置前台、后台，或在「全站」一次设置两端。默认保留原前台，后台使用内置「梨青」。
 
 使用 `pear-admin-laravel init --marketplace-url https://plugins.example.org/index.html` 可连接自己部署的可信市场，请先替换示例地址。也可以设置 `PEAR_MARKETPLACE_URL` 后直接运行 `pear-admin-laravel init`。没有配置市场时可用内置插件。加上 `--no-marketplace` 可跳过市场。
 
@@ -33,6 +33,10 @@ pear-admin-laravel init test-admin --display-name "Test Admin 1.0" --minimal --d
 
 从 v2.1.1 起，`pear-admin-laravel update --check` 只查询当前安装方式对应的最新版本。`pear-admin-laravel update` 会调用 Cargo 从 crates.io 升级到原安装目录并同步安装记录。独立安装的命令则从 GitHub Release 下载并校验预编译文件。详见[项目文档](https://github.com/DavidHSiang/pear-admin-laravel#更新脚手架)。
 
+### 从插件市场安装
+
+在项目根目录执行 `pear-admin-laravel plugin install <插件ID> --market --enable`，再运行 `pear-admin-laravel start`。脚手架按当前数据库下载并校验已上架的免费插件。可用 `--marketplace-url` 指定可信市场。独立图库 `pear-gallery` 沿用 ID `photo`，不再随 `--all` 安装。
+
 ### 插件开发
 
 在已有后台内执行 `pear-admin-laravel plugin make article` 即可添加示例页面。也可以在后台目录外创建独立插件。
@@ -47,36 +51,53 @@ pear-admin-laravel plugin dev --watch
 
 ### 主题插件
 
-在后台目录外创建一个独立主题。以下示例从 `my-admin` 的上级目录开始。
+在项目目录外创建主题。以下示例从 `my-admin` 的上级目录开始。
+
+| 适用范围 | 创建参数 | `theme.json` 配置 | 预览页面 |
+| --- | --- | --- | --- |
+| 后台 | `--target admin`，可省略 | 根节点的 `layout`、`login`、`light`、`dark` | 工作台、用户管理、登录页、弹窗 |
+| 前台 | `--target frontend` | `frontend` 下的 `layout`、`light`、`dark` | 首页、列表、详情 |
+| 全站 | `--target both` | 根节点配置后台，`frontend` 配置前台 | 可切换前后台 |
 
 ```sh
-pear-admin-laravel plugin init lagoon --kind theme
+pear-admin-laravel plugin init lagoon --kind theme --target both
 cd lagoon
 pear-admin-laravel plugin dev --watch
 ```
 
-开发预览只在本机运行，不需要管理员账号或数据库。浏览器可切换工作台、用户管理、登录页和弹窗样例，也可检查深色和窄屏效果。修改 `theme.json` 后自动刷新，配置出错时保留上一次有效预览。加上 `--no-open` 可手动打开地址。
+开发预览只在本机运行，不需要管理员账号或数据库。浏览器可切换样例页面、深色和窄屏视图。修改 `theme.json` 后自动刷新，配置出错时保留上一次有效预览。加上 `--no-open` 可手动打开地址。
 
 在 `plugin.toml` 设置名称、版本、介绍和作者。主题 ZIP 只包含清单、`theme.json`、预览图和可选的登录插图，最大 8 MiB。图片支持 PNG、JPEG、WebP。发布前请将 `preview.png` 替换为实际效果图。按 Ctrl+C 停止预览后执行以下命令。
 
 ```sh
 pear-admin-laravel plugin build
 cd ../my-admin
-pear-admin-laravel theme doctor
+pear-admin-laravel theme doctor --target both
 pear-admin-laravel plugin install --path ../lagoon/dist/lagoon-0.1.0.zip
 pear-admin-laravel theme list
-pear-admin-laravel theme use lagoon
+pear-admin-laravel theme use lagoon --target both
 ```
 
-也可在创建项目时传入 `--theme ./lagoon/dist/lagoon-0.1.0.zip`，或用 `--theme <主题 ID>` 选择已上架的免费主题。已有项目请先用 `theme doctor` 检查是否已接入主题功能。旧项目需要升级后台代码并完成迁移。
+新建项目时，`--theme` 接受免费市场主题 ID 或本地 ZIP 路径，并按包的适用范围启用。额外指定 `--frontend-theme` 时，`--theme` 仅设置后台。任一主题校验失败都会取消创建。
 
-- 已有项目默认只安装主题，加上 `--enable` 会同时启用。主题保存在 `storage/themes/`，切换后刷新后台即可，无需重新编译。
-- `theme list --json` 显示当前版本、上一次选择与已安装列表。`theme use lagoon` 默认启用已安装的最高版本，也可追加 `--version 0.1.0`。
-- `theme rollback` 恢复上一次选择及配置。`theme reset` 切回内置「梨青」，保留已安装主题。
-- `theme forget-rollback --yes` 放弃上一版的保护，不会卸载或清除设置。确认不再需要回退时才执行。
-- `theme uninstall lagoon --version 0.1.0` 仅可移除未启用、未用于回退的版本。卸载最后一个版本时附加 `--purge --yes` 可清除保留的配置。
+```sh
+cd ..
+# 同一个全站包在前后台同时生效
+pear-admin-laravel init demo --minimal --theme ./lagoon/dist/lagoon-0.1.0.zip
+# 分开选择，以下示例保留原前台，仅将全站包应用到后台
+pear-admin-laravel init demo2 --minimal --theme ./lagoon/dist/lagoon-0.1.0.zip --frontend-theme pear
+```
 
-发布主题前登录支持主题 API 1 的市场。在主题目录运行 `pear-admin-laravel plugin publish` 即可送审。三个数据库共用同一份 ZIP，发布和下载主题时请省略 `--driver`。官方账号首次发布可选择 `--access private`，之后在个人库用 `pear-admin-laravel plugin download lagoon` 下载。付费主题仅限官方送审，购买入口暂未开放。
+已有项目需先更新宿主代码并完成迁移。单独更新脚手架无法为旧后台加入前台主题。旧后台主题保持可用。
+
+- `plugin install --path <ZIP>` 默认只安装。加上 `--enable` 按包的适用范围启用。主题保存在 `storage/themes/`，刷新页面即可生效。
+- `theme list --json` 保留原后台状态，`frontend` 中提供前台状态。加上 `--target frontend` 可筛选前台可用主题。
+- `theme use lagoon` 默认只切换后台，选择兼容的最高版本。可追加 `--version 0.1.0`。`--target frontend` 只切换前台，`--target both` 一次切换两端，要求全站包。
+- `theme reset` 切回内置「梨青」，默认沿用后台原有设置。`--target frontend` 清空前台的梨青设置，恢复原有首页与插件外观。`--target both` 清空前后台的梨青设置。已安装主题仍保留。`theme doctor` 检查资源，也支持 `--target admin|frontend|both`，默认后台。
+- `theme rollback` 恢复后台上一次选择及配置，`theme rollback --target frontend` 单独恢复前台。确认不再需要回退时，可对相应端执行 `theme forget-rollback --yes`，前台需加 `--target frontend`。
+- `theme uninstall lagoon --version 0.1.0` 要求两端都未启用该版本，且都未保留该版本用于回退。卸载最后一个版本时附加 `--purge --yes` 可清除保留的配置。
+
+发布主题前登录支持主题 API 1 的市场。前台和全站主题需要市场声明对应的 `theme_targets`，旧市场仍可发布后台主题。在主题目录运行 `pear-admin-laravel plugin publish` 即可送审。三个数据库共用同一份 ZIP，发布和下载主题时请省略 `--driver`。官方账号首次发布可选择 `--access private`，之后在个人库用 `pear-admin-laravel plugin download lagoon` 下载。付费主题仅限官方送审，购买入口暂未开放。
 
 ### 功能插件提交市场审核（v2.2.1 起）
 

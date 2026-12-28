@@ -56,6 +56,10 @@ impl Drop for PrivateExport {
 
 #[laravel::test(app = default_app)]
 async fn backups_roundtrip_and_failed_force_restores_preserve_data(app: Application) -> laravel::Result<()> {
+    app.assert_database_count("admin_user", 1).await;
+    app.assert_database_count("admin_user_role", 1).await;
+    app.assert_database_has("admin_user", json!({"username":"admin","is_root":1}))
+        .await;
     app.command("admin init")
         .await
         .assert_successful()
@@ -63,7 +67,7 @@ async fn backups_roundtrip_and_failed_force_restores_preserve_data(app: Applicat
     let PrivateExport { file, path } = &export(&app, "cli-test").await?;
     let original = fs::read(path)?;
     let data: Value = serde_json::from_slice(&original)?;
-    assert_eq!(data["users"].as_array().unwrap().len(), 3);
+    assert_eq!(data["users"].as_array().unwrap().len(), 1);
     assert!(
         data["users"][0]["password_hash"]
             .as_str()
@@ -71,7 +75,7 @@ async fn backups_roundtrip_and_failed_force_restores_preserve_data(app: Applicat
     );
     assert_eq!(data["roles"][0]["create_time"].as_str().unwrap().len(), 19);
     assert!(data["roles"][0]["power_ids"].is_array());
-    assert!(data["users"][0]["role_ids"].is_array());
+    assert_eq!(data["users"][0]["role_ids"], json!([1]));
 
     let role_count = db::query!("SELECT count(*) FROM admin_user_role")
         .scalar::<i64>()
@@ -107,7 +111,7 @@ async fn backups_roundtrip_and_failed_force_restores_preserve_data(app: Applicat
     app.command_args(["admin", "import", "--file", file, "--force"])
         .await
         .assert_successful()
-        .assert_output_contains(&format!("部门5, 权限{}, 角色2, 用户3", initial_count()));
+        .assert_output_contains(&format!("部门5, 权限{}, 角色2, 用户1", initial_count() + 1));
     assert_eq!(
         db::query!("SELECT count(*) FROM admin_user_role")
             .scalar::<i64>()
@@ -141,7 +145,7 @@ async fn restricted_login_survives_rollback_and_recovers_after_force_import(app:
     app.command("admin init --force")
         .await
         .assert_successful()
-        .assert_output_contains(&format!("部门5, 权限{}, 角色2, 用户3", initial_count()));
+        .assert_output_contains(&format!("部门5, 权限{}, 角色2, 用户1", initial_count()));
     let role = db::query!("SELECT id FROM admin_role WHERE code='common'")
         .scalar::<i64>()
         .await?
@@ -201,7 +205,7 @@ async fn restricted_login_survives_rollback_and_recovers_after_force_import(app:
         .with_cookies_from(&admin)
         .json(json!({"username":MEMBER,"userId":id,"realName":"回导验证","deptId":"1","roleIds":""}))
         .await
-        .assert_json_path("success", true);
+        .assert_json_path("success", false);
     app.put("/system/role/saveRolePower")
         .with_cookies_from(&admin)
         .form([("roleId", role.to_string()), ("powerIds", "1".into())])
@@ -214,7 +218,7 @@ async fn restricted_login_survives_rollback_and_recovers_after_force_import(app:
     app.command_args(restore)
         .await
         .assert_successful()
-        .assert_output_contains(&format!("部门5, 权限{}, 角色2, 用户4", initial_count()));
+        .assert_output_contains(&format!("部门5, 权限{}, 角色2, 用户2", initial_count() + 1));
     assert_eq!(check_access(&app, id, role, "after-restore", true).await?, menu);
     Ok(())
 }
@@ -273,10 +277,10 @@ async fn check_access(
             .assert_json_path("0.children.0.code", "system:role:main");
         page.assert_ok();
     } else {
-        assert_eq!(roles, json!([]));
+        assert_eq!(roles, json!([role]));
         assert_eq!(powers, json!([1]));
-        login.assert_session_has("pear.permissions", json!([]));
-        menu.assert_status(500);
+        login.assert_session_has("pear.permissions", json!([""]));
+        menu.assert_ok();
         page.assert_status(403);
     }
     app.post("/system/role/save")

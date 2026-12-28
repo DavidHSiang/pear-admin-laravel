@@ -19,6 +19,7 @@ pub type Task<'a, T> = Pin<Box<dyn Future<Output = laravel::Result<T>> + Send + 
 pub type Route = (&'static str, &'static str, Policy);
 type Audit = for<'a> fn(&'a Request, i64, bool, Option<&'a str>) -> Task<'a, ()>;
 type DeliveryFailed = for<'a> fn(&'a Request, i64, &'a str) -> Task<'a, ()>;
+type FrontendLink = fn() -> Task<'static, Option<(&'static str, &'static str)>>;
 
 pub struct Hooks {
     pub routes: Option<fn(&mut Router)>,
@@ -28,8 +29,11 @@ pub struct Hooks {
     pub announce: Option<fn()>,
     pub booted: Option<fn() -> Task<'static, ()>>,
     pub homepage: Option<&'static str>,
+    pub frontend_link: Option<FrontendLink>,
     pub trust_loopback: bool,
     pub client_ip: Option<fn(&Request) -> IpAddr>,
+    pub login_options: Option<fn() -> Task<'static, Vec<Value>>>,
+    pub account_page: Option<(&'static str, &'static str)>,
     pub profile: Option<fn(i64) -> Task<'static, Value>>,
     pub audit: Option<Audit>,
     pub delivery_failed: Option<DeliveryFailed>,
@@ -44,8 +48,11 @@ impl Hooks {
         announce: None,
         booted: None,
         homepage: None,
+        frontend_link: None,
         trust_loopback: false,
         client_ip: None,
+        login_options: None,
+        account_page: None,
         profile: None,
         audit: None,
         delivery_failed: None,
@@ -67,7 +74,19 @@ pub fn active() -> impl Iterator<Item = &'static Plugin> {
 }
 
 pub fn routes() -> impl Iterator<Item = &'static Route> {
-    ROUTES.iter().chain(active().flat_map(|p| p.hooks.policies))
+    ROUTES
+        .iter()
+        .chain(crate::http::handlers::account_access::ROUTES)
+        .chain(crate::accounts::ROUTES)
+        .chain(active().flat_map(|p| p.hooks.policies))
+}
+
+pub async fn login_options() -> laravel::Result<Vec<Value>> {
+    let mut items = Vec::new();
+    for hook in active().filter_map(|p| p.hooks.login_options) {
+        items.extend(hook().await?);
+    }
+    Ok(items)
 }
 
 pub fn homepage() -> Option<&'static str> {

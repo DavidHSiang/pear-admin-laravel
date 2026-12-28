@@ -23,8 +23,24 @@ use {
 const LIMIT: u64 = 8 * 1024 * 1024;
 pub(super) const UNIVERSAL: &str = "universal";
 
-pub(super) fn write(dir: &Path, id: &str) -> Result<()> {
+fn label(target: &str) -> &str {
+    match target {
+        "admin" => "后台",
+        "frontend" => "前台",
+        "both" => "全站",
+        _ => target,
+    }
+}
+
+pub(super) fn write(dir: &Path, id: &str, target: &str) -> Result<()> {
     ensure!(!id.eq_ignore_ascii_case("pear"), "pear 是内置主题，请更换 ID。");
+    let label = label(target);
+    let guide = match target {
+        "admin" => "登录页布局可选 split 或 center，在 login.image 中引用 assets/ 目录下的图片。",
+        "frontend" => "在 frontend.layout 中配置首页、列表、详情和页脚。",
+        "both" => "根节点设置后台和登录页，frontend 单独配置前台。可在预览中切换前后台。",
+        _ => anyhow::bail!("不支持该主题范围。"),
+    };
     fs::create_dir(dir)?;
     fs::create_dir(dir.join("assets"))?;
     fs::write(
@@ -35,28 +51,55 @@ id = "{id}"
 kind = "theme"
 name = "{id}"
 version = "0.1.0"
-description = "{id} 后台主题"
+description = "{id} {label}主题"
 
 [theme]
 api = 1
-target = "admin"
+target = "{target}"
 entry = "theme.json"
 preview = "preview.png"
 "#
         ),
     )?;
+    let mut theme = serde_json::json!({});
+    let light = serde_json::json!({"primary": "#2459C4", "onPrimary": "#FFFFFF", "surface": "#FFFFFF"});
+    let dark = serde_json::json!({"primary": "#91B6FF", "onPrimary": "#10213F", "surface": "#172033"});
+    if target != "frontend" {
+        theme = serde_json::json!({
+            "layout": { "navigation": "side-light", "density": "comfortable", "radius": 8 },
+            "login": { "layout": "split" },
+            "light": light, "dark": dark
+        });
+    }
+    if target != "admin" {
+        theme["frontend"] = serde_json::json!({
+            "layout": {
+                "navigation": "top", "homepage": "hero", "listing": "grid", "detail": "article",
+                "footer": "simple", "width": 1140, "radius": 10, "density": "normal"
+            },
+            "light": light, "dark": dark
+        });
+    }
     fs::write(
         dir.join("theme.json"),
-        r##"{
-  "layout": { "navigation": "side-light", "density": "comfortable", "radius": 8 },
-  "login": { "layout": "split" },
-  "light": { "primary": "#2459C4", "onPrimary": "#FFFFFF", "surface": "#FFFFFF" },
-  "dark": { "primary": "#91B6FF", "onPrimary": "#10213F", "surface": "#172033" }
-}
-"##,
+        format!("{}\n", serde_json::to_string_pretty(&theme)?),
     )?;
     // Keep the starter fully offline, including its catalog thumbnail.
     image::RgbImage::from_fn(480, 270, |x, y| {
+        if target != "admin" {
+            return image::Rgb(match (x, y) {
+                (23..=79, 16..=24) | (48..=112, 110..=126) => [36, 89, 196],
+                (314..=343 | 365..=393 | 412..=448, 16..=23) | (48..=185, 88..=93) => [139, 157, 181],
+                (48..=205, 63..=75) => [16, 33, 63],
+                (290..=455, 38..=149) if x.abs_diff(350).pow(2) + y.abs_diff(103).pow(2) <= 35_u32.pow(2) => {
+                    [145, 182, 255]
+                }
+                (23..=455, 38..=149) | (23..=157 | 172..=306 | 321..=455, 168..=215) => [225, 236, 255],
+                (23..=120 | 172..=270 | 321..=419, 224..=231) => [16, 33, 63],
+                (23..=102 | 172..=248 | 321..=401, 239..=244) => [139, 157, 181],
+                _ => [255, 255, 255],
+            });
+        }
         image::Rgb(match (x, y) {
             (16..=76, 17..=26) | (14..=80, 57..=75) | (382..=441, 73..=90) => [36, 89, 196],
             (16..=72, 95..=101 | 130..=136 | 165..=171) | (139..=214, 77..=87) => [139, 157, 181],
@@ -72,9 +115,9 @@ preview = "preview.png"
         format!(
             r#"# {id}
 
-运行 `pear-admin-laravel plugin dev --watch` 打开本机预览。编辑 theme.json 设置导航、间距、圆角和浅深配色。登录页布局可选 split 或 center，在 login.image 中引用 assets/ 目录下的图片。发布前请用实际效果图替换 preview.png。
+运行 `pear-admin-laravel plugin dev --watch` 打开本机预览。编辑 theme.json 设置导航、间距、圆角和浅深配色。{guide}发布前请用实际效果图替换 preview.png。
 
-执行 `pear-admin-laravel plugin build` 生成通用 ZIP。在已支持主题的项目根目录执行 `pear-admin-laravel plugin install --path <ZIP 路径>`，然后在「系统管理 → 主题管理」预览或执行 `pear-admin-laravel theme use {id}` 启用。Windows 本机预览与项目运维请使用 WSL。
+执行 `pear-admin-laravel plugin build` 生成通用 ZIP。在已支持主题的项目根目录执行 `pear-admin-laravel plugin install --path <ZIP 路径>`，然后在「系统管理 → 主题管理」预览或执行 `pear-admin-laravel theme use {id} --target {target}` 启用。Windows 本机预览与项目运维请使用 WSL。
 
 使用 `pear-admin-laravel login` 登录后可运行 `pear-admin-laravel plugin publish` 公开送审。官方账号首次发布私有主题须明确指定 `--access private`。不要传入数据库参数。
 "#
@@ -225,10 +268,17 @@ pub(super) fn install(root: &Path, source: &Path, expected: Option<&str>, enable
     ensure!(expected.is_none_or(|key| key == id), "指定的 ID 与主题清单不一致。");
     let state = store.install(&bytes, "local", "cli")?;
     if enable {
-        store.apply(id, Some(version), None, state["revision"].as_u64(), "cli")?;
+        store.apply_to(
+            &package.target,
+            id,
+            Some(version),
+            None,
+            state["revision"].as_u64(),
+            "cli",
+        )?;
         println!("已安装并启用主题 {id} {version}。");
     } else {
-        println!("已安装主题 {id} {version}。可在主题管理中预览，或运行 pear-admin-laravel theme use {id} --version {version} 启用。");
+        println!("已安装主题 {id} {version}。可在主题管理中预览，或运行 pear-admin-laravel theme use {id} --version {version} --target {} 启用。", package.target);
     }
     Ok(true)
 }
@@ -247,22 +297,35 @@ enum Action {
     List {
         #[arg(long)]
         json: bool,
+        /// 筛选可用于该范围的主题，默认显示完整列表
+        #[arg(long, value_parser = ["admin", "frontend", "both"])]
+        target: Option<String>,
     },
-    /// 为整个后台启用指定主题
+    /// 启用指定主题，both 同时设置前后台
     Use {
         id: String,
         #[arg(long)]
         version: Option<String>,
+        #[arg(long, default_value = "admin", value_parser = ["admin", "frontend", "both"])]
+        target: String,
     },
     /// 恢复上次启用的主题和配置
-    Rollback,
+    Rollback {
+        #[arg(long, default_value = "admin", value_parser = ["admin", "frontend"])]
+        target: String,
+    },
     /// 放弃上一个版本的回退保护，保留安装包和外观设置
     ForgetRollback {
         #[arg(long, required = true)]
         yes: bool,
+        #[arg(long, default_value = "admin", value_parser = ["admin", "frontend"])]
+        target: String,
     },
-    /// 恢复内置梨青，保留已安装主题和配置
-    Reset,
+    /// 恢复内置梨青。前台或全站重置会清空对应端的梨青设置
+    Reset {
+        #[arg(long, default_value = "admin", value_parser = ["admin", "frontend", "both"])]
+        target: String,
+    },
     /// 移除未被引用的主题版本，默认保留设置
     Uninstall {
         id: String,
@@ -275,68 +338,70 @@ enum Action {
         yes: bool,
     },
     /// 检查宿主支持和当前主题状态
-    Doctor,
+    Doctor {
+        #[arg(long, default_value = "admin", value_parser = ["admin", "frontend", "both"])]
+        target: String,
+    },
 }
 
 #[cfg(unix)]
 impl ThemeArgs {
     pub(crate) fn run(self, root: &Path) -> Result<()> {
         let store = store(root)?;
+        let scope = match &self.action {
+            Action::List { target, .. } => target.as_deref().unwrap_or("admin"),
+            Action::Use { target, .. }
+            | Action::Rollback { target }
+            | Action::ForgetRollback { target, .. }
+            | Action::Reset { target }
+            | Action::Doctor { target } => target,
+            Action::Uninstall { .. } => "admin",
+        };
+        ensure!(
+            scope == "admin" || store.supports_scoped(),
+            "当前项目仅支持后台主题，请先升级宿主。"
+        );
         let state = store.list()?;
         let items = state["items"].as_array().context("无法读取已安装主题列表。")?;
         let revision = Some(state["revision"].as_u64().context("主题修订号无效。")?);
-        let next = match self.action {
-            Action::List { json } => {
-                if json {
-                    println!("{}", serde_json::to_string_pretty(&state)?);
-                    return Ok(());
-                }
-                for item in items {
-                    let active = &state["active"];
-                    let selected = active["id"] == item["id"] && active["version"] == item["version"];
-                    println!(
-                        "{}  {}  {}  {}",
-                        if selected { "已启用" } else { "已安装" },
-                        value(item, "id"),
-                        value(item, "version"),
-                        value(item, "name")
-                    );
-                }
-                return Ok(());
+        let next = match &self.action {
+            Action::List { json, target } => return print_list(state, target.as_deref(), *json),
+            Action::Doctor { .. } => return doctor(&store, items, scope),
+            Action::Use { id, version, .. } => {
+                // Explicitly selecting Pear must opt the frontend in, unlike reset.
+                let settings = if id == "pear"
+                    && scope != "admin"
+                    && items.iter().any(|item| {
+                        item["id"] == "pear" && item["frontendSettings"].as_object().is_some_and(|o| o.is_empty())
+                    }) {
+                    let light = serde_json::json!({"mode":"light"});
+                    Some(if scope == "both" {
+                        serde_json::json!({"frontend":light})
+                    } else {
+                        light
+                    })
+                } else {
+                    None
+                };
+                store.apply_to(scope, id, version.as_deref(), settings, revision, "cli")?
             }
-            Action::Doctor => {
-                let current = store
-                    .snapshot()
-                    .context("当前主题异常。请运行 pear-admin-laravel theme reset 或重新安装原始包。")?;
-                for item in items.iter().filter(|i| i["source"] != "builtin") {
-                    let check = || {
-                        format!(
-                            "主题 {} {} 资源异常，请重新安装原始包。",
-                            value(item, "id"),
-                            value(item, "version")
-                        )
-                    };
-                    store.image(value(item, "digest"), false, false).with_context(check)?;
-                    if !item["loginImage"].is_null() {
-                        store.image(value(item, "digest"), true, false).with_context(check)?;
-                    }
-                }
-                println!(
-                    "主题 API 1 可用。当前主题 {}，共 {} 个版本。",
-                    value(&current, "id"),
-                    items.len()
-                );
-                return Ok(());
+            Action::ForgetRollback { yes, .. } => {
+                ensure!(*yes, "放弃回退记录需要 --yes 确认");
+                store.forget_rollback_for(scope, revision, "cli")?
             }
-            Action::Use { id, version } => store.apply(&id, version.as_deref(), None, revision, "cli")?,
-            Action::ForgetRollback { yes } => {
-                ensure!(yes, "放弃回退记录需要 --yes 确认");
-                store.forget_rollback(revision, "cli")?
+            Action::Rollback { .. } => store.rollback_for(scope, revision, "cli")?,
+            Action::Reset { .. } => {
+                // Empty frontend settings return the site to its original homepage and plugin styling.
+                // The original admin-only reset intentionally recalls the saved Pear preferences.
+                let settings = match scope {
+                    "frontend" => Some(serde_json::json!({})),
+                    "both" => Some(serde_json::json!({"admin": {}, "frontend": {}})),
+                    _ => None,
+                };
+                store.apply_to(scope, "pear", None, settings, revision, "cli")?
             }
-            Action::Rollback => store.rollback(revision, "cli")?,
-            Action::Reset => store.apply("pear", None, None, revision, "cli")?,
             Action::Uninstall { id, version, purge, .. } => {
-                let mut versions = items.iter().filter(|t| t["id"] == id);
+                let mut versions = items.iter().filter(|t| t["id"] == *id);
                 let version = match version.as_deref() {
                     Some(version) => version,
                     None => {
@@ -345,18 +410,108 @@ impl ThemeArgs {
                         item["version"].as_str().context("主题版本无效。")?
                     }
                 };
-                store.remove(&id, version, purge, revision, "cli")?;
+                store.remove(id, version, *purge, revision, "cli")?;
                 println!("已卸载主题 {id} {version}。");
                 return Ok(());
             }
         };
+        if scope != "admin" && next["frontend"]["enabled"] == false {
+            if scope == "both" {
+                println!("后台已恢复梨青。");
+            }
+            println!("前台保持原样。");
+            return Ok(());
+        }
+        let active = if scope == "frontend" {
+            &next["frontend"]["active"]
+        } else {
+            &next["active"]
+        };
         println!(
-            "当前主题 {} {}。",
-            value(&next["active"], "id"),
-            value(&next["active"], "version")
+            "{}当前主题 {} {}。",
+            label(scope),
+            value(active, "id"),
+            value(active, "version")
         );
         Ok(())
     }
+}
+
+#[cfg(unix)]
+fn print_list(mut state: Value, target: Option<&str>, json: bool) -> Result<()> {
+    if let Some(target) = target {
+        state["items"]
+            .as_array_mut()
+            .context("无法读取已安装主题列表。")?
+            .retain(|item| supports(item, target));
+        state["target"] = serde_json::json!(target);
+        if json && target == "frontend" {
+            for key in ["active", "previous", "fault"] {
+                state[key] = state["frontend"][key].clone();
+            }
+        }
+    }
+    if json {
+        println!("{}", serde_json::to_string_pretty(&state)?);
+        return Ok(());
+    }
+    for item in state["items"].as_array().context("无法读取已安装主题列表。")? {
+        let active = |slot: &Value| slot["id"] == item["id"] && slot["version"] == item["version"];
+        let front_active = state["frontend"]["enabled"] == true && active(&state["frontend"]["active"]);
+        let status = match (active(&state["active"]), front_active) {
+            (true, true) => "全站启用",
+            (true, false) => "后台启用",
+            (false, true) => "前台启用",
+            _ => "已安装",
+        };
+        println!(
+            "{status}  {}  {}  {}  {}",
+            value(item, "id"),
+            value(item, "version"),
+            value(item, "name"),
+            label(value(item, "target"))
+        );
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn doctor(store: &Store, items: &[Value], target: &str) -> Result<()> {
+    for side in ["admin", "frontend"]
+        .into_iter()
+        .filter(|side| target == "both" || *side == target)
+    {
+        let current = store.snapshot_for(side).with_context(|| {
+            format!("当前主题异常。请运行 pear-admin-laravel theme reset --target {side} 或重新安装原始包。")
+        })?;
+        if side == "frontend" && current["enabled"] == false {
+            println!("主题 API 1 可用。前台保持原样。");
+        } else {
+            println!("主题 API 1 可用。{}当前主题 {}。", label(side), value(&current, "id"));
+        }
+    }
+    for item in items
+        .iter()
+        .filter(|i| i["source"] != "builtin" && (target == "both" || supports(i, target)))
+    {
+        let check = || {
+            format!(
+                "主题 {} {} 资源异常，请重新安装原始包。",
+                value(item, "id"),
+                value(item, "version")
+            )
+        };
+        store.image(value(item, "digest"), false, false).with_context(check)?;
+        if !item["loginImage"].is_null() {
+            store.image(value(item, "digest"), true, false).with_context(check)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn supports(item: &Value, target: &str) -> bool {
+    item["target"] == "both" || item["target"] == target
 }
 
 #[cfg(unix)]

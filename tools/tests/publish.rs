@@ -477,6 +477,24 @@ fn theme_publish_requires_theme_api_and_uses_one_database_independent_artifact()
 }
 
 #[test]
+fn old_market_must_not_create_a_frontend_or_site_listing() -> Result<()> {
+    for target in ["frontend", "both"] {
+        let mut market = Market::new()?;
+        market.theme_api = Some(1);
+        market.cli(".", LOGIN, true)?;
+        market.cli(
+            ".",
+            &["plugin", "init", "demo", "--kind", "theme", "--target", target],
+            true,
+        )?;
+        market.requests.clear();
+        assert!(market.cli("demo", &["plugin", "publish"], false)?.contains(target));
+        assert_eq!(market.requests, ["GET /developer"]);
+    }
+    Ok(())
+}
+
+#[test]
 fn official_theme_access_and_verified_personal_library_download() -> Result<()> {
     for access in ["paid", "private"] {
         let mut market = Market::new()?;
@@ -513,6 +531,10 @@ fn official_theme_access_and_verified_personal_library_download() -> Result<()> 
         assert!(market.cli(".", download, false)?.contains("版本不匹配"));
         assert!(!market.home.path().join("demo-0.2.0.zip").exists());
         market.library["props"]["plugins"][0]["version"] = json!("0.1.0");
+        market.library["props"]["plugins"][0]["target"] = json!("both");
+        assert!(market.cli(".", download, false)?.contains("范围与个人库不一致"));
+        assert!(!market.home.path().join("demo-0.1.0.zip").exists());
+        market.library["props"]["plugins"][0]["target"] = json!("admin");
         market.cli(".", download, true)?;
         assert!(market
             .requests

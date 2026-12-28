@@ -1,3 +1,4 @@
+pub mod accounts;
 mod app;
 pub mod config;
 mod console;

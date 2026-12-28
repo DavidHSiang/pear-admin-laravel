@@ -2,7 +2,7 @@
 
 脚手架在创建工程时只安装选中的插件。Cargo 编译已安装的源码，应用在启动时决定哪些插件提供路由、命令和页面。项目生成、插件管理和本机服务都由 Rust 原生命令处理，无需 Python。生成的工程仍可自行构建和部署。
 
-如果插件仅改变外观，请阅读[主题插件使用与升级](themes.md)。主题在 `plugin.toml` 中声明 `kind = "theme"`，使用通用 ZIP 和 `theme` 命令管理，安装后无需编译宿主。下文的 Rust 入口、数据库驱动和源码同步规则适用于功能插件。请为主题管理保留 `/system/theme/` 和 `system:theme:*`。
+如果插件仅改变外观，请阅读[主题插件使用与升级](themes.md)。主题在 `plugin.toml` 中声明 `kind = "theme"`，使用通用 ZIP 和 `theme` 命令管理，安装后无需编译宿主。下文的 Rust 入口、数据库驱动和源码同步规则适用于功能插件。请保留 `/system/theme/`、`/frontend/theme/` 和 `system:theme:*`。新页面可以按[功能插件主题接入说明](themes.md#接入功能插件)声明前台布局。
 
 ## 独立开发与分发
 
@@ -93,6 +93,9 @@ pear-admin-laravel plugin download article --driver sqlite --output-dir ../downl
 在含 `pear-project.json` 的目标后台根目录，任选以下一种方式。已有同 ID 插件时会中止，避免覆盖本地改动。
 
 ```sh
+# 开发版脚手架，按项目数据库下载市场中已上架的免费插件
+pear-admin-laravel plugin install article --market --enable
+
 # 本地源码包
 pear-admin-laravel plugin install --path ../article/dist/article-0.1.0.zip --enable
 
@@ -102,6 +105,8 @@ pear-admin-laravel plugin install --git https://github.com/OWNER/article.git --r
 # 多插件仓库中的一个子目录
 pear-admin-laravel plugin install --git https://github.com/DavidHSiang/pear-admin-laravel.git --rev v2.2.3 --subdir plugins/replacePage --enable
 ```
+
+`--market` 使用官方市场或配置的默认市场。`--marketplace-url` 可直接指定可信的市场目录，优先于环境变量 `PEAR_MARKETPLACE_URL`。安装前会校验大小、SHA-256 和插件清单。没有匹配包时会停止。独立图库的安装和旧版迁移见[安装独立图库](../README.md#安装独立图库)。
 
 `--git` 支持公开 GitHub 仓库的 HTTPS 地址。默认读取 HEAD，`--rev` 可指定分支、标签或提交哈希。`--subdir` 指向包含 `plugin.toml` 的仓库相对目录。GitHub 下载的整个仓库 ZIP 限 32 MiB，本地 ZIP 限 64 MiB。需要固定源码时建议指定完整提交哈希。
 
@@ -188,7 +193,8 @@ url = "2"
 | --- | --- |
 | 路由与授权 | 在 `routes` 中注册路由，在 `policies` 对应声明方法、路径、登录、权限、审计或限流。缺失策略的受管路由返回 404。参见[字典](../plugins/dict/src/mod.rs) |
 | 命令、初始化 | `commands` 注册命令，按需提供启动回调。参见[兑换码](../plugins/giftManager/src/mod.rs) |
-| 个人中心 | `profile` 提供模板数据，`resources/views/plugins/<id>/profile_panel.html` 与 `profile_script.html` 提供可选片段。参见[图片](../plugins/photo)和[日志](../plugins/log) |
+| 个人中心 | `profile` 提供模板数据，`resources/views/plugins/<id>/profile_panel.html` 与 `profile_script.html` 提供可选片段。参见[日志](../plugins/log) |
+| 前台首页 | `frontend_link` 异步返回可选的路径和名称。宿主仅显示已启用插件提供且 GET 策略允许匿名访问的链接。前台页面在根元素声明 `data-pear-page="list"` 或 `data-pear-page="detail"` 可接入主题 |
 | 页面与事件 | `homepage`、`client_ip` 采用首个提供者。审计、投递失败和个人中心按依赖顺序调用各个提供者 |
 | 资源与测试 | `resources/views/`、`public/static/` 按原相对路径发布。优先使用插件自己的子目录。只有内容完全相同的资源可以共享发布路径。`tests/*.rs` 会纳入应用测试 |
 | 本机辅助服务 | 在 `plugin.toml` 的 `[local]` 中声明内置服务。目前支持 [mailbox 收件箱](../plugins/mail/plugin.toml) |

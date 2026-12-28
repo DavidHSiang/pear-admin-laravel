@@ -13,7 +13,9 @@ name = "app"
 anyhow = "1"
 fs2 = "0.4"
 hex = "0.4"
-image = { version = "0.25.10", default-features = false, features = ["png", "webp", "jpeg"] }
+http-body = "1"
+http-body-util = "0.1"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "bmp", "webp"] }
 semver = "1"
 sha2 = "0.11"
 tempfile = "3"
@@ -40,7 +42,6 @@ lettre = { default-features = false, features = [
 ], version = "0.11" }
 libc = "0.2"
 sysinfo = "0.37"
-xmlparser = "0.13"
 # END Pear dependencies
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.

@@ -15,6 +15,7 @@ use std::process::{Command, Stdio};
 const SITE: &str = "extension-site";
 const ADMIN_USER: &str = "运营负责人";
 const ADMIN_PASSWORD: &str = " 临时+测试&2026! ";
+const CHANGED_PASSWORD: &str = "flow-changed-密码";
 
 fn run(cmd: &mut Command) -> Result<String> {
     // Never print the command environment, which includes disposable credentials.
@@ -189,7 +190,7 @@ impl Site {
         Ok(())
     }
 
-    fn verify(&self, expected: &[&str]) -> Result<()> {
+    fn verify(&self, expected: &[&str], password: &str) -> Result<()> {
         let states: Vec<Value> = serde_json::from_str(&self.plugin(&["list", "--json"])?)?;
         let active: Vec<_> = states
             .iter()
@@ -201,15 +202,20 @@ impl Site {
         for id in ["article", "dept", "dict"] {
             assert_eq!(auth.contains(&format!("/system/{id}/")), expected.contains(&id));
         }
-        run(self.app("cargo").env("PEAR_EXPECT", expected.join(",")).args([
-            "test",
-            "--locked",
-            "--test",
-            "lifecycle",
-            "--quiet",
-            "--",
-            "--nocapture",
-        ]))?;
+        run(self
+            .app("cargo")
+            .env("PEAR_FLOW_USER", ADMIN_USER)
+            .env("PEAR_FLOW_PASSWORD", password)
+            .env("PEAR_EXPECT", expected.join(","))
+            .args([
+                "test",
+                "--locked",
+                "--test",
+                "lifecycle",
+                "--quiet",
+                "--",
+                "--nocapture",
+            ]))?;
         Ok(())
     }
 
@@ -218,6 +224,7 @@ impl Site {
             .app("cargo")
             .env("PEAR_FLOW_USER", ADMIN_USER)
             .env("PEAR_FLOW_PASSWORD", ADMIN_PASSWORD)
+            .env("PEAR_FLOW_CHANGED_PASSWORD", CHANGED_PASSWORD)
             .args([
                 "test",
                 "--locked",
@@ -267,11 +274,11 @@ fn lifecycle_preserves_grants_and_data_across_reinstallation() -> Result<()> {
         )?,
         "0"
     );
-    site.verify(&[])?;
+    site.verify(&[], ADMIN_PASSWORD)?;
     site.plugin(&["install", "dict"])?;
     site.plugin(&["make", "article"])?;
     site.build()?;
-    site.verify(&["article"])?;
+    site.verify(&["article"], ADMIN_PASSWORD)?;
     site.verify_login("configured_admin_can_sign_in_and_change_password")?;
 
     let menu = site.project.join("plugins/article/permissions/menu.json");
@@ -302,7 +309,7 @@ fn lifecycle_preserves_grants_and_data_across_reinstallation() -> Result<()> {
     site.sql("INSERT INTO admin_dict_type(type_name,type_code,enable) VALUES ('Preserve','v2',1)")?;
     site.plugin(&["install", "dept", "--enable"])?;
     site.build()?;
-    site.verify(&["article", "dept"])?;
+    site.verify(&["article", "dept"], CHANGED_PASSWORD)?;
     assert_eq!(
         site.sql("SELECT count(*) FROM admin_user WHERE dept_id IS NOT NULL")?,
         "0"
@@ -312,16 +319,16 @@ fn lifecycle_preserves_grants_and_data_across_reinstallation() -> Result<()> {
     site.sql("UPDATE admin_user SET dept_id=(SELECT id FROM admin_dept WHERE dept_name='Preserve') WHERE id=1")?;
     site.plugin(&["disable", "dept"])?;
     site.plugin(&["enable", "dict"])?;
-    site.verify(&["article", "dict"])?;
+    site.verify(&["article", "dict"], CHANGED_PASSWORD)?;
     site.verify_login("changed_password_survives_reinit_and_restart")?;
     site.plugin(&["disable", "dict"])?;
-    site.verify(&["article"])?;
+    site.verify(&["article"], CHANGED_PASSWORD)?;
     for id in ["dict", "article", "dept"] {
         site.plugin(&["uninstall", id, "--backup-dir", "../backups"])?;
         assert!(!site.project.join("plugins").join(id).exists());
     }
     site.build()?;
-    site.verify(&[])?;
+    site.verify(&[], CHANGED_PASSWORD)?;
     let saved_department =
         "SELECT count(*) FROM admin_dept d JOIN admin_user u ON u.dept_id=d.id WHERE u.id=1 AND d.dept_name='Preserve'";
     assert_eq!(site.sql(saved_department)?, "1");
@@ -342,7 +349,7 @@ fn lifecycle_preserves_grants_and_data_across_reinstallation() -> Result<()> {
     site.plugin(&["enable", "article"])?;
     site.plugin(&["enable", "dict"])?;
     site.build()?;
-    site.verify(&["article", "dept", "dict"])?;
+    site.verify(&["article", "dept", "dict"], CHANGED_PASSWORD)?;
     assert_eq!(site.sql(saved_department)?, "1");
     assert_eq!(site.sql(existing)?, "1");
     assert_eq!(

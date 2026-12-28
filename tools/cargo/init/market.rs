@@ -67,6 +67,13 @@ impl Market {
         for listing in index.plugins {
             let mut plugin = listing.plugin;
             let id = &plugin.id;
+            // Older catalogs contain the retired image uploader under the same ID as Pear Gallery.
+            if id == "photo"
+                && !semver::Version::parse(&plugin.version)
+                    .is_ok_and(|version| version >= semver::Version::new(3, 0, 0))
+            {
+                continue;
+            }
             plugin.required = listing.required;
             plugin.optional = listing.optional;
             // Early format-1 catalogs did not record the manifest's default.
@@ -131,7 +138,7 @@ impl Market {
         Ok(())
     }
 
-    pub(super) fn install(&self, expected: &Plugin, driver: Driver, folder: &Path) -> Result<()> {
+    pub(super) fn install(&self, expected: &Plugin, driver: Driver, folder: &Path) -> Result<Plugin> {
         let id = &expected.id;
         let package = &self.downloads[id][driver.name()];
         eprintln!("正在获取插件 {id} v{} ({})", expected.version, driver.name());
@@ -154,7 +161,7 @@ impl Market {
                 && actual.default_enabled == expected.default_enabled,
             "插件 {id} 的清单与市场目录不一致，请重新运行 init 更新目录后重试。"
         );
-        Ok(())
+        Ok(actual)
     }
 }
 
@@ -175,6 +182,25 @@ mod tests {
     fn load(entries: Vec<Value>, packages: &mut Catalog) -> Result<Market> {
         let index = serde_json::to_vec(&json!({"format": 1, "plugins": entries}))?;
         Market::parse(Source::Local(Default::default()), &index, packages)
+    }
+
+    #[test]
+    fn retired_uploader_is_not_offered_as_the_standalone_gallery() -> Result<()> {
+        let mut packages = Catalog::new();
+        let mut gallery = entry("photo");
+        for version in ["2.0.0", "3.0.0-beta.1"] {
+            gallery["version"] = json!(version);
+            let legacy = load(vec![gallery.clone(), entry("dict")], &mut packages)?;
+            assert!(legacy.contains("dict"));
+            assert!(!legacy.contains("photo") && !packages.contains_key("photo"));
+        }
+        gallery["version"] = json!("3.0.0");
+        let market = load(vec![gallery], &mut packages)?;
+        assert!(market.contains("photo"));
+        let selected = BTreeSet::from(["photo".to_owned()]);
+        market.check_selection(&selected, Driver::Sqlite)?;
+        assert!(market.check_selection(&selected, Driver::Mysql).is_err());
+        Ok(())
     }
 
     #[test]

@@ -45,8 +45,8 @@ fn validate_username(username: &str) -> Result<()> {
         "管理员账号须为 1 到 64 个字符，不能包含空白、控制字符、尖括号、引号或 &。"
     );
     ensure!(
-        !matches!(username, "test" | "wind"),
-        "该账号已被内置用户使用，请换一个账号。"
+        !username.to_ascii_lowercase().ends_with("@accounts.invalid"),
+        "管理员账号不能使用系统保留的 @accounts.invalid 后缀。"
     );
     Ok(())
 }
@@ -59,8 +59,8 @@ impl Admin {
             "管理员密码至少 8 个字符，不能全为空白。"
         );
         ensure!(
-            password.len() <= 512 && !password.chars().any(char::is_control),
-            "管理员密码不能包含控制字符，最多 512 字节。"
+            password.len() <= 72 && !password.chars().any(char::is_control),
+            "管理员密码不能包含控制字符，最多 72 字节。"
         );
         // Match the generated application's pear_auth::verify_password format.
         let salt = hex::encode(rand::random::<[u8; 32]>());
@@ -99,7 +99,7 @@ impl Admin {
             line.trim_end_matches(['\r', '\n']).to_owned()
         };
         validate_username(&username)?;
-        let password = rpassword::prompt_password("管理员密码（至少 8 个字符）：")?;
+        let password = rpassword::prompt_password("管理员密码（至少 8 个字符，最多 72 字节）：")?;
         let confirmation = rpassword::prompt_password("确认管理员密码：")?;
         Self::confirmed(username, &password, &confirmation)
     }
@@ -125,11 +125,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn admin_values_match_the_login_form_and_seed_users() {
+    fn admin_values_match_the_login_form() {
         for invalid in [
             "",
-            "test",
-            "wind",
+            "owner@Accounts.INVALID",
             "two names",
             "a\u{0}b",
             "a&b",
@@ -138,7 +137,14 @@ mod tests {
         ] {
             assert!(validate_username(invalid).is_err());
         }
-        for valid in ["admin", "技术主管", "support@example.com", &"界".repeat(64)] {
+        for valid in [
+            "admin",
+            "test",
+            "wind",
+            "技术主管",
+            "support@example.com",
+            &"界".repeat(64),
+        ] {
             assert!(validate_username(valid).is_ok());
         }
         for invalid in [
@@ -147,11 +153,13 @@ mod tests {
             "七个字符不够长",
             "        ",
             "1234567\n",
-            &"界".repeat(171),
+            &"界".repeat(25),
+            &"x".repeat(73),
         ] {
             assert!(Admin::new("owner".into(), invalid).is_err());
         }
         assert!(Admin::confirmed("owner".into(), "example password", "different").is_err());
+        assert!(Admin::new("owner".into(), &"界".repeat(24)).is_ok());
     }
 
     #[test]

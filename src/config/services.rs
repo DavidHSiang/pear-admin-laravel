@@ -53,7 +53,11 @@ fn active_plugins(env: &Env) -> Option<Vec<&'static Plugin>> {
 
     let mut active: Vec<&Plugin> = Vec::new();
     let mut policies = HashSet::new();
-    for (method, path, _) in crate::http::handlers::pear::ROUTES {
+    for (method, path, _) in crate::http::handlers::pear::ROUTES
+        .iter()
+        .chain(crate::http::handlers::account_access::ROUTES)
+        .chain(crate::accounts::ROUTES)
+    {
         policies.insert((*method, *path));
     }
     for p in INSTALLED {

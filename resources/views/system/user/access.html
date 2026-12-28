@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <title>用户访问权限</title>
+    {% include 'system.common.header' %}
+    <link rel="stylesheet" href="/static/system/admin/css/account-access.css">
+</head>
+<body class="account-access">
+<main>
+    <header>
+        <h1>用户访问权限</h1>
+        <span id="count"></span>
+    </header>
+    <p>所有账号共用同一套登录方式。开通后台后，用户在授权有效期间享有永久会员资格。</p>
+    <form id="filters" role="search">
+        <input id="query" type="search" aria-label="搜索用户" placeholder="用户编号、昵称或已验证邮箱" maxlength="255">
+        <select id="state" aria-label="账号状态">
+            <option value="">全部账号</option>
+            <option value="front">仅前台</option>
+            <option value="admin">可进后台</option>
+            <option value="disabled">已停用</option>
+        </select>
+        <button class="primary" type="submit">查询</button>
+        <button type="reset">重置</button>
+    </form>
+    <p id="notice" role="status"></p>
+    <div class="scroll">
+        <table>
+            <thead><tr><th scope="col">用户</th><th scope="col">已验证邮箱</th><th scope="col">后台角色</th><th scope="col">访问范围</th><th scope="col">管理</th></tr></thead>
+            <tbody id="users"></tbody>
+        </table>
+    </div>
+    <nav aria-label="翻页">
+        <button id="prev" disabled>上一页</button>
+        <span id="page"></span>
+        <button id="next" disabled>下一页</button>
+    </nav>
+</main>
+<dialog id="details" aria-labelledby="title">
+    <header>
+        <h2 id="title"></h2>
+        <button type="button" id="close" aria-label="关闭">关闭</button>
+    </header>
+    <form id="change">
+        <div class="body">
+            <p id="current"></p>
+            <p id="locked"></p>
+            <label id="operation">操作
+                <select id="action">
+                    <option value="grant">开通后台</option>
+                    <option value="revoke">撤销后台访问</option>
+                    <option value="disable">停用整个账号</option>
+                    <option value="enable">恢复账号</option>
+                </select>
+            </label>
+            <fieldset id="options">
+                <legend>选择后台角色</legend>
+                <div id="roles"></div>
+            </fieldset>
+            <section aria-live="polite">
+                <h3 id="preview"></h3>
+                <p id="impact"></p>
+                <dl>
+                    <dt>可见菜单</dt><dd id="menus"></dd>
+                    <dt>权限明细</dt><dd id="powers"></dd>
+                </dl>
+            </section>
+            <details id="log">
+                <summary>最近变更</summary>
+                <ol id="events"></ol>
+            </details>
+            <fieldset id="confirmation">
+                <label>变更原因<input type="text" id="reason" required maxlength="240" placeholder="请填写原因，记录将保留在审计中"></label>
+                <label>本人密码<input type="password" id="password" autocomplete="current-password" required placeholder="输入你自己的本站密码"></label>
+                <p id="error" role="alert"></p>
+            </fieldset>
+        </div>
+        <footer>
+            <button id="cancel" type="button">取消</button>
+            <button class="primary" id="apply" type="submit">验证并保存</button>
+        </footer>
+    </form>
+</dialog>
+{% include 'system.common.footer' %}
+<script src="/static/system/admin/js/account-access.js"></script>
+</body>
+</html>

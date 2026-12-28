@@ -21,17 +21,11 @@ const SOURCES: &[(&str, &str)] = sources![
     "plugins/log/src/audit.rs",
     "plugins/log/src/mod.rs",
     "plugins/mail/src/mod.rs",
-    "plugins/photo/src/mod.rs",
-    "src/console/pear_admin.rs",
     "src/http/handlers/pear_access.rs",
     "src/http/handlers/pear_access/departments.rs",
     "src/http/handlers/pear_access/powers.rs",
     "src/http/handlers/pear_access/roles.rs",
-    "src/http/handlers/pear_access/users.rs",
-    "src/http/handlers/pear_auth.rs",
     "src/plugins/data.rs",
-    "tests/pear_cli.rs",
-    "tests/pear_plugin_data.rs",
 ];
 
 fn replace(root: &Path, file: &str, from: &str, to: &str) -> Result<()> {
@@ -109,6 +103,8 @@ fn portable(root: &Path, driver: Driver) -> Result<()> {
             fs::write(root.join(path), contents)?;
         }
     }
+    super::accounts::portable(root)?;
+    super::account_tests::portable(root)?;
     let helper = include_str!("portable/src/portable.rs");
     fs::write(
         root.join("src/portable.rs"),

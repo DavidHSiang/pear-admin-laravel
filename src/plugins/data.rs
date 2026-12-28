@@ -167,7 +167,14 @@ async fn seed(tx: &mut Transaction<'_>, plugin: &str, source: &str) -> laravel::
 
 fn reserved_keys() -> laravel::Result<HashSet<String>> {
     let core: Value = serde_json::from_str(pear::INITIAL)?;
-    core["powers"].as_array().into_iter().flatten().map(key).collect()
+    let mut keys: HashSet<String> = core["powers"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(key)
+        .collect::<laravel::Result<_>>()?;
+    keys.insert("code:system:user:access:grant".into());
+    Ok(keys)
 }
 
 async fn bind(tx: &mut Transaction<'_>, plugin: &str, key: &str, id: Option<i64>) -> laravel::Result<()> {

@@ -1,0 +1,13 @@
+[plugin]
+id = "theme-grove"
+kind = "theme"
+name = "青林"
+version = "1.0.0"
+author = "Pear Admin"
+description = "松绿与暖白，分栏首页、杂志列表和侧栏详情。仅适用于前台。"
+
+[theme]
+api = 1
+target = "frontend"
+entry = "theme.json"
+preview = "preview.png"

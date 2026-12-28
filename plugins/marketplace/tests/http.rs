@@ -1,4 +1,4 @@
-use laravel::testing::prelude::*;
+use laravel::{db, testing::prelude::*};
 
 const PATH: &str = "/system/marketplace/";
 const PRIVATE: &str = "https://private.example.org/custom/index.html";
@@ -33,9 +33,19 @@ fn invalid() -> Application {
 }
 
 async fn assert_destination(app: &Application, base: &str) {
+    let reader = app::models::User::factory().create().await.unwrap();
+    app::testing::grant_common_access(&reader).await.unwrap();
+    app.get(PATH).acting_as(&reader).await.assert_forbidden();
+    db::query!(
+        "INSERT INTO admin_role_power(role_id,power_id)
+                SELECT 2,id FROM admin_power WHERE code='system:marketplace:main'"
+    )
+    .insert()
+    .await
+    .unwrap();
     let driver = &laravel::config().database.default;
     app.get(format!("{PATH}?db=other&embed=0&token=discard"))
-        .with_session(json!({"pear":{"user_id":2,"permissions":["system:marketplace:main"]}}))
+        .acting_as(&reader)
         .await
         .assert_status(302)
         .assert_redirect_to(format!("{base}?db={driver}&embed=1"))
@@ -48,19 +58,15 @@ async fn marketplace_requires_permission_and_uses_the_project_database(app: Appl
     app.get(PATH)
         .await
         .assert_redirect_to("/system/passport/login?next=%2Fsystem%2Fmarketplace%2F");
-    app.get(PATH)
-        .with_session(json!({"pear":{"user_id":2,"permissions":[]}}))
-        .await
-        .assert_status(403);
-    let admin = json!({"pear":{"user_id":1,"permissions":[]}});
+    let admin = app::testing::root_user().await.unwrap();
     app.get("/system/rights/menu")
-        .with_session(admin.clone())
+        .acting_as(&admin)
         .await
         .assert_ok()
         .assert_see(PATH);
     let driver = &laravel::config().database.default;
     app.get(PATH)
-        .with_session(admin)
+        .acting_as(&admin)
         .await
         .assert_redirect_to(format!("{PRIVATE}?db={driver}&embed=1"));
     assert_destination(&app, PRIVATE).await;
@@ -87,7 +93,7 @@ async fn marketplace_uses_the_host_build_default_or_local_site(app: Application)
 #[laravel::test(app = invalid)]
 async fn marketplace_invalid_override_never_redirects_to_another_site(app: Application) {
     app.get(PATH)
-        .with_session(json!({"pear":{"user_id":1,"permissions":[]}}))
+        .acting_as(&app::testing::root_user().await.unwrap())
         .await
         .assert_status(500)
         .assert_header_missing("location");

@@ -1,6 +1,7 @@
 // Opt-in browser acceptance against a fresh loopback app with an isolated PEAR_TEST_THEME_PROJECT.
 // Set PEAR_THEME_UI to the local base URL and PEAR_THEME_UI_MARKET_PORT to the port configured
 // for the server's /marketplace/ fixture. Run directly with node so the local captcha can be entered.
+// Set only PEAR_THEME_PREVIEW_UI=1 to check the shared CLI/admin renderer offline.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,9 +16,11 @@ import { test } from 'node:test';
 const origin = process.env.PEAR_THEME_UI;
 const cli = resolve(process.env.PEAR_ADMIN_CLI || 'tools/target/debug/pear-admin-laravel');
 
-function build(work, id, center) {
+function build(work, id, center, target = 'admin') {
     const dir = join(work, id);
-    execFileSync(cli, ['plugin', 'init', id, '--kind', 'theme'], { cwd: work });
+    const args = ['plugin', 'init', id, '--kind', 'theme'];
+    if (target !== 'admin') args.push('--target', target);
+    execFileSync(cli, args, { cwd: work });
     const json = join(dir, 'theme.json');
     const data = JSON.parse(readFileSync(json));
     if (center) {
@@ -29,7 +32,7 @@ function build(work, id, center) {
                 .replace('name = "harbor"', 'name = "港湾"\nauthor = "Pear Admin"')
                 .replace('harbor 后台主题', '<b>纯文本</b>'),
         );
-    } else {
+    } else if (target === 'admin') {
         copyFileSync(join(dir, 'preview.png'), join(dir, 'assets/banner.png'));
         data.login.image = 'assets/banner.png';
     }
@@ -41,9 +44,9 @@ function build(work, id, center) {
     };
 }
 
-async function catalog(port, work) {
-    const id = 'harbor';
-    const { zip, image } = build(work, id, true);
+function catalogItem(files, work, id, target) {
+    const legacy = target === 'admin';
+    const { zip, image } = build(work, id, legacy, target);
     const archive = readFileSync(zip);
     const sha256 = createHash('sha256').update(archive).digest('hex');
     const stem = 'themes/' + id + '-' + sha256;
@@ -51,19 +54,28 @@ async function catalog(port, work) {
         api: 1,
         id,
         version: '0.1.0',
-        name: '港湾',
-        author: 'Pear Admin',
-        description: '<b>纯文本</b>',
+        name: legacy ? '港湾' : id,
+        author: legacy ? 'Pear Admin' : '',
+        description: legacy ? '<b>纯文本</b>' : id + (target === 'both' ? ' 全站主题' : ' 前台主题'),
         file: stem + '.zip',
         preview: stem + '.png',
         sha256,
         size: archive.length,
     };
-    const files = new Map([
-        ['themes.json', [JSON.stringify({ format: 1, themes: [item] }), 'application/json']],
-        [item.file, [archive, 'application/zip']],
-        [item.preview, [image, 'image/png']],
+    files.set(item.file, [archive, 'application/zip']);
+    files.set(item.preview, [image, 'image/png']);
+    return { ...item, target };
+}
+
+async function catalog(port, work) {
+    const files = new Map();
+    const item = catalogItem(files, work, 'harbor', 'admin');
+    const themes = [item, catalogItem(files, work, 'island', 'frontend'), catalogItem(files, work, 'ridge', 'both')];
+    files.set('themes.json', [
+        JSON.stringify({ format: 1, themes: [{ ...item, target: undefined }] }),
+        'application/json',
     ]);
+    const enableScopes = () => files.set('themes-v2.json', [JSON.stringify({ format: 2, themes }), 'application/json']);
     const server = createServer((req, res) => {
         const [bytes, mime] = files.get(req.url.slice('/marketplace/'.length)) || [];
         res.writeHead(bytes ? 200 : 404, { 'Content-Type': mime || 'text/plain' });
@@ -71,29 +83,255 @@ async function catalog(port, work) {
     });
     server.listen(port, '127.0.0.1');
     await once(server, 'listening');
-    return server;
+    return { server, enableScopes };
 }
 
 async function login(page, dir) {
-    await page.goto(origin);
+    let challenge;
+    page.on('response', (response) => {
+        if (new URL(response.url()).pathname === '/system/passport/getCaptcha') challenge = response;
+    });
+    await page.goto(new URL('/system/dashboard', origin).href);
     if (new URL(page.url()).pathname !== '/system/passport/login') return;
     const prompt = createInterface({ input: process.stdin, output: process.stdout });
     try {
         await page.waitForFunction(() => document.querySelector('#captchaImage')?.naturalWidth);
-        await page.screenshot({ path: join(dir, 'login.png') });
+        writeFileSync(join(dir, 'login.png'), await challenge.body());
         await page.locator('[name=username]').fill(process.env.PEAR_UI_USER || 'admin');
         await page.locator('[name=password]').fill(process.env.PEAR_UI_PASSWORD || '123456');
         const code = await prompt.question('本地测试验证码见 ' + join(dir, 'login.png') + ' 请输入验证码 ');
         await page.locator('[name=captcha]').fill(code.trim());
-        await page.locator('button.login').click();
-        await page.waitForURL(new URL('/', origin).href);
+        const [response] = await Promise.all([
+            page.waitForResponse(
+                (res) => res.request().method() === 'POST' && new URL(res.url()).pathname === '/system/passport/login',
+            ),
+            page.locator('button.login').click(),
+        ]);
+        const result = await response.json();
+        assert.equal(result.success, true, result.msg);
+        await page.waitForURL((url) => url.pathname === '/' || url.pathname === '/system/dashboard');
     } finally {
         prompt.close();
     }
 }
 
+async function checkSnapshotRequests(page, path, side) {
+    const front = side === 'frontend';
+    const base = front ? '/frontend/theme/current' : '/system/theme/current';
+    const requests = [];
+    const record = (response) => {
+        const route = new URL(response.url()).pathname;
+        if (/^\/(system|frontend)\/theme\/current\.(js|json)$/.test(route)) {
+            requests.push([route, response.request().resourceType(), response.status()]);
+        }
+    };
+    page.on('response', record);
+    await page.goto(new URL(path, origin).href);
+    const initial = requests.splice(0);
+    assert.deepEqual(initial, [[base + '.js', 'script', 200]]);
+    await page.evaluate((front) => (front ? window.PearFrontend : window.PearTheme).refresh(), front);
+    page.off('response', record);
+    assert.deepEqual(requests, [front ? [base + '.js', 'script', 200] : [base + '.json', 'fetch', 200]]);
+    const query = await page.request.get(new URL(base + '.json', origin).href);
+    assert.equal(query.status(), 200);
+    const live = await page.evaluate(
+        (front) => (front ? window.PearFrontendSnapshot : window.PearThemeSnapshot),
+        front,
+    );
+    assert.deepEqual(await query.json(), live);
+    console.log(side, { initial, refresh: requests, query: [base + '.json', query.status()] });
+}
+
 test(
-    'admin theme installation, isolated preview, live appearance, rollback and removal',
+    'isolated preview follows the selected scope, page and viewport',
+    { skip: !origin && !process.env.PEAR_THEME_PREVIEW_UI },
+    async (t) => {
+        const { chromium } = await import('../reference/node_modules/playwright-core/index.mjs');
+        const browser = await chromium.launch({ chromiumSandbox: true });
+        t.after(() => browser.close());
+        const page = await browser.newPage({ viewport: { width: 960, height: 760 }, offline: true });
+        const requests = [];
+        page.on('request', (req) => requests.push(req.url()));
+        await page.setContent('<main></main>');
+        await page.addScriptTag({ path: resolve('tools/cargo/plugins/theme-preview.js') });
+        const render = (target, settings = {}) =>
+            page.evaluate(
+                ({ target, settings }) => {
+                    window.PearThemePreview.render(document.querySelector('main'), {
+                        theme: {
+                            dark: { primary: '#99CCFF' },
+                            frontend: { dark: { primary: '#FFCC99' } },
+                        },
+                        name: '<i>示例项目</i>',
+                        mode: 'dark',
+                        target,
+                        settings,
+                    });
+                },
+                { target, settings },
+            );
+        const sample = page.locator('.sample');
+        const color = () => sample.evaluate((el) => getComputedStyle(el).getPropertyValue('--primary'));
+        const fits = () => sample.evaluate((el) => el.scrollWidth <= el.clientWidth);
+        await render(undefined);
+        assert.equal(await color(), '#99CCFF');
+        assert.equal(await page.locator('table').evaluate((el) => getComputedStyle(el).color), 'rgb(242, 244, 250)');
+        await page.locator('[data-page="login"]').click();
+        await render('frontend', { homepage: 'split', listing: 'magazine', detail: 'aside', radius: 24 });
+        assert.equal(await color(), '#FFCC99');
+        assert.equal(await page.locator('.site .title').textContent(), '<i>示例项目</i>');
+        assert.equal(await page.locator('.login').isHidden(), true);
+        assert.equal(await page.locator('.site .banner').isVisible(), true);
+        assert.equal(await page.locator('[data-page]:visible').count(), 3);
+        assert.equal(await sample.evaluate((el) => getComputedStyle(el).getPropertyValue('--radius')), '24px');
+        for (const width of [960, 390, 320]) {
+            await page.setViewportSize({ width, height: 760 });
+            for (const view of ['home', 'list', 'detail']) {
+                await page.locator('[data-page="' + view + '"]').click();
+                assert.ok(await fits(), view + ' at ' + width);
+                assert.equal(await page.locator('.article').isVisible(), view === 'detail');
+                assert.equal(await page.locator('.stories').isVisible(), view !== 'detail');
+            }
+        }
+        await render('frontend', { footer: 'hidden' });
+        assert.equal(await page.locator('.site footer').isHidden(), true);
+        await render('admin');
+        assert.equal(await page.locator('.site').isHidden(), true);
+        assert.equal(await page.locator('.shell').isVisible(), true);
+        assert.equal(await color(), '#99CCFF');
+        assert.deepEqual(requests, []);
+    },
+);
+
+test(
+    'theme manager distinguishes temporary appearance from protected selections',
+    {
+        skip: !origin && !process.env.PEAR_THEME_PREVIEW_UI,
+    },
+    async (t) => {
+        const { chromium } = await import('../reference/node_modules/playwright-core/index.mjs');
+        const browser = await chromium.launch({ chromiumSandbox: true });
+        t.after(() => browser.close());
+        const page = await browser.newPage({ viewport: { width: 1280, height: 840 } });
+        page.setDefaultTimeout(4000);
+        const selected = { id: 'ridge', version: '1.0.0', settings: { mode: 'dark' } };
+        const previous = { id: 'old', version: '0.9.0', settings: {} };
+        const state = {
+            revision: 3,
+            permissions: ['apply', 'remove', 'preview'],
+            items: [
+                { ...selected, name: '山岭 <b>测试</b>', target: 'both', theme: {} },
+                { ...previous, name: '旧版', target: 'both', theme: {} },
+            ],
+            active: selected,
+            previous,
+            fault: null,
+            frontend: {
+                enabled: true,
+                active: selected,
+                previous,
+                fault: '前台已强制保持原样。取消强制设置并重启后可恢复。',
+            },
+        };
+        const html = readFileSync('resources/views/system/theme/main.html', 'utf8')
+            .replace("{% include 'system.common.header' %}", '<meta name="csrf-token" content="test">')
+            .replace(/{%[^%]+%}/g, '');
+        await page.addInitScript(() => {
+            window.PearTheme = { refresh: async () => {} };
+        });
+        await page.route('**/*', (route) => {
+            const path = new URL(route.request().url()).pathname;
+            if (path === '/system/theme/')
+                return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+            if (path === '/system/theme/list') return route.fulfill({ json: state });
+            if (path === '/system/theme/apply') {
+                assert.equal(route.request().postDataJSON().target, 'both');
+                return route.fulfill({ json: state });
+            }
+            if (path === '/system/theme/preview.js')
+                return route.fulfill({ path: resolve('tools/cargo/plugins/theme-preview.js') });
+            if (path.startsWith('/static/system/admin/')) return route.fulfill({ path: resolve('public' + path) });
+            return route.abort();
+        });
+        const click = (id) => page.locator('#' + id).click();
+        const text = (id) => page.locator('#' + id).textContent();
+        const selectedCard = page.locator('.choice[data-id=ridge]');
+        const fault = page.getByRole('alert');
+        const checkWidth = async () => {
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+            assert.ok(await fault.evaluate((el) => el.scrollWidth <= el.clientWidth));
+            await page.locator('#rollback').click({ trial: true });
+        };
+        await page.goto('http://127.0.0.1:43187/system/theme/');
+        await selectedCard.waitFor();
+        assert.match(await text('byline'), /前台已配置/);
+        assert.match(await selectedCard.textContent(), /使用中/);
+        await page.locator('#radius').fill('6');
+        await click('applyBoth');
+        await Promise.all([page.waitForResponse('**/system/theme/apply'), click('agree')]);
+        await page.locator('main:not([inert])').waitFor();
+        assert.match(await text('message'), /前台.*保持原样/);
+        assert.doesNotMatch(await text('message'), /全站已应用/);
+        await click('frontend');
+        assert.equal(await text('current'), '前台 · 保持原样（临时）');
+        assert.match(await fault.textContent(), /山岭 <b>测试<\/b> v1\.0\.0/);
+        assert.equal(await fault.locator('b').count(), 0);
+        assert.match(await fault.textContent(), /强制/);
+        assert.match(await selectedCard.textContent(), /已配置/);
+        assert.doesNotMatch(await text('hint'), /当前主题/);
+        assert.ok(await page.locator('#remove').isHidden());
+        await checkWidth();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await checkWidth();
+        await page.locator('.choice[data-id=old]').click();
+        assert.ok(await page.locator('#remove').isHidden());
+        assert.ok(await page.locator('#forgetRollback').isVisible());
+
+        state.frontend.fault = null;
+        state.fault = '后台主题资源损坏，已临时使用梨青。请重新安装原始主题包或回退。';
+        await page.reload();
+        await fault.waitFor();
+        assert.equal(await text('current'), '后台 · 梨青（临时）');
+        assert.match(await fault.textContent(), /资源损坏/);
+        assert.match(await selectedCard.textContent(), /已配置/);
+        await checkWidth();
+        await click('frontend');
+        assert.match(await text('byline'), /后台已配置/);
+        assert.match(await selectedCard.textContent(), /使用中/);
+        assert.equal(await text('current'), '前台 · 山岭 <b>测试</b> v1.0.0');
+        assert.ok(await fault.isHidden());
+
+        // Only the other side references these versions. A fault must not unprotect either one.
+        const builtin = { id: 'pear', version: '1.0.0', settings: {} };
+        state.items.push({ ...builtin, name: '梨青', target: 'both', theme: {} });
+        state.frontend = { enabled: false, active: builtin, previous: null, fault: null };
+        await page.reload();
+        await fault.waitFor();
+        await click('frontend');
+        assert.equal(await text('current'), '前台 · 保持原样');
+        assert.doesNotMatch(await page.locator('.choice[data-id=pear]').textContent(), /使用中/);
+        await selectedCard.click();
+        assert.match(await text('byline'), /后台已配置/);
+        assert.ok(await page.locator('#remove').isHidden());
+        await page.locator('.choice[data-id=old]').click();
+        assert.match(await text('byline'), /后台上一版/);
+        assert.ok(await page.locator('#remove').isHidden());
+        assert.ok(await page.locator('#forgetRollback').isHidden());
+        state.fault = null;
+        state.previous = null;
+        await page.reload();
+        await selectedCard.waitFor();
+        assert.ok(await fault.isHidden());
+        assert.match(await selectedCard.textContent(), /使用中/);
+        assert.equal(await text('current'), '后台 · 山岭 <b>测试</b> v1.0.0');
+        await click('frontend');
+        await page.locator('.choice[data-id=old]').click();
+        assert.ok(await page.locator('#remove').isVisible());
+    },
+);
+
+test(
+    'admin, frontend and whole-site installation, isolated previews, activation, rollback and removal',
     { skip: !origin },
     async (t) => {
         const { chromium } = await import('../reference/node_modules/playwright-core/index.mjs');
@@ -102,7 +340,7 @@ test(
         assert.ok(Number.isInteger(port) && port > 1024);
         const work = mkdtempSync(join(tmpdir(), 'pear-ui-'));
         console.log('Browser captures', work);
-        const server = await catalog(port, work);
+        const { server, enableScopes } = await catalog(port, work);
         t.after(() => {
             if (server.listening) server.close();
         });
@@ -169,7 +407,7 @@ test(
         manager.on('request', (request) => {
             if (request.url().includes('/system/passport/')) previewRequests.push(request.url());
         });
-        await manager.goto(new URL('/system/theme/', origin).href);
+        await checkSnapshotRequests(manager, '/system/theme/', 'admin');
         const choice = (id) => manager.locator('.choice[data-id="' + id + '"]');
         const click = (id) => manager.locator('#' + id).click();
         const accept = async (id) => {
@@ -292,6 +530,168 @@ test(
         await waitTheme(shell, 'pear');
         assert.equal(await unsaved.inputValue(), '保留草稿');
         await embedded.locator('#retry').waitFor();
+        enableScopes();
+        await manager.setViewportSize({ width: 1440, height: 920 });
+        const submit = async (button, path = button) => {
+            const [response] = await Promise.all([
+                manager.waitForResponse((res) => res.url().endsWith('/system/theme/' + path)),
+                accept(button),
+            ]);
+            const state = await response.json();
+            assert.ok(response.ok(), state.msg);
+            await manager.locator('main:not([inert])').waitFor();
+            return state;
+        };
+        const filter = async (target, expected) => {
+            await manager.locator('#marketFilter').selectOption(target);
+            assert.deepEqual(
+                await manager.locator('.choice').evaluateAll((cards) => cards.map((card) => card.dataset.id)),
+                expected,
+            );
+        };
+        await click('market');
+        await filter('all', ['harbor', 'island', 'ridge']);
+        await screenshot(manager, 'market-scopes');
+        await filter('admin', ['harbor']);
+        await filter('both', ['ridge']);
+        await filter('frontend', ['island']);
+        await submit('install');
+        assert.equal(await manager.locator('#frontend').getAttribute('aria-pressed'), 'true');
+        assert.match(await manager.locator('#current').textContent(), /保持原样/);
+        assert.equal(await manager.locator('#restoreFrontend').isHidden(), true);
+        assert.equal(await manager.locator('#applyBoth').isHidden(), true);
+        assert.equal(await manager.locator('#rollback').isHidden(), true);
+        const choose = (field, value) => manager.locator('#' + field).selectOption(value);
+        await choose('navigation', 'center');
+        await choose('mode', 'dark');
+        await choose('homepage', 'split');
+        await choose('listing', 'magazine');
+        await choose('detail', 'aside');
+        await choose('footer', 'hidden');
+        await manager.locator('#allowPersonal').uncheck();
+        await manager.locator('#width').fill('1240');
+        await manager.locator('#radius').fill('24');
+        assert.equal(await preview.locator('.article').isVisible(), true);
+        assert.equal(await preview.locator('.site footer').isHidden(), true);
+        await preview.locator('[data-page=home]').click();
+        await screenshot(manager, 'frontend-preview');
+        await manager.setViewportSize({ width: 390, height: 844 });
+        await screenshot(manager, 'frontend-mobile');
+        assert.ok(await manager.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await manager.setViewportSize({ width: 1440, height: 920 });
+        const front = await submit('apply');
+        assert.equal(front.active.id, 'pear');
+        assert.equal(front.frontend.active.id, 'island');
+        assert.deepEqual(front.frontend.active.settings, {
+            navigation: 'center',
+            mode: 'dark',
+            homepage: 'split',
+            listing: 'magazine',
+            detail: 'aside',
+            footer: 'hidden',
+            allowPersonal: false,
+            width: 1240,
+            radius: 24,
+        });
+        await waitTheme(users, 'pear');
+        await guest.goto(origin);
+        await waitTheme(guest, 'island');
+        assert.equal(await guest.locator('html').getAttribute('data-pear-mode'), 'dark');
+        assert.equal(await guest.locator('html').getAttribute('data-pear-homepage'), 'split');
+        assert.equal(await guest.locator('html').getAttribute('data-pear-listing'), 'magazine');
+        assert.equal(await guest.locator('html').getAttribute('data-pear-detail'), 'aside');
+        assert.equal(await guest.locator('[data-pear-mode-toggle]').isVisible(), false);
+        assert.equal(await guest.locator('[data-pear-slot=footer]').isVisible(), false);
+        assert.equal(
+            await guest.locator('html').evaluate((el) => getComputedStyle(el).getPropertyValue('--pear-width')),
+            '1240px',
+        );
+        assert.equal(await guest.evaluate(() => 'PearThemeSnapshot' in window), false);
+        assert.equal(await users.evaluate(() => 'PearFrontendSnapshot' in window), false);
+        await screenshot(guest, 'frontend-live');
+        const account = await context.newPage();
+        await checkSnapshotRequests(account, '/account', 'frontend');
+        await waitTheme(account, 'island');
+        assert.equal(await account.locator('html').getAttribute('data-pear-mode'), 'dark');
+        await screenshot(account, 'frontend-account');
+        await click('installed');
+        assert.equal(await choice('island').count(), 0);
+        assert.equal(await manager.locator('#rollback').isHidden(), true);
+        await click('market');
+        await filter('both', ['ridge']);
+        await submit('install');
+        await choose('navigation', 'side-dark');
+        await manager.locator('#radius').fill('6');
+        await click('frontend');
+        assert.equal(await choice('ridge').getAttribute('aria-pressed'), 'true');
+        await choose('detail', 'wide');
+        await manager.locator('#radius').fill('20');
+        await click('installed');
+        assert.equal(await manager.locator('#radius').inputValue(), '6');
+        await click('applyBoth');
+        assert.match(await manager.locator('#details').textContent(), /后台.*ridge.*\n前台.*ridge/);
+        await screenshot(manager, 'whole-site');
+        await manager.locator('#confirm [value=cancel]').click();
+        await waitTheme(users, 'pear');
+        const both = await submit('applyBoth', 'apply');
+        assert.equal(both.active.id, 'ridge');
+        assert.equal(both.frontend.active.id, 'ridge');
+        assert.deepEqual(both.active.settings, { navigation: 'side-dark', radius: 6 });
+        assert.deepEqual(both.frontend.active.settings, { detail: 'wide', radius: 20 });
+        assert.equal(both.previous.id, 'pear');
+        assert.equal(both.frontend.previous.id, 'island');
+        await waitTheme(users, 'ridge');
+        await waitTheme(account, 'ridge');
+        await guest.reload();
+        await waitTheme(guest, 'ridge');
+        await guest.locator('[data-pear-mode-toggle]').click();
+        assert.equal(await guest.locator('html').getAttribute('data-pear-mode'), 'dark');
+        assert.equal(await users.locator('html').getAttribute('data-pear-mode'), 'light');
+        const restored = await submit('rollback');
+        assert.equal(restored.active.id, 'pear');
+        assert.equal(restored.frontend.active.id, 'ridge');
+        await choice('ridge').click();
+        assert.equal(await manager.locator('#remove').isHidden(), true);
+        await click('frontend');
+        const restoredFront = await submit('rollback');
+        assert.deepEqual(restoredFront.frontend.active, front.frontend.active);
+        assert.equal(await manager.locator('#radius').inputValue(), '24');
+        await choice('ridge').click();
+        assert.equal(await manager.locator('#remove').isVisible(), true);
+        const single = await submit('apply');
+        assert.equal(single.frontend.active.id, 'ridge');
+        assert.equal(single.active.id, 'pear');
+        await choice('island').click();
+        const forgotten = await submit('forgetRollback', 'forget-rollback');
+        assert.equal(forgotten.frontend.previous, null);
+        assert.equal(await manager.locator('#remove').isVisible(), true);
+        await submit('remove');
+        await choice('pear').click();
+        const builtIn = await submit('apply');
+        assert.deepEqual(builtIn.frontend.active.settings, { mode: 'light' });
+        await guest.reload();
+        await waitTheme(guest, 'pear');
+        await click('installed');
+        await choice('ridge').click();
+        assert.equal(await manager.locator('#remove').isHidden(), true);
+        await click('frontend');
+        await submit('forgetRollback', 'forget-rollback');
+        await submit('remove');
+        const reset = await submit('restoreFrontend', 'apply');
+        assert.deepEqual(reset.frontend.active.settings, {});
+        assert.equal(await manager.locator('#message').textContent(), '已恢复前台原页');
+        assert.match(await manager.locator('#current').textContent(), /保持原样/);
+        await account.waitForFunction(() => !document.documentElement.hasAttribute('data-pear-theme'));
+        await screenshot(manager, 'frontend-reset');
+        await guest.goto(origin);
+        assert.equal(new URL(guest.url()).pathname, '/system/passport/login');
+        await submit('rollback');
+        assert.equal(await manager.locator('#restoreFrontend').isVisible(), true);
+        await submit('restoreFrontend', 'apply');
+        await submit('forgetRollback', 'forget-rollback');
+        await waitTheme(users, 'pear');
+        assert.equal(await unsaved.inputValue(), '保留草稿');
+        assert.deepEqual(previewRequests, []);
         server.close();
         await once(server, 'close');
         await click('market');

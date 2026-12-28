@@ -16,6 +16,7 @@ pub struct Package {
     pub version: String,
     pub description: String,
     pub author: String,
+    pub target: String,
     pub theme: Value,
     pub preview: Vec<u8>,
     pub login: Option<Vec<u8>>,
@@ -111,10 +112,19 @@ fn validate_palette(value: &Value, dark: bool) -> Result<()> {
     Ok(())
 }
 
-pub fn settings(value: &Value, personal: bool) -> Result<()> {
+pub fn settings_for(target: &str, value: &Value, personal: bool) -> Result<()> {
+    ensure!(matches!(target, "admin" | "frontend"), "未知主题范围");
+    let front = target == "frontend";
     let obj = value.as_object().context("布局和设置必须是对象")?;
     for (key, v) in obj {
         let valid = match key.as_str() {
+            "navigation" if front => matches!(v.as_str(), Some("top" | "center" | "minimal")),
+            "homepage" if front => matches!(v.as_str(), Some("hero" | "compact" | "split")),
+            "listing" if front => matches!(v.as_str(), Some("grid" | "list" | "magazine")),
+            "detail" if front => matches!(v.as_str(), Some("article" | "wide" | "aside")),
+            "footer" if front => matches!(v.as_str(), Some("simple" | "center" | "hidden")),
+            "width" if front => v.as_u64().is_some_and(|n| (720..=1600).contains(&n)),
+            "radius" if front => v.as_u64().is_some_and(|n| n <= 24),
             "navigation" => matches!(v.as_str(), Some("side-dark" | "side-light" | "top")),
             "density" => matches!(v.as_str(), Some("compact" | "normal" | "comfortable")),
             "radius" => v.as_u64().is_some_and(|n| n <= 16),
@@ -128,14 +138,32 @@ pub fn settings(value: &Value, personal: bool) -> Result<()> {
     Ok(())
 }
 
-pub fn validate(theme: &Value) -> Result<()> {
+pub fn validate_for(target: &str, theme: &Value) -> Result<()> {
+    let mut admin = theme.as_object().context("theme.json 须为对象")?.clone();
+    let frontend = admin.remove("frontend");
+    match target {
+        "admin" => ensure!(frontend.is_none(), "后台主题不能包含前台配置"),
+        "frontend" => ensure!(admin.is_empty(), "前台主题不能包含后台配置"),
+        "both" => (),
+        _ => anyhow::bail!("不支持的主题范围"),
+    }
+    if target != "frontend" {
+        validate_surface("admin", &Value::Object(admin))?;
+    }
+    if target != "admin" {
+        validate_surface("frontend", &frontend.context("缺少前台配置")?)?;
+    }
+    Ok(())
+}
+
+fn validate_surface(target: &str, theme: &Value) -> Result<()> {
     let obj = theme.as_object().context("theme.json 须为对象")?;
     ensure!(!obj.is_empty(), "主题配置不能为空");
     for (key, v) in obj {
         match key.as_str() {
             "light" | "dark" => validate_palette(v, key == "dark")?,
-            "layout" => settings(v, false)?,
-            "login" => {
+            "layout" => settings_for(target, v, false)?,
+            "login" if target == "admin" => {
                 for (name, val) in v.as_object().context("login 须为对象")? {
                     match name.as_str() {
                         "layout" => ensure!(matches!(val.as_str(), Some("split" | "center")), "无效的登录布局"),
@@ -239,7 +267,7 @@ pub fn parse(bytes: &[u8]) -> Result<Package> {
         p.kind == "theme"
             && p.category.as_deref().is_none_or(|c| c == "extension")
             && t.api == 1
-            && t.target == "admin"
+            && matches!(t.target.as_str(), "admin" | "frontend" | "both")
             && t.entry == "theme.json",
         "不支持的主题类型、适用范围或 API 版本"
     );
@@ -279,7 +307,7 @@ pub fn parse(bytes: &[u8]) -> Result<Package> {
             .with_context(|| format!("主题文件缺失 {path}"))
     };
     let theme: Value = serde_json::from_slice(&take("theme.json")?)?;
-    validate(&theme)?;
+    validate_for(&t.target, &theme)?;
     let preview = png(&t.preview, &take(&t.preview)?)?;
     let login = theme["login"]["image"]
         .as_str()
@@ -287,6 +315,7 @@ pub fn parse(bytes: &[u8]) -> Result<Package> {
         .transpose()?;
     ensure!(files.is_empty(), "主题含有未声明的资源或代码");
     Ok(Package {
+        target: t.target,
         id: p.id,
         name: p.name,
         version: p.version,

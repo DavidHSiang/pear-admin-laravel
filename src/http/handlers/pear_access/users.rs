@@ -1,6 +1,8 @@
 use super::*;
-use crate::http::handlers::pear_auth::{hash_password, user, verify_password};
+use crate::http::handlers::pear_auth::user;
+use crate::models::User;
 use laravel::db;
+use laravel::{auth::Auth, hash::Password};
 
 pub(super) fn routes(route: &mut Router) {
     route.get("/system/user/", index);
@@ -32,10 +34,7 @@ async fn create(request: Request) -> PageResult {
     render(&request, "system/user/add.html", json!({"roles":all_roles().await?})).await
 }
 async fn edit(Params(id): Params<i64>, request: Request) -> PageResult {
-    let record = db::query!("SELECT to_jsonb(u)-'password_hash' FROM admin_user u WHERE id={id}")
-        .scalar::<Value>()
-        .await?
-        .or_abort(404)?;
+    let record = crate::accounts::profile(id).await?;
     let checked_roles: Vec<i64> = db::query!("SELECT role_id FROM admin_user_role WHERE user_id={id} ORDER BY role_id")
         .select()
         .await?
@@ -84,10 +83,11 @@ async fn store(request: Request) -> ApiResult {
     };
     let dept = integer(&form, "deptId");
     let roles = csv_ids(&field(&form, "roleIds").unwrap_or_default());
-    let encoded = tokio::task::spawn_blocking(move || hash_password(&password))
-        .await
-        .ok()
-        .or_abort(500)??;
+    if password.is_empty() || password.len() > 72 || username.contains('@') || username.starts_with("pear_") {
+        return Ok(message(false, "用户名或密码不符合要求"));
+    }
+    let encoded = String::new();
+    let password_hash = laravel::hash::make(&Password::from(password)).await?.into_string();
     let mut tx = db::begin().await?;
     let id=db::query!(tx,"INSERT INTO admin_user (username,realname,password_hash,enable,dept_id,avatar,create_at,update_at)
         VALUES ({username},{realname},{encoded},1,{dept},'/static/system/admin/images/avatar.jpg',localtimestamp,localtimestamp)
@@ -95,6 +95,7 @@ async fn store(request: Request) -> ApiResult {
     let Some(id) = id else {
         return Ok(message(false, "用户已经存在"));
     };
+    crate::accounts::provision(&mut tx, id, &realname, &password_hash).await?;
     replace_roles(&mut tx, id, &roles).await?;
     tx.commit().await?;
     Ok(message(true, "增加成功"))
@@ -119,8 +120,34 @@ async fn update(request: Request) -> ApiResult {
     let realname = text(&form, "realName");
     let dept = integer(&form, "deptId");
     let roles = csv_ids(&field(&form, "roleIds").unwrap_or_default());
+    if !crate::accounts::editable(id).await? {
+        let current = crate::accounts::profile(id).await?;
+        let expected = db::query!("SELECT role_id FROM admin_user_role WHERE user_id={id} ORDER BY role_id")
+            .select()
+            .await?
+            .into_iter()
+            .map(|row| row.try_get::<i64>("role_id"))
+            .collect::<laravel::Result<Vec<_>>>()?;
+        let mut requested = roles.clone();
+        requested.sort_unstable();
+        if username.as_deref() != current["username"].as_str() || expected != requested {
+            return Ok(message(false, "请通过账号与后台访问管理已关联的账号"));
+        }
+        db::query!(
+            "UPDATE admin_user SET realname={realname},dept_id={dept},update_at=CURRENT_TIMESTAMP WHERE id={id}"
+        )
+        .update()
+        .await?;
+        return Ok(message(true, "更新成功"));
+    }
+    if username
+        .as_ref()
+        .is_none_or(|v| v.contains('@') || v.starts_with("pear_"))
+    {
+        return Ok(message(false, "用户名不可用"));
+    }
     let mut tx = db::begin().await?;
-    let n=db::query!(tx,"UPDATE admin_user SET username={username},realname={realname},dept_id={dept},update_at=localtimestamp WHERE id={id}").update().await?;
+    let n=db::query!(tx,"UPDATE admin_user SET username={username},realname={realname},dept_id={dept},update_at=localtimestamp WHERE id={id} AND is_root=0 AND account_id IS NULL").update().await?;
     if n == 0 {
         return Ok(message(false, "数据错误"));
     }
@@ -130,11 +157,23 @@ async fn update(request: Request) -> ApiResult {
 }
 
 async fn destroy(Params(id): Params<i64>) -> ApiResult {
+    if !crate::accounts::editable(id).await? {
+        return Ok(message(false, "请通过账号与后台访问撤销权限"));
+    }
     let mut tx = db::begin().await?;
     db::query!(tx, "DELETE FROM admin_user_role WHERE user_id={id}")
         .delete()
         .await?;
-    let n = db::query!(tx, "DELETE FROM admin_user WHERE id={id}").delete().await?;
+    let n = db::query!(
+        tx,
+        "DELETE FROM admin_user WHERE id={id} AND is_root=0 AND account_id IS NULL"
+    )
+    .delete()
+    .await?;
+    if n == 0 {
+        tx.rollback().await?;
+        return Ok(message(false, "删除失败"));
+    }
     tx.commit().await?;
     Ok(changed(n, "删除成功", "删除失败"))
 }
@@ -142,7 +181,10 @@ async fn set_status(request: Request, enabled: i64) -> ApiResult {
     let Some(id) = integer(&body(&request)?, "userId") else {
         return Ok(message(false, "数据错误"));
     };
-    let n = db::query!("UPDATE admin_user SET enable={enabled},update_at=localtimestamp WHERE id={id}")
+    if !crate::accounts::editable(id).await? {
+        return Ok(message(false, "请通过账号与后台访问更改状态"));
+    }
+    let n = db::query!("UPDATE admin_user SET enable={enabled},update_at=localtimestamp WHERE id={id} AND is_root=0 AND account_id IS NULL")
         .update()
         .await?;
     Ok(changed(n, if enabled == 1 { "启动成功" } else { "禁用成功" }, "出错啦"))
@@ -160,10 +202,7 @@ async fn current_id(request: &Request) -> laravel::Result<i64> {
 
 async fn center(request: Request) -> PageResult {
     let id = current_id(&request).await?;
-    let record = db::query!("SELECT to_jsonb(u)-'password_hash' FROM admin_user u WHERE id={id}")
-        .scalar::<Value>()
-        .await?
-        .or_abort(401)?;
+    let record = crate::accounts::profile(id).await?;
     let data = crate::plugins::profile(id, json!({"user_info":record})).await?;
     render(&request, "system/user/center.html", data).await
 }
@@ -179,10 +218,13 @@ async fn update_info(request: Request) -> ApiResult {
     let n = db::query!("UPDATE admin_user SET realname={name},remark={details},update_at=localtimestamp WHERE id={id}")
         .update()
         .await?;
+    if let Some(name) = name.filter(|v| !v.trim().is_empty()) {
+        db::query!("UPDATE users SET name={name},updated_at=CURRENT_TIMESTAMP WHERE id=(SELECT account_id FROM admin_user WHERE id={id})").update().await?;
+    }
     Ok(changed(n, "更新成功", "出错啦"))
 }
-async fn change_password(request: Request) -> ApiResult {
-    let id = current_id(&request).await?;
+async fn change_password(auth: Auth<User>, request: Request) -> ApiResult {
+    let account = crate::accounts::current(&request).await?.or_abort(401)?;
     let form = body(&request)?;
     let password = field(&form, "newPassword").unwrap_or_default();
     if password.is_empty() {
@@ -192,24 +234,13 @@ async fn change_password(request: Request) -> ApiResult {
         return Ok(message(false, "两次密码不一样"));
     }
     let old = field(&form, "oldPassword").unwrap_or_default();
-    let stored = db::query!("SELECT password_hash FROM admin_user WHERE id={id}")
-        .scalar::<String>()
-        .await?
-        .or_abort(401)?;
-    let original = stored.clone();
-    let next = tokio::task::spawn_blocking(move || {
-        if verify_password(&stored, &old) {
-            hash_password(&password).map(Some)
-        } else {
-            Ok(None)
-        }
-    })
-    .await
-    .ok()
-    .or_abort(500)??;
-    let Some(encoded) = next else {
+    if !auth.check_password(&Password::from(old)).await? {
         return Ok(message(false, "旧密码错误"));
-    };
-    let n=db::query!("UPDATE admin_user SET password_hash={encoded},update_at=localtimestamp WHERE id={id} AND password_hash={original}").update().await?;
-    Ok(changed(n, "更改成功", "旧密码错误"))
+    }
+    if password.chars().count() < 8 || password.len() > 72 {
+        return Ok(message(false, "新密码至少 8 个字符，最多 72 字节"));
+    }
+    auth.update_password(&Password::from(password)).await?;
+    crate::accounts::signed_in(&request, account.id).await?;
+    Ok(message(true, "更改成功"))
 }

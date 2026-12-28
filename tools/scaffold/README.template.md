@@ -23,6 +23,12 @@ pear-admin-laravel start
 
 如果从 Git 克隆项目或自动生成源码时未提供管理员凭据，请在交互式终端运行 `pear-admin-laravel start`，按提示设置本机的初始管理员。已迁移的数据库仍沿用原有账号和密码。日常改密请使用后台「基本资料 → 更改密码」。普通重启或增量执行 `admin init` 会保留已修改的密码，`admin init --force` 会重置系统数据并重新使用初始凭据。
 
+## 前后台账号与权限
+
+前台和后台共用账号。首次初始化只创建配置的管理员，保留「管理员」和「普通用户」两个角色。通过第三方登录新注册的用户默认只能访问前台。账号名为 `admin` 不会自动获得管理权限。
+
+管理员可在「用户访问权限」页面（`/system/user/access`）选择用户、分配后台角色或撤销后台访问。开通后台后，用户在授权有效期内享有永久会员权益。撤销后台访问会保留前台账号和已购买的会员记录。需要阻止用户登录整个站点时，选择「停用整个账号」。
+
 ## 数据库与 Redis
 
 项目在创建时已选定数据库驱动。查看 `pear-project.json` 中的 `driver` 了解项目类型，省略时为 PostgreSQL。请只准备对应的数据库。更换连接参数不会转换代码和数据，也不会重置数据库账号或密码。
@@ -88,16 +94,18 @@ pear-admin-laravel destroy __PROJECT__
 
 预览不会停止服务。最后一条命令要求输入目录名确认，随后停止服务并**永久删除整个目录**，包括未提交的代码、上传文件、本机专用 PostgreSQL 数据目录和 SQLite 文件。外接 PostgreSQL、MySQL 和 Redis 的数据不受影响。
 
-## 后台主题
+## 前台、后台与全站主题
 
-进入「系统管理 → 主题管理」选择主题市场，或上传一个主题 ZIP。安装后可以预览登录、工作台、用户管理和弹窗，确认启用才影响所有用户。应用时无需重新编译。请将私有目录 `storage/themes/` 和数据库一起备份，部署时挂载到应用项目目录的相同位置。
+进入「系统管理 → 主题管理」选择主题市场，或上传一个主题 ZIP。安装后可分别预览前台页面或后台登录、工作台和弹窗。全站主题能单独应用到一端，也可同时启用。默认前台保持原样，启用后已有首页插件仍然优先。应用时无需重新编译。请将私有目录 `storage/themes/` 和数据库一起备份，部署时挂载到应用项目目录的相同位置。
 
 ```sh
-pear-admin-laravel theme doctor
+pear-admin-laravel theme doctor --target both
 pear-admin-laravel theme list
 ```
 
-`pear-admin-laravel theme rollback` 恢复上一版，`pear-admin-laravel theme reset` 切回梨青。当前和上一版受卸载保护。确认无需回退时，可在管理页选择上一版并放弃回退。市场不可用时仍可操作本地主题。
+使用 `pear-admin-laravel theme use 主题ID --target frontend` 切换前台，范围改为 `both` 可同时应用全站包。`pear-admin-laravel theme reset --target frontend` 恢复原页。
+
+`pear-admin-laravel theme rollback` 恢复后台上一版，添加 `--target frontend` 可单独回退前台，`pear-admin-laravel theme reset` 切回梨青。当前和上一版受卸载保护。确认无需回退时，可在管理页选择上一版并放弃回退。市场不可用时仍可操作本地主题。
 
 ## 测试与插件
 
@@ -108,6 +116,8 @@ pear-admin-laravel theme list
 - PostgreSQL 使用本机隔离测试库，需要完整服务端。外接模式下可用 `PEAR_TEST_PG_PORT` 指定本机测试端口。
 - SQLite 使用独立的 `storage/pear-local/pear_test_*.sqlite` 测试文件。
 - MySQL 需在当前服务上创建专用测试库，例如 `pear_test_cli`。测试库名必须以 `pear_test_` 开头，账号还需有权限创建 `pear_test_cli_1` 等带编号的测试库副本。运行 `PEAR_TEST_MYSQL_DATABASE=pear_test_cli pear-admin-laravel test`。
+
+从市场安装公开免费插件时，运行 `pear-admin-laravel plugin install <插件ID> --market --enable`。也可用 `--marketplace-url` 指定可信市场。脚手架会匹配当前数据库并校验安装包，已有同名插件时会停止。安装后重新运行 `pear-admin-laravel start`。
 
 安装内置插件时，脚手架会按本项目的数据库类型提供相应的源码和迁移。使用 `plugin install --path` 安装本地插件时，请先确认其 SQL 和迁移兼容当前驱动。
 

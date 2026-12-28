@@ -1,6 +1,7 @@
 // This preview runs locally in the CLI and the admin. Never load live login or business pages here.
 (() => {
-    const pages = { dashboard: '工作台', users: '用户管理', login: '登录页', dialog: '弹窗' };
+    const adminPages = { dashboard: '工作台', users: '用户管理', login: '登录页', dialog: '弹窗' };
+    const frontPages = { home: '首页', list: '列表', detail: '详情' };
     const styles = `
         :host { display:block; width:100%; min-width:0; container-type:inline-size; }
         * { box-sizing:border-box; font:inherit; }
@@ -33,7 +34,7 @@
         strong { font-weight:600; font-size:15px; }
         .muted, th { color:var(--muted); }
         .action { display:block; padding:7px 13px; color:var(--on); background:var(--primary); border-radius:var(--radius); text-align:center; }
-        table { width:100%; border-collapse:collapse; text-align:left; }
+        table { width:100%; border-collapse:collapse; text-align:left; color:inherit; }
         td, th { padding:var(--gap) 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
         th { background:var(--bg); padding-block:9px; }
         td:last-child { color:var(--link); }
@@ -56,6 +57,48 @@
         .overlay .form { width:min(100%,300px); }
         .overlay .field { color:var(--fg); }
         .overlay .heading:last-child { margin:0; justify-content:end; gap:18px; }
+        .site { --pad:calc(var(--gap) + 4px); padding-inline:12px; min-height:350px; }
+        .site > * { width:max(min(100%,460px),var(--width)); margin-inline:auto; }
+        .site header, .site nav, .site footer, .banner { display:flex; align-items:center; gap:18px; }
+        .site header, .site footer { justify-content:space-between; padding-block:var(--pad); }
+        .site nav span:first-child, .more { color:var(--link); font-weight:600; }
+        .site[data-navigation=center] header { flex-direction:column; gap:8px; }
+        .site[data-navigation=minimal] header { padding-block:8px; }
+        .site[data-navigation=minimal] .brand { font-size:13px; }
+        .site[data-navigation=minimal] .brand svg { width:16px; height:20px; }
+        .site footer { font-size:12px; color:var(--muted); }
+        .site[data-footer=center] footer { justify-content:center; }
+        .site[data-footer=hidden] footer { display:none; }
+        .site[data-footer=hidden] { padding-bottom:var(--pad); }
+        .banner, .story, .feature, .related { border-radius:var(--radius); background:var(--surface); overflow:hidden; }
+        .banner { justify-content:space-between; margin-bottom:var(--pad); background:color-mix(in srgb,var(--primary) 12%,var(--surface)); }
+        .banner .intro { padding:calc(2 * var(--pad)); }
+        .banner .action { width:fit-content; margin-top:var(--pad); }
+        .banner .landscape { width:48%; min-height:150px; align-self:stretch; height:auto; }
+        .site[data-homepage=hero] .banner { position:relative; isolation:isolate; justify-content:center; text-align:center; }
+        .site[data-homepage=hero] .banner .action { margin-inline:auto; }
+        .site[data-homepage=hero] .banner .landscape { position:absolute; z-index:-1; right:0; height:100%; width:100%; mask-image:linear-gradient(to top,black,transparent 75%); }
+        .site[data-homepage=compact] .banner .landscape { display:none; }
+        .site[data-homepage=compact] .intro { padding:var(--pad); width:100%; display:flex; align-items:center; gap:var(--gap); flex-wrap:wrap; }
+        .site[data-homepage=compact] .action { margin:0 0 0 auto; }
+        .site h2 { font-size:clamp(18px,3cqi,26px); margin:0 0 4px; font-weight:660; }
+        .stories { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--gap); }
+        .landscape { display:block; width:100%; height:88px; }
+        .stories .story:nth-child(2) .landscape { transform:scaleX(-1); color:var(--chart2); }
+        .stories .story:nth-child(3) .landscape { color:var(--chart1); }
+        .story div, .feature, .related { padding:var(--pad); }
+        .story div span { display:block; font-size:12px; color:var(--muted); margin-top:4px; }
+        .site[data-listing=list] .stories { grid-template-columns:1fr; }
+        .site[data-listing=list] .story { display:flex; align-items:center; }
+        .site[data-listing=list] .landscape { width:30%; }
+        .site[data-listing=magazine] .stories { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .site[data-listing=magazine] .story:first-child { grid-column:1/-1; }
+        .article { display:grid; gap:var(--gap); }
+        .article .landscape { height:135px; margin-block:var(--pad); border-radius:var(--radius); }
+        .article p { margin:6px 0 0; line-height:1.8; }
+        .site[data-detail=article] .article { width:min(100%,var(--width),530px); }
+        .site[data-detail=aside] .article { grid-template-columns:minmax(0,1fr) 25%; align-items:start; }
+        .site:not([data-detail=aside]) .related { display:none; }
         @container (max-width:740px) {
             .dept, .top .item:last-child { display:none; }
             .nav { min-width:119px; }
@@ -65,6 +108,15 @@
             td, th { padding-inline:6px; }
         }
         @container (max-width:585px) {
+            .site > *, .site[data-detail=article] .article { width:100%; }
+            .site nav { gap:10px; }
+            .site .title { max-width:100px; }
+            .site[data-homepage=split] .banner { flex-direction:column; align-items:start; gap:0; }
+            .site .banner .intro { padding:var(--pad); }
+            .site .banner .landscape { width:100%; min-height:78px; height:78px; }
+            .site .stories { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .site[data-listing=grid] .story:last-child { grid-column:1/-1; }
+            .site[data-detail=aside] .article { grid-template-columns:1fr; }
             .shell { display:block; min-height:318px; }
             .nav { display:flex; align-items:center; width:100%; gap:8px; }
             .nav .brand { flex:1; height:50px; }
@@ -74,6 +126,8 @@
             .login { min-height:318px; padding:18px; }
         }
         @container (max-width:385px) {
+            .site header { gap:4px; }
+            .site nav span:nth-child(2) { display:none; }
             .role { display:none; }
             button { padding-inline:8px; }
             td, th { padding-inline:4px; }
@@ -84,13 +138,44 @@
         <path d="M14 8c-6 0-5 6-9 11C-3 31 12 34 19 32s11-8 6-15c-4-5-4-9-11-9M16 7Q20-1 28 2q-3 8-12 5" fill="currentColor"/>
         <path d="M8 22q-2 4 3 6" stroke="var(--on)" stroke-width="2" fill="none" stroke-linecap="round"/>
     </svg><span class="title"></span></div>`;
+    const hills = [
+        'M0 123 77 61 144 96 240 22 337 89 400 51V155H0Z',
+        'M0 93Q71 68 130 90T264 88 400 76V155H0Z',
+        'M0 36 47 42 96 75 132 48 227 109 312 80 400 45V155H0Z',
+    ];
+    const landscape = (variant = 0) => `<svg class="landscape" aria-hidden="true">
+        <rect width="100%" height="100%" fill="var(--primary)" opacity=".12" />
+        <circle cx="73%" cy="31%" r="${variant ? 10 : 15}" fill="white" opacity=".9" />
+        <svg viewBox="0 0 400 155" preserveAspectRatio="none">
+            <path d="${hills[variant]}" fill="var(--primary)" opacity=".36"/>
+            <path d="M0 87Q56 62 133 111T307 96 400 85V155H0Z" fill="currentColor" opacity=".28"/>
+            <path d="M0 149Q89 113 184 130T337 111 400 101V155H0Z" fill="var(--primary)"/>
+        </svg>
+    </svg>`;
+    const site = `<div class="site" hidden>
+        <header>${brand}<nav><span>首页</span><span>归档</span><span>关于</span></nav></header>
+        <div class="banner"><div class="intro"><h2>山野来信</h2>用镜头记录四季<span class="action">浏览作品</span></div>${landscape()}</div>
+        <div class="stories">
+            ${['山间的清晨', '听海的声音', '暮色里的小径']
+                .map(
+                    (name, i) =>
+                        `<div class="story">${landscape(i)}<div><strong>${name}</strong><span>摄影 · 07 月 ${26 - i * 7} 日</span></div></div>`,
+                )
+                .join('')}
+        </div>
+        <div class="article">
+            <div class="feature"><h2>山间的清晨</h2><span class="muted">林晓 · 07 月 26 日</span>${landscape()}
+                <strong>日出之前</strong><p>沿着山脊向东走，雾气慢慢散开。第一束光越过山峰，落在脚下的草地上。</p></div>
+            <div class="related"><strong>相关阅读</strong><p class="more">听海的声音</p><p class="more">暮色里的小径</p></div>
+        </div>
+        <footer><span>© 山野来信</span><span>关于　联系</span></footer>
+    </div>`;
     const markup = `<style>${styles}</style>
         <div class="tools">
             <div class="tabs" role="group" aria-label="样例页面">
-                <button type="button" data-page="dashboard">工作台</button>
-                <button type="button" data-page="users" aria-pressed="true">用户管理</button>
-                <button type="button" data-page="login">登录页</button>
-                <button type="button" data-page="dialog">弹窗</button>
+                ${Object.entries({ ...adminPages, ...frontPages })
+                    .map(([key, title]) => `<button type="button" data-page="${key}">${title}</button>`)
+                    .join('')}
             </div>
             <div class="tabs" role="group" aria-label="预览视图">
                 <button type="button" data-mode="light">浅色</button>
@@ -99,6 +184,7 @@
             </div>
         </div>
         <div class="sample" role="img" aria-live="polite">
+            ${site}
             <div class="shell">
                 <div class="nav">${brand}
                     <div class="item" data-tab="dashboard">工作台</div>
@@ -169,10 +255,13 @@
     function draw({ root, page, mobile, mode, options }) {
         const sample = root.querySelector('.sample');
         const dark = mode === 'dark';
-        const { theme = {}, settings = {} } = options;
+        const frontend = options.target === 'frontend';
+        const pages = frontend ? frontPages : adminPages;
+        const theme = (frontend ? options.theme?.frontend : options.theme) || {};
+        const settings = options.settings || {};
         const colors = theme[mode] || {};
         const layout = theme.layout || {};
-        const navigation = settings.navigation || layout.navigation || 'side-dark';
+        const navigation = settings.navigation || layout.navigation || (frontend ? 'top' : 'side-dark');
         const primary = settings.primary || colors.primary || (dark ? '#80D7AC' : '#13724E');
         const onPrimary = settings.primary ? contrast(primary) : colors.onPrimary || (dark ? '#111B2A' : '#FFFFFF');
         const fg = colors.text || (dark ? '#f2f4fa' : '#213042');
@@ -196,8 +285,8 @@
         for (const [k, v] of Object.entries(vars)) {
             if (/^#[0-9a-f]{6}$/i.test(v)) sample.style.setProperty('--' + k, v);
         }
-        const radius = settings.radius ?? layout.radius ?? 4;
-        sample.style.setProperty('--radius', Math.min(Math.max(radius, 0), 16) + 'px');
+        const radius = settings.radius ?? layout.radius ?? (frontend ? 8 : 4);
+        sample.style.setProperty('--radius', Math.min(Math.max(radius, 0), frontend ? 24 : 16) + 'px');
         sample.style.setProperty(
             '--gap',
             { comfortable: '13px', compact: '7px' }[settings.density || layout.density] || '10px',
@@ -213,11 +302,26 @@
             el.classList.toggle('selected', el.dataset.tab === (page === 'dashboard' ? page : 'users')),
         );
         root.querySelectorAll('button').forEach((el) => {
+            if (el.dataset.page) el.hidden = !Object.hasOwn(pages, el.dataset.page);
             const selected =
                 el.dataset.page === page || el.dataset.mode === mode || (el.hasAttribute('data-mobile') && mobile);
             el.setAttribute('aria-pressed', String(selected));
         });
-        root.querySelector('.shell').hidden = page === 'login';
+        const site = root.querySelector('.site');
+        site.hidden = !frontend;
+        if (frontend) {
+            const width = settings.width ?? layout.width ?? 1120;
+            site.style.setProperty('--width', Math.min(Math.max(width, 720), 1600) / 16 + '%');
+            site.dataset.navigation = navigation;
+            site.dataset.homepage = settings.homepage || layout.homepage || 'hero';
+            site.dataset.listing = settings.listing || layout.listing || 'grid';
+            site.dataset.detail = settings.detail || layout.detail || 'article';
+            site.dataset.footer = settings.footer || layout.footer || 'simple';
+            site.querySelector('.banner').hidden = page !== 'home';
+            site.querySelector('.stories').hidden = page === 'detail';
+            site.querySelector('.article').hidden = page !== 'detail';
+        }
+        root.querySelector('.shell').hidden = frontend || page === 'login';
         root.querySelector('.dashboard').hidden = page !== 'dashboard';
         root.querySelector('.users').hidden = page === 'dashboard';
         root.querySelector('.overlay').hidden = page !== 'dialog';
@@ -225,6 +329,7 @@
         root.querySelector('.art').hidden = theme.login?.layout === 'center';
         const image = root.querySelector('.art img');
         const src =
+            !frontend &&
             options.image &&
             (/^data:image\/(png|jpeg|webp);base64,/i.test(options.image) || /^\/[^/\\]/.test(options.image))
                 ? options.image
@@ -246,8 +351,12 @@
     window.PearThemePreview = {
         render(host, options) {
             const state = previews.get(host) || create(host);
-            if (!state.options || state.options.mode !== options.mode)
+            const frontend = options.target === 'frontend';
+            const pages = frontend ? frontPages : adminPages;
+            if (!state.options || state.options.mode !== options.mode || state.options.target !== options.target)
                 state.mode = options.mode === 'dark' ? 'dark' : 'light';
+            if (Object.hasOwn(pages, options.page)) state.page = options.page;
+            else if (!Object.hasOwn(pages, state.page)) state.page = frontend ? 'home' : 'users';
             state.options = options;
             draw(state);
         },

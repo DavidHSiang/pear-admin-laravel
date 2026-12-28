@@ -19,9 +19,9 @@ function run(cwd, args, env) {
     return execFileSync(cli, args, { cwd, env, timeout: 30000, encoding: 'utf8' });
 }
 
-function theme(work, env, id, name) {
+function theme(work, env, id, name, target = 'admin') {
     const folder = join(work, id);
-    run(work, ['plugin', 'init', id, '--kind', 'theme'], env);
+    run(work, ['plugin', 'init', id, '--kind', 'theme', '--target', target], env);
     const path = join(folder, 'plugin.toml');
     writeFileSync(
         path,
@@ -35,7 +35,8 @@ function theme(work, env, id, name) {
         entry: {
             id,
             name,
-            description: id + ' 后台主题',
+            target,
+            description: id + ' ' + { admin: '后台', frontend: '前台', both: '全站' }[target] + '主题',
             author: 'Pear Admin',
             version: '0.1.0',
             api: 1,
@@ -59,9 +60,17 @@ async function market(themes) {
             res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }).end(data);
         if (req.method !== 'GET' || !req.url.startsWith('/marketplace/')) return res.writeHead(403).end();
         if (file === 'catalog.json') return reply('application/json', JSON.stringify({ format: 1, plugins: [] }));
-        if (file === 'themes.json') {
+        if (file === 'themes-v2.json') {
             if (state === 'offline') return res.writeHead(503).end();
-            return reply('application/json', JSON.stringify({ format: 1, themes: themes.map((t) => t.entry) }));
+            if (state === 'split' || state === 'site')
+                return reply('application/json', JSON.stringify({ format: 2, themes: themes.map((t) => t.entry) }));
+            return res.writeHead(404).end();
+        }
+        if (file === 'themes.json') {
+            const legacy = themes
+                .filter((t) => t.entry.target === 'admin')
+                .map((t) => ({ ...t.entry, target: undefined }));
+            return reply('application/json', JSON.stringify({ format: 1, themes: legacy }));
         }
         for (const t of themes) {
             if (file === t.entry.preview) return reply('image/png', t.preview);
@@ -103,7 +112,7 @@ async function capture(page, label) {
     }
 }
 
-async function wizard({ browser, work, env, fixture, selection }, name, width) {
+async function wizard({ browser, work, env, fixture, selection, front }, name, width) {
     fixture.mode(name);
     const target = join(work, name);
     const page = await browser.newPage({ locale: 'zh-CN', viewport: { width, height: 850 } });
@@ -156,9 +165,11 @@ async function wizard({ browser, work, env, fixture, selection }, name, width) {
                 await capture(page, name);
             } else {
                 const choices = page.locator('#themeOptions button');
+                const switchTab = (target) => page.locator('#themeTargets [data-target="' + target + '"]').click();
+                if (name === 'site') await switchTab('both');
                 const chosen = choices.filter({ hasText: selection.name });
                 await chosen.waitFor();
-                assert.equal(await choices.count(), 3);
+                assert.equal(await choices.count(), name === 'site' ? 2 : name === 'split' ? 4 : 3);
                 assert.equal(await choices.first().getAttribute('aria-pressed'), 'true');
                 await chosen.scrollIntoViewIfNeeded();
                 await page.waitForFunction(() =>
@@ -168,13 +179,25 @@ async function wizard({ browser, work, env, fixture, selection }, name, width) {
                 assert.equal(await chosen.getAttribute('aria-pressed'), 'true');
                 assert.equal(await choices.first().getAttribute('aria-pressed'), 'false');
                 assert.ok((await element('themeName').innerText()).includes(selection.name));
+                if (name === 'split') {
+                    await switchTab('frontend');
+                    assert.equal(await choices.filter({ hasText: selection.name }).count(), 0);
+                    await choices.filter({ hasText: front.name }).click();
+                    assert.ok((await element('themeName').innerText()).includes(front.name));
+                    await switchTab('admin');
+                    assert.equal(await chosen.getAttribute('aria-pressed'), 'true');
+                }
                 await capture(page, name);
                 await element('browseThemes').click();
                 await element('back').click();
                 await element('submit').click();
                 await element('modules').waitFor();
                 assert.ok((await element('themeName').innerText()).includes(selection.name));
-                assert.equal(requestPaths().filter((url) => url.endsWith('themes.json')).length, 1);
+                assert.equal(requestPaths().filter((url) => url.endsWith('themes-v2.json')).length, 1);
+                assert.equal(
+                    requestPaths().filter((url) => url.endsWith('themes.json')).length,
+                    ['site', 'split'].includes(name) ? 0 : 1,
+                );
                 assert.equal(
                     requestPaths().some((url) => url.endsWith('.zip')),
                     false,
@@ -194,9 +217,11 @@ async function wizard({ browser, work, env, fixture, selection }, name, width) {
         assert.match(await element('commands').innerText(), /pear-admin-laravel start/);
         assert.equal((await done)[0], 0, log);
         const result = JSON.parse(run(target, ['theme', 'list', '--json'], env));
-        const selected = name === 'desktop' || name === 'mobile';
+        const selected = ['desktop', 'mobile', 'site', 'split'].includes(name);
         assert.equal(result.active.id, selected ? selection.id : 'pear');
-        assert.equal(result.items.length, selected ? 2 : 1);
+        assert.equal(result.frontend.active.id, name === 'site' ? selection.id : name === 'split' ? front.id : 'pear');
+        assert.equal(result.frontend.fault, null);
+        assert.equal(result.items.length, name === 'split' ? 3 : selected ? 2 : 1);
         assert.equal(result.fault, null);
         if (selected) {
             const active = result.items.find((item) => item.id === selection.id);
@@ -204,7 +229,9 @@ async function wizard({ browser, work, env, fixture, selection }, name, width) {
             assert.equal(active.source, 'marketplace');
         }
         const downloads = requestPaths().filter((path) => path.endsWith('.zip'));
-        assert.deepEqual(downloads, selected || name === 'corrupt' ? ['/marketplace/' + selection.file] : []);
+        const expected = selected || name === 'corrupt' ? ['/marketplace/' + selection.file] : [];
+        if (name === 'split') expected.push('/marketplace/' + front.file);
+        assert.deepEqual(downloads, expected);
         if (name === 'builtin') assert.deepEqual(requestPaths(), ['/marketplace/catalog.json']);
         if (name === 'disabled') assert.deepEqual(requestPaths(), []);
         assert.ok(
@@ -237,19 +264,25 @@ test(
         };
         const sea = theme(work, env, 'sea', '海风');
         const long = theme(work, env, 'harbor', 'SeasideHarborLongThemeNameWithoutSpaces');
-        const fixture = await market([sea, long]);
+        const front = theme(work, env, 'island', '海岛', 'frontend');
+        const site = theme(work, env, 'lagoon', '浅湾', 'both');
+        const fixture = await market([sea, long, front, site]);
         t.after(() => fixture.close());
         const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true });
         t.after(() => browser.close());
         for (const [name, width, selection] of [
             ['desktop', 1440, sea],
             ['mobile', 390, long],
+            ['split', 390, sea],
+            ['site', 1440, site],
             ['builtin', 1440, sea],
             ['disabled', 390, sea],
             ['offline', 390, sea],
             ['corrupt', 1440, sea],
         ]) {
-            await t.test(name, () => wizard({ browser, work, env, fixture, selection: selection.entry }, name, width));
+            await t.test(name, () =>
+                wizard({ browser, work, env, fixture, selection: selection.entry, front: front.entry }, name, width),
+            );
         }
     },
 );

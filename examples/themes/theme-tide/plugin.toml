@@ -1,0 +1,13 @@
+[plugin]
+id = "theme-tide"
+kind = "theme"
+name = "潮汐"
+version = "1.0.0"
+author = "Pear Admin"
+description = "前台采用靛蓝主视觉、网格列表和通栏详情，后台采用浅色侧栏和居中登录。支持分别启用。"
+
+[theme]
+api = 1
+target = "both"
+entry = "theme.json"
+preview = "preview.png"

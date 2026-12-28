@@ -1,13 +1,8 @@
 use laravel::testing::prelude::*;
-use serde_json::{Value, json};
 
-fn admin() -> Value {
-    json!({"pear":{"user_id":1,"permissions":[]}})
-}
-
-async fn create(app: &Application, resource: &str, label: &str) {
+async fn create(app: &Application, admin: &app::models::User, resource: &str, label: &str) {
     let prefix = format!("/system/dict/{resource}");
-    let form = app.get("/system/dict/dictType/add").with_session(admin()).await;
+    let form = app.get("/system/dict/dictType/add").acting_as(admin).await;
     form.assert_ok();
     let html = form.text();
     let token = html
@@ -22,6 +17,7 @@ async fn create(app: &Application, resource: &str, label: &str) {
         _ => json!({"_token":token,"typeCode":"test-sequence","dataLabel":label,"dataValue":label,"enable":"1"}),
     };
     app.post(format!("{prefix}/save"))
+        .acting_as(admin)
         .with_cookies_from(&form)
         .json(payload)
         .await
@@ -29,10 +25,10 @@ async fn create(app: &Application, resource: &str, label: &str) {
         .assert_json_path("success", true);
 }
 
-async fn ids(app: &Application, resource: &str) -> Vec<i64> {
+async fn ids(app: &Application, admin: &app::models::User, resource: &str) -> Vec<i64> {
     let result = app
         .get(format!("/system/dict/{resource}/data?typeCode=test-sequence&limit=90"))
-        .with_session(admin())
+        .acting_as(admin)
         .await;
     result.assert_ok();
     result.json()["data"]
@@ -51,27 +47,28 @@ async fn ids(app: &Application, resource: &str) -> Vec<i64> {
         .collect()
 }
 
-async fn delete(app: &Application, resource: &str, id: i64) {
+async fn delete(app: &Application, admin: &app::models::User, resource: &str, id: i64) {
     app.delete(format!("/system/dict/{resource}/remove/{id}"))
-        .with_session(admin())
+        .acting_as(admin)
         .await
         .assert_json_path("success", true);
 }
 
 #[laravel::test]
 async fn dictionary_ids_use_the_highest_existing_row_and_serialize_concurrent_creates(app: Application) {
+    let admin = app::testing::root_user().await.unwrap();
     for resource in ["dictType", "dictData"] {
         tokio::join!(
-            create(&app, resource, "first"),
-            create(&app, resource, "second"),
-            create(&app, resource, "third")
+            create(&app, &admin, resource, "first"),
+            create(&app, &admin, resource, "second"),
+            create(&app, &admin, resource, "third")
         );
-        assert_eq!(ids(&app, resource).await, [1, 2, 3]);
-        delete(&app, resource, 2).await;
-        create(&app, resource, "fourth").await;
-        assert_eq!(ids(&app, resource).await, [1, 3, 4]);
-        delete(&app, resource, 4).await;
-        create(&app, resource, "replacement").await;
-        assert_eq!(ids(&app, resource).await, [1, 3, 4]);
+        assert_eq!(ids(&app, &admin, resource).await, [1, 2, 3]);
+        delete(&app, &admin, resource, 2).await;
+        create(&app, &admin, resource, "fourth").await;
+        assert_eq!(ids(&app, &admin, resource).await, [1, 3, 4]);
+        delete(&app, &admin, resource, 4).await;
+        create(&app, &admin, resource, "replacement").await;
+        assert_eq!(ids(&app, &admin, resource).await, [1, 3, 4]);
     }
 }

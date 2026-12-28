@@ -43,9 +43,10 @@ pub(super) fn core(root: &Path) -> Result<()> {
         root,
         "resources/js/pages/PearLogin.tsx",
         &[
+            ("interface LoginProps {", "interface LoginProps {\n    name: string;", 1),
             (
-                "function PearLogin()",
-                "function PearLogin({ name }: { name: string })",
+                "function PearLogin({ loginOptions",
+                "function PearLogin({ name, loginOptions",
                 1,
             ),
             (r#"<Head title="登录" />"#, "<Head title={name} />", 1),

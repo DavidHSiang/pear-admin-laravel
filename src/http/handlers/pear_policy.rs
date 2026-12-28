@@ -17,6 +17,9 @@ const fn theme(login: bool, permission: Option<&'static str>) -> Policy {
 
 // Route policies follow the decorators of the pinned Pear Admin release.
 pub const ROUTES: &[(&str, &str, Policy)] = &[
+    ("GET", "/system/dashboard", theme(true, None)),
+    ("GET", "/frontend/theme/current.js", theme(false, None)),
+    ("GET", "/frontend/theme/current.json", theme(false, None)),
     ("GET", "/system/theme/current.js", theme(false, None)),
     ("GET", "/system/theme/current.json", theme(false, None)),
     ("GET", "/system/theme/image/<digest>", theme(false, None)),

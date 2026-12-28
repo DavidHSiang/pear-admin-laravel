@@ -3,21 +3,18 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-fn admin() -> Value {
-    json!({"pear": {"user_id": 1, "permissions": []}})
-}
-
 #[laravel::test]
 async fn account_and_department_changes_survive_refresh(app: Application) {
+    let admin = app::testing::root_user().await.unwrap();
     app.post("/system/dept/save")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(json!({
             "parentId":1,"deptName":"验收部门","sort":"3","status":"1","leader":"验收负责人"
         }))
         .await
         .assert_ok()
         .assert_json(json!({"success":true,"msg":"添加部门成功"}));
-    let tree = app.get("/system/dept/tree").with_session(admin()).await;
+    let tree = app.get("/system/dept/tree").acting_as(&admin).await;
     let tree = tree.json();
     let dept_id = tree["data"]
         .as_array()
@@ -30,73 +27,136 @@ async fn account_and_department_changes_survive_refresh(app: Application) {
 
     let account = json!({"username":"parity-worker","realName":"验收成员","password":"test-local-only","deptId":dept_id,"roleIds":"2"});
     app.post("/system/user/save")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(&account)
         .await
         .assert_ok()
         .assert_json_path("success", true);
     app.post("/system/user/save")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(&account)
         .await
         .assert_json_path("msg", "用户已经存在");
     let result = app
         .get("/system/user/data?username=parity-worker")
-        .with_session(admin())
+        .acting_as(&admin)
         .await;
     result.assert_json(json!({"count":1,"limit":10,"data":[{"username":"parity-worker","dept_name":"验收部门"}]}));
     let user_id = result.json()["data"][0]["id"].as_i64().unwrap();
     app.get(format!("/system/user/edit/{user_id}"))
-        .with_session(admin())
+        .acting_as(&admin)
         .await
         .assert_ok()
         .assert_see("验收成员");
 
     app.put("/system/user/update")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(json!({"userId":user_id,"username":"parity-worker","realName":"已编辑","deptId":dept_id,"roleIds":""}))
         .await
-        .assert_json_path("msg", "更新成功");
-    let roles = db::query!("SELECT count(*) FROM admin_user_role WHERE user_id={user_id}")
+        .assert_json_path("success", false);
+    let account_id = db::query!("SELECT account_id FROM admin_user WHERE id={user_id} AND password_hash IS NULL")
         .scalar::<i64>()
         .await
+        .unwrap()
         .unwrap();
-    assert_eq!(roles, Some(0));
-    app.put("/system/user/disable")
-        .with_session(admin())
-        .json(json!({"userId":user_id}))
+    app.assert_database_has("users", json!({"id":account_id,"name":"验收成员"}))
+        .await;
+    app.assert_database_has("admin_user_role", json!({"user_id":user_id,"role_id":2}))
+        .await;
+    let mut update = account;
+    update.as_object_mut().unwrap().remove("password");
+    update["userId"] = json!(user_id);
+    update["realName"] = json!("已编辑");
+    update["username"] = json!("changed-login");
+    app.put("/system/user/update")
+        .acting_as(&admin)
+        .json(&update)
         .await
-        .assert_json_path("msg", "禁用成功");
+        .assert_json_path("success", false);
+    update["username"] = json!("parity-worker");
+    app.put("/system/user/update")
+        .acting_as(&admin)
+        .json(&update)
+        .await
+        .assert_json_path("success", true);
+    for action in ["disable", "enable"] {
+        app.put(format!("/system/user/{action}"))
+            .acting_as(&admin)
+            .json(json!({"userId":user_id}))
+            .await
+            .assert_json_path("success", false);
+    }
+    app.delete(format!("/system/user/remove/{user_id}"))
+        .acting_as(&admin)
+        .await
+        .assert_json_path("success", false);
     app.delete("/system/dept/batchRemove")
-        .with_session(admin())
+        .acting_as(&admin)
         .header("content-type", "application/x-www-form-urlencoded")
         .body(format!("ids%5B%5D={dept_id}&ids%5B%5D=no"))
         .await
         .assert_json_path("msg", "参数提供错误");
     app.delete("/system/dept/batchRemove")
-        .with_session(admin())
+        .acting_as(&admin)
         .header("content-type", "application/x-www-form-urlencoded")
         .body(format!("ids%5B%5D={dept_id}"))
         .await
         .assert_json_path("msg", "删除部门成功");
     app.get("/system/user/data?username=parity-worker")
-        .with_session(admin())
+        .acting_as(&admin)
         .await
-        .assert_json(json!({"count":1,"data":[{"dept_name":null,"realname":"已编辑","enable":0}]}));
-    app.delete(format!("/system/user/remove/{user_id}"))
-        .with_session(admin())
+        .assert_json(json!({"count":1,"data":[{"dept_name":null,"realname":"已编辑","enable":1}]}));
+}
+
+#[laravel::test]
+async fn legacy_crud_still_manages_unclaimed_profiles(app: Application) {
+    let admin = app::testing::root_user().await.unwrap();
+    db::query!("INSERT INTO admin_user(username,realname,enable) VALUES('unclaimed','旧账号',1)")
+        .insert()
+        .await
+        .unwrap();
+    let id = db::query!("SELECT id FROM admin_user WHERE username='unclaimed'")
+        .scalar::<i64>()
+        .await
+        .unwrap()
+        .unwrap();
+    db::query!("INSERT INTO admin_user_role(user_id,role_id) VALUES({id},2)")
+        .insert()
+        .await
+        .unwrap();
+    app.put("/system/user/update")
+        .acting_as(&admin)
+        .json(json!({"userId":id,"username":"legacy-worker","realName":"已编辑","roleIds":""}))
+        .await
+        .assert_json_path("msg", "更新成功");
+    app.assert_database_missing("admin_user_role", json!({"user_id":id}))
+        .await;
+    for (action, enabled) in [("disable", 0), ("enable", 1)] {
+        app.put(format!("/system/user/{action}"))
+            .acting_as(&admin)
+            .json(json!({"userId":id}))
+            .await
+            .assert_json_path("success", true);
+        app.get("/system/user/data?username=legacy-worker")
+            .acting_as(&admin)
+            .await
+            .assert_json(json!({"count":1,"data":[{"realname":"已编辑","enable":enabled}]}));
+    }
+    app.delete(format!("/system/user/remove/{id}"))
+        .acting_as(&admin)
         .await
         .assert_json_path("success", true);
-    app.get("/system/user/data?username=parity-worker")
-        .with_session(admin())
+    app.get("/system/user/data?username=legacy-worker")
+        .acting_as(&admin)
         .await
         .assert_json_path("count", 0);
 }
 
 #[laravel::test]
 async fn grants_reflect_current_relationships_and_empty_selection(app: Application) {
+    let admin = app::testing::root_user().await.unwrap();
     app.post("/system/role/save")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(json!({
             "roleName":"验收角色","roleCode":"parity-role","sort":"1","enable":"1","details":"验收"
         }))
@@ -105,20 +165,20 @@ async fn grants_reflect_current_relationships_and_empty_selection(app: Applicati
         .assert_json_path("success", true);
     let response = app
         .get("/system/role/data?roleCode=parity-role")
-        .with_session(admin())
+        .acting_as(&admin)
         .await;
     response.assert_json_path("count", 1);
     let id = response.json()["data"][0]["id"].as_i64().unwrap();
 
     let save = app
         .put("/system/role/saveRolePower")
-        .with_session(admin())
+        .acting_as(&admin)
         .form([("roleId", id.to_string()), ("powerIds", "1,3".to_owned())])
         .await;
     save.assert_json_path("msg", "授权成功");
     let response = app
         .get(format!("/system/role/getRolePower/{id}"))
-        .with_session(admin())
+        .acting_as(&admin)
         .await;
     let json = response.json();
     let checked: Vec<&str> = json["data"]
@@ -130,7 +190,7 @@ async fn grants_reflect_current_relationships_and_empty_selection(app: Applicati
         .collect();
     assert_eq!(checked, vec!["1", "3"]);
     app.put("/system/role/saveRolePower")
-        .with_session(admin())
+        .acting_as(&admin)
         .form([("roleId", id.to_string()), ("powerIds", String::new())])
         .await
         .assert_json_path("success", true);
@@ -152,7 +212,7 @@ enum Change {
 }
 
 #[laravel::test]
-async fn role_changes_match_flask_before_and_after_relogin(app: Application) {
+async fn roles_take_effect_immediately_and_frontend_sessions_cannot_gain_access(app: Application) {
     use Change::{Grant, Power, Role};
 
     let reference: Value = serde_json::from_str(include_str!("../docs/reference/relogin.json")).unwrap();
@@ -218,12 +278,27 @@ async fn role_changes_match_flask_before_and_after_relogin(app: Application) {
         };
         let checked = read_grants(&app, &admin, id, ids, disabled).await;
         assert_eq!(step["checked"], checked, "{label}");
-        let current = observe(&app, &admin, &member, MEMBER, &format!("f06-{index:02}-current")).await;
-        assert_eq!(step["current"], current, "{label} current");
+        // Menu and page checks now use live grants. The legacy role editor is owner-only.
+        let mut expected = step["fresh"].clone();
+        expected["success"] = json!(false);
+        expected["message"] = json!("权限不足!");
+        expected["writes"] = json!(0);
+        let current_code = format!("f06-{index:02}-current");
+        if matches!(label, "disable-role" | "enable-role") {
+            assert_frontend_only(&app, &admin, &member, &current_code).await;
+        } else {
+            let current = observe(&app, &admin, &member, MEMBER, &current_code).await;
+            assert_eq!(expected, current, "{label} current");
+        }
         logout(&app, &member).await;
         member = login(&app, MEMBER, TEST_PASSWORD, label).await;
-        let fresh = observe(&app, &admin, &member, MEMBER, &format!("f06-{index:02}-fresh")).await;
-        assert_eq!(step["fresh"], fresh, "{label} fresh");
+        let fresh_code = format!("f06-{index:02}-fresh");
+        if label == "disable-role" {
+            assert_frontend_only(&app, &admin, &member, &fresh_code).await;
+        } else {
+            let fresh = observe(&app, &admin, &member, MEMBER, &fresh_code).await;
+            assert_eq!(expected, fresh, "{label} fresh");
+        }
     }
     create_account(&app, &admin, "f06-none", "").await;
     let unassigned = login(&app, "f06-none", TEST_PASSWORD, "unassigned").await;
@@ -262,8 +337,23 @@ async fn role_changes_match_flask_before_and_after_relogin(app: Application) {
             .retain(|id| ids.contains(&id.as_i64().unwrap()));
     }
     assert_eq!(expected, control);
-    let none = observe(&app, &admin, &unassigned, "f06-none", "f06-control-none").await;
-    assert_eq!(reference["unassigned"], none);
+    assert_frontend_only(&app, &admin, &unassigned, "f06-control-none").await;
+}
+
+async fn assert_frontend_only(app: &Application, admin: &TestResponse, member: &TestResponse, code: &str) {
+    for path in [
+        "/system/user/center",
+        "/system/rights/menu",
+        "/system/role/",
+        "/system/role/data",
+    ] {
+        app.get(path).with_cookies_from(member).await.assert_forbidden();
+    }
+    save_role(app, member, code)
+        .await
+        .assert_forbidden()
+        .assert_json_path("success", false);
+    assert_eq!(roles(app, admin, code).await["count"], 0);
 }
 
 async fn login(app: &Application, name: &str, password: &str, challenge: &str) -> TestResponse {
@@ -419,25 +509,26 @@ async fn observe(app: &Application, admin: &TestResponse, session: &TestResponse
 
 #[laravel::test]
 async fn personal_profile_uses_current_session_and_checks_old_password(app: Application) {
-    let profile = app.get("/system/user/center").with_session(admin()).await;
+    let admin = app::testing::root_user().await.unwrap();
+    let profile = app.get("/system/user/center").acting_as(&admin).await;
     profile.assert_ok().assert_see("admin");
     app.put("/system/user/updateInfo")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(json!({"realName":"个人资料测试","details":"更新后可见"}))
         .await
         .assert_json_path("msg", "更新成功");
     app.get("/system/user/center")
-        .with_session(admin())
+        .acting_as(&admin)
         .await
         .assert_see("个人资料测试")
         .assert_see("更新后可见");
     app.put("/system/user/editPassword")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(json!({"oldPassword":"invalid","newPassword":"new-value","confirmPassword":"mismatch"}))
         .await
         .assert_json_path("msg", "两次密码不一样");
     app.put("/system/user/editPassword")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(json!({"oldPassword":"invalid","newPassword":"new-value","confirmPassword":"new-value"}))
         .await
         .assert_json_path("msg", "旧密码错误");

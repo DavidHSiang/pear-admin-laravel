@@ -16,15 +16,17 @@ pub(super) fn changes() -> Result<BTreeMap<String, Delta>> {
     Ok(serde_json::from_str(include_str!("theme.delta"))?)
 }
 
-pub(super) fn install(core: &Path, overlay: BTreeMap<String, Delta>, checkout: bool, all: bool) -> Result<()> {
+pub(super) fn install(root: &Path, overlay: BTreeMap<String, Delta>, checkout: bool, all: bool) -> Result<()> {
+    let core = &root.join("core");
     for (name, delta) in overlay {
-        if !all && !department::source(&name) {
+        let plugin = name.starts_with("plugins/");
+        if !plugin && !all && !department::source(&name) {
             continue;
         }
         ensure!(Path::new(&name)
             .components()
             .all(|part| matches!(part, std::path::Component::Normal(_))));
-        let path = core.join(&name);
+        let path = if plugin { root } else { core }.join(&name);
         let existing = entries().any(|(_, file)| file == name);
         if checkout && existing {
             continue;
@@ -38,20 +40,20 @@ pub(super) fn install(core: &Path, overlay: BTreeMap<String, Delta>, checkout: b
         for (start, count, insert) in delta.changes.iter().rev() {
             ensure!(
                 *start <= lines.len() && *count <= lines.len() - start,
-                "主题模板增量不匹配 {name}"
+                "模板增量不匹配 {name}"
             );
             lines.splice(*start..*start + count, [insert.as_str()]);
         }
         let content = lines.concat();
         ensure!(
             hex::encode(Sha256::digest(&content)) == delta.sha256,
-            "主题模板校验失败 {name}"
+            "模板校验失败 {name}"
         );
         #[cfg(all(test, pear_checkout))]
         if !existing {
             ensure!(
                 fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(&name))? == content,
-                "请重新同步主题模板 {name}"
+                "请重新同步模板 {name}"
             );
         }
         fs::create_dir_all(path.parent().unwrap())?;

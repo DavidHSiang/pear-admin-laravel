@@ -24,7 +24,7 @@ v2.1 将脚手架迁移到 Rust。创建项目时可选择需要的功能，生�
 
 标签 `v1.0` 对应首个验收版本，功能和界面以 [Pear Admin Flask](https://gitee.com/lunarlanding/pear-admin-flask) 的 [`master@97eda740`](https://gitee.com/lunarlanding/pear-admin-flask/blob/97eda740fee635740f145757a6ced9488f9e6174/README.md) 为参照。
 
-开发版支持[主题插件](#主题插件)。管理员可上传主题 ZIP、切换登录页和菜单布局，预览后全站启用，也可恢复上一版本。现有 v2.2.3 用户请先阅读[旧工程升级说明](docs/themes.md#升级旧工程)。
+开发版支持[主题插件](#主题插件)。管理员可以分别设置前台和后台，也可以一次应用全站主题。两个范围分别保留回退记录。现有 v2.2.3 用户请先阅读[旧工程升级说明](docs/themes.md#升级旧工程)。
 
 ## 项目脚手架
 
@@ -48,7 +48,7 @@ v2.1 将脚手架迁移到 Rust。创建项目时可选择需要的功能，生�
 
 **Windows x64** 可用 PowerShell 的 `Get-FileHash .\pear-admin-laravel.exe` 核对 SHA-256。将可执行文件放入已加入用户 PATH 的目录后，在插件目录执行 `pear-admin-laravel login` 和 `pear-admin-laravel plugin publish`。
 
-**Apple 芯片的 Mac** 可在下载目录直接校验并安装。可执行文件已内嵌向导、核心模板和十个插件。
+**Apple 芯片的 Mac** 可在下载目录直接校验并安装。v2.2.3 可执行文件已内嵌向导、核心模板和十个插件。
 
 ```sh
 shasum -a 256 -c pear-admin-laravel-aarch64-apple-darwin.sha256 &&
@@ -128,10 +128,10 @@ pear-admin-laravel init
 本机向导分三步。可以点「上一步」修改配置，已填写的内容和模块选择会保留。只有最后点击「创建项目」才会写入项目目录。
 
 1. **[项目与数据库](docs/scaffold-database.png)**　在「项目设置」中填写项目目录名、系统显示名称和应用端口。再选择 PostgreSQL、SQLite 或 MySQL，按需启用 Redis。点击「下一步」检查目录冲突和配置格式。
-2. **[管理员](docs/scaffold-admin.png)**　设置登录账号，输入至少 8 个字符的密码并再次确认。账号支持中文，最多 64 个字符，不能与内置用户 `test`、`wind` 重名。
+2. **[管理员](docs/scaffold-admin.png)**　设置登录账号，输入至少 8 个字符的密码并再次确认。账号支持中文，最多 64 个字符。新项目只创建这里指定的管理员，保留「管理员」和「普通用户」两个角色供后续分配。
 3. **[插件市场](docs/scaffold-market.png)**　默认仅启用基础功能。按名称、功能或 ID 搜索，按分类筛选，再勾选所需插件。点击「创建项目」时，脚手架会按第一步的数据库下载、校验并安装所选市场插件。「按需启用」组只安装源码，稍后可以手动启用。
 
-> 发行版默认使用十个内置插件。通过 [`--marketplace-url` 或 `PEAR_MARKETPLACE_URL`](#创建项目时勾选) 连接可信的市场后，向导会读取该站点的插件目录，创建项目时只下载勾选的安装包。
+> v2.2.3 发行版默认提供十个内置插件。当前开发版提供九个，图库已拆分为[独立市场插件](#安装独立图库)。通过 [`--marketplace-url` 或 `PEAR_MARKETPLACE_URL`](#创建项目时勾选) 连接可信的市场后，向导会读取该站点的插件目录，创建项目时只下载勾选的安装包。
 
 **项目命名**　项目目录名决定文件夹和 Cargo 包名，默认 `my-admin`，以小写字母开头，最多 64 位，可用小写字母、数字、短横线和下划线。系统显示名称用于登录页、后台页眉和浏览器标签，最多 64 个字符，留空时使用目录名。应用端口用于访问后台，与数据库端口独立。
 
@@ -185,7 +185,6 @@ pear-admin-laravel start
 | --- | --- | --- |
 | 部门管理 | `dept` | 部门树、用户所属部门与按部门筛选 |
 | 数据字典 | `dict` | 字典分类与字典项 |
-| 图片上传 | `photo` | 图片管理与个人头像裁剪 |
 | 邮件管理 | `mail` | 邮件发送、发送记录与本机测试邮箱 |
 | 日志管理 | `log` | 登录记录、操作日志与个人中心登录记录 |
 | 系统监控 | `monitor` | CPU、内存与磁盘信息 |
@@ -193,7 +192,7 @@ pear-admin-laravel start
 
 生成器先写入核心，再复制勾选的插件，生成相应路由注册、页面、数据库迁移、菜单权限、专用依赖和测试。未勾选的插件源码不会进入新工程。生成结果不会复制原仓库的 Git 历史、本地配置、运行数据、GSD 记录或脚手架本身。
 
-选择「全部功能」会安装十个插件。前六项随项目启用，后四项按需启用，保留 v1.0 的默认后台体验。每个工程的启用列表保存在 `plugins/enabled.json`。停用保留源码，卸载将源码备份到工程外并移除注册和发布文件，两种操作都保留已有数据库记录。
+开发版的 `--all` 会安装九个内置插件。前五项随项目启用，后四项按需启用。每个工程的启用列表保存在 `plugins/enabled.json`。停用保留源码，卸载将源码备份到工程外并移除注册和发布文件，两种操作都保留已有数据库记录。
 
 ### 无界面创建
 
@@ -201,7 +200,7 @@ pear-admin-laravel start
 
 ```sh
 pear-admin-laravel init basic-admin --minimal
-pear-admin-laravel init sales-admin --plugins dict,photo,mail --admin-user sales.owner
+pear-admin-laravel init sales-admin --plugins dict,mail --admin-user sales.owner
 pear-admin-laravel init full-admin --all
 ```
 
@@ -242,7 +241,9 @@ pear-admin-laravel start
 
 ### 主题插件
 
-开发版后台内置「系统管理 → 主题管理」。创建向导第三步默认使用梨青，可按需选择市场主题。已有项目支持离线上传 ZIP。安装后先预览，确认时才切换全站外观。
+开发版后台内置「系统管理 → 主题管理」。创建向导第三步可分别选择前台、后台或全站主题。默认前台保持原样，后台使用梨青。已有项目可从主题市场安装，或离线上传 ZIP 后预览。
+
+[青林](examples/themes/theme-grove/) 只改变前台。[潮汐](examples/themes/theme-tide/) 可同时改变前后台，也能只用于其中一端。参见[创建和切换示例](docs/themes.md#选择适用范围)。
 
 从本仓库根目录试用[海盐蓝](examples/themes/theme-sea/)或[暮紫](examples/themes/theme-dusk/)。以下命令构建开发版脚手架，并在新建的 SQLite 项目中启用海盐蓝。
 
@@ -256,7 +257,7 @@ cd sea-admin
 pear-admin-laravel start
 ```
 
-开发自己的主题可用 `pear-admin-laravel plugin init lagoon --kind theme`，在主题目录中运行 `pear-admin-laravel plugin dev --watch`。详见[主题创作、发布与运维](docs/themes.md)和[分阶段实施计划](docs/theme-implementation.md)。
+开发自己的主题可用 `pear-admin-laravel plugin init lagoon --kind theme`，在主题目录中运行 `pear-admin-laravel plugin dev --watch`。详见[主题创作、发布与运维](docs/themes.md)和[前后台主题实施计划](docs/theme-scopes.md)。
 
 ### 独立开发插件
 
@@ -285,6 +286,27 @@ pear-admin-laravel plugin install --git https://github.com/OWNER/article.git --r
 安装后执行 `pear-admin-laravel start`。请只安装已审查的源码，详见[独立开发与分发](docs/plugins.md#独立开发与分发)。
 
 ## 插件市场
+
+### 安装独立图库
+
+开发版已将图库拆到独立项目 `pear-gallery`，保留插件 ID `photo`。内置插件、离线目录和 `--all` 均不包含图库。以下命令适用于支持统一账号和 `Hooks::frontend_link` 的新版宿主及脚手架，待图库 3.0.0 审核上架后可用。
+
+新建项目时，连接官方市场，在向导中选择 PostgreSQL 或 SQLite，再勾选「图库管理」。MySQL 暂无适配包。
+
+```sh
+pear-admin-laravel init my-admin --marketplace-url https://pear.davidhsiang.top/marketplace/
+```
+
+已有兼容项目可在根目录安装并启用，重启后在 `/system/file/` 管理图片和相册。访客图库 `/photos` 默认关闭。
+
+```sh
+pear-admin-laravel plugin install photo --market --enable
+pear-admin-laravel start
+```
+
+`--market` 按项目数据库类型下载并校验公开免费包。可用 `--marketplace-url` 或 `PEAR_MARKETPLACE_URL` 指定可信市场。未找到适配包或已安装同名插件时，命令会停止，不会覆盖文件。
+
+已安装的旧版 `photo` 可继续使用。升级脚手架不会更新已有项目源码。迁移前请备份数据库、`storage/app/pear-photos/` 和插件源码，先在项目副本中确认宿主兼容和新包可用，再用 `pear-admin-laravel plugin uninstall photo` 移除旧版并按上面的步骤安装。按需运行 `pear-admin-laravel artisan admin init` 补齐新增权限，再向相应角色授权。
 
 ### 发布自己的插件
 
@@ -401,14 +423,16 @@ pear-admin-laravel destroy my-admin
 
 管理员可在系统管理中配置主题及业务菜单。个人中心和工作台工具可从顶部导航栏打开。
 
+前后台共用一个本站账号。新用户默认只能访问前台。管理员可在「系统管理 → 账号与后台访问」为指定用户开通后台、调整角色或撤销访问。旧管理员若已有会员账号，请先用会员账号登录，在 `/account/security` 认领旧后台身份。升级前请阅读[统一账号迁移与验收说明](docs/unified-accounts.md)。
+
 | 模块 | 功能 |
 | --- | --- |
 | 登录与工作台 | 图片验证码、自动登录、注销、菜单搜索、多页签、主题切换和消息查看 |
 | 主题管理（开发版） | 主题市场、ZIP 安装、隔离预览、明暗模式、侧栏或顶部导航、应用和回退 |
-| 用户管理、部门管理 | 按部门管理账号，分配角色，启停用户，维护部门层级 |
+| 账号与后台访问 | 查询前台和后台用户、授予或撤销后台角色、停用或恢复账号、查看授权记录 |
+| 用户管理、部门管理 | 维护后台档案、部门归属和部门层级 |
 | 权限管理、角色管理 | 配置菜单和按钮权限，通过权限树向角色授权 |
 | 数据字典 | 维护字典分类及分类下的字典项 |
-| 图片上传 | 上传、预览和删除图片 |
 | 邮件管理 | 向一个或多个收件人发送邮件，按收件人、主题或正文查询记录 |
 | 日志管理 | 查询登录日志和操作日志，查看成功与失败记录 |
 | 系统监控 | 查看本机 CPU、内存、磁盘分区和运行环境。「关闭程序」沿用原版的提示行为，服务继续运行 |
@@ -453,7 +477,8 @@ PEAR_PLUGINS=giftManager,helloworld pear-admin-laravel start
 | 路径 | 内容 |
 | --- | --- |
 | `storage/pear-local/` | 本机配置、实例密钥、项目专用 PostgreSQL 数据目录或 SQLite 文件及日志（`application.log`、`database.log`、`plugin-mail-smtp.log`） |
-| `storage/app/pear-photos/` | 通过后台上传的图片 |
+| `storage/app/pear-photos/` | 独立图库的图片原件，备份时与数据库一同保留 |
+| `storage/app/pear-photo-previews/` | 独立图库可重新生成的缩略图和展示图 |
 | `storage/app/pear-data/` | 基础数据导出的 JSON 文件 |
 
 ## 管理命令

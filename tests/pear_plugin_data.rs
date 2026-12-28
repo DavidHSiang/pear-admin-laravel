@@ -18,14 +18,11 @@ async fn apply(plugin: &str, menu: &str) -> laravel::Result<()> {
     tx.commit().await
 }
 
-fn admin() -> Value {
-    json!({"pear":{"user_id":1,"permissions":[]}})
-}
-
 #[laravel::test]
 async fn menu_install_resolves_id_collisions_and_uninstalled_permissions_are_dormant(
     app: Application,
 ) -> laravel::Result<()> {
+    let admin = app::testing::root_user().await.unwrap();
     apply("inventory", CATALOG).await?;
     let row = db::query!("SELECT id,parent_id FROM admin_power WHERE code='example:inventory:read'")
         .select_one()
@@ -46,18 +43,18 @@ async fn menu_install_resolves_id_collisions_and_uninstalled_permissions_are_dor
     assert!(!hidden.contains(&1) && !hidden.contains(&3));
     assert!(!data::hidden_codes().await?.contains(&String::new()));
 
-    let menu = app.get("/system/rights/menu").with_session(admin()).await;
+    let menu = app.get("/system/rights/menu").acting_as(&admin).await;
     menu.assert_ok();
     assert!(menu.text().contains("system:user:main"));
     assert!(!menu.text().contains("Inventory"));
-    let powers = app.post("/system/power/data").with_session(admin()).await;
+    let powers = app.post("/system/power/data").acting_as(&admin).await;
     powers.assert_ok();
     assert!(!powers.text().contains("Inventory"));
-    let tree = app.get("/system/role/getRolePower/2").with_session(admin()).await;
+    let tree = app.get("/system/role/getRolePower/2").acting_as(&admin).await;
     tree.assert_ok();
     assert!(!tree.text().contains("Inventory"));
     app.put("/system/role/saveRolePower")
-        .with_session(admin())
+        .acting_as(&admin)
         .form([("roleId", "2"), ("powerIds", "1,3")])
         .await
         .assert_json_path("success", true);
@@ -68,7 +65,7 @@ async fn menu_install_resolves_id_collisions_and_uninstalled_permissions_are_dor
         .delete()
         .await?;
     app.put("/system/role/saveRolePower")
-        .with_session(admin())
+        .acting_as(&admin)
         .form([("roleId", "2".to_owned()), ("powerIds", format!("1,3,{id}"))])
         .await
         .assert_json_path("success", true);
@@ -171,6 +168,7 @@ async fn manual_bindings_survive_legacy_restore_and_checked_v2_transfer(app: App
     }
     app.command("admin init --force").await.assert_successful();
     assert!(!data::hidden_power_ids().await?.contains(&98765));
-    app.get("/system/rights/menu").with_session(admin()).await.assert_ok();
+    let admin = app::testing::root_user().await.unwrap();
+    app.get("/system/rights/menu").acting_as(&admin).await.assert_ok();
     Ok(())
 }

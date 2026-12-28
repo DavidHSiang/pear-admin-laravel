@@ -74,7 +74,9 @@ pub fn sync(root: &Path) -> Result<()> {
     enabled(&folder, &plugins)?;
     let marker = root.join("pear-project.json");
     let mut state: State = serde_json::from_slice(&fs::read(&marker)?)?;
-    if root.join("src/theme_store.rs").is_file() {
+    let themes = root.join("src/theme_store.rs").is_file();
+    let accounts = root.join("src/http/handlers/account_access.rs").is_file();
+    if themes || accounts {
         for (id, plugin) in &plugins {
             let menu = plugin.path.join("permissions/menu.json");
             if let Some(contents) = contents(&menu)? {
@@ -87,12 +89,24 @@ pub fn sync(root: &Path) -> Result<()> {
                         .next()
                         .unwrap_or("");
                     let code = power["code"].as_str().unwrap_or("");
-                    ensure!(
-                        !code.starts_with("system:theme:")
-                            && url != "/system/theme"
-                            && !url.starts_with("/system/theme/"),
-                        "插件 {id} 占用系统主题路由或权限，请先调整插件菜单。"
-                    );
+                    if themes {
+                        ensure!(
+                            !code.starts_with("system:theme:")
+                                && url != "/system/theme"
+                                && !url.starts_with("/system/theme/")
+                                && url != "/frontend/theme"
+                                && !url.starts_with("/frontend/theme/"),
+                            "插件 {id} 占用系统主题路由或权限，请先调整插件菜单。"
+                        );
+                    }
+                    if accounts {
+                        ensure!(
+                            !code.starts_with("system:user:access:")
+                                && url != "/system/user/access"
+                                && !url.starts_with("/system/user/access/"),
+                            "插件 {id} 占用用户访问权限路由或权限，请先调整插件菜单。"
+                        );
+                    }
                 }
             }
         }

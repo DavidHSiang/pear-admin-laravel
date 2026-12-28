@@ -63,6 +63,51 @@ fn password_is_private(output: &Output, secret: &str) {
     }
 }
 
+fn unified_accounts(project: &Path) -> Result<()> {
+    let seed: Value = serde_json::from_slice(&fs::read(project.join("resources/pear/seed.json"))?)?;
+    let users = seed["users"].as_array().unwrap();
+    assert_eq!(users.len(), 1);
+    let owner = &users[0];
+    assert_eq!(owner["initial_admin"], true);
+    assert!(owner.get("password_hash").is_none() && owner.get("username").is_none());
+    assert_eq!(owner["role_ids"], serde_json::json!([1]));
+    let default_seeder = fs::read_to_string(project.join("database/seeders/mod.rs"))?;
+    assert!(!default_seeder.contains("test@example.com"));
+    let departments = project.join("plugins/dept/database/seed.json");
+    if departments.exists() {
+        let data: Value = serde_json::from_slice(&fs::read(departments)?)?;
+        assert_eq!(data["assignments"], serde_json::json!({"1":1}));
+    }
+    for path in [
+        "src/accounts.rs",
+        "src/accounts/maintenance.rs",
+        "src/accounts/security.rs",
+        "src/http/handlers/account_access.rs",
+        "resources/views/account/index.html",
+        "resources/views/account/recovery.html",
+        "resources/views/system/user/access.html",
+        "public/static/system/admin/css/account.css",
+        "public/static/system/admin/js/account-access.js",
+        "public/static/system/admin/css/account-access.css",
+        "tests/account_access.rs",
+        "tests/account_security.rs",
+    ] {
+        assert!(project.join(path).is_file(), "{path}");
+    }
+    let migration = fs::read_to_string(project.join("database/migrations/2026_12_28_001001_unified_accounts.rs"))?;
+    assert!(migration.contains(r#""UPDATE admin_user SET is_root=1 WHERE id=1""#));
+    let auth = fs::read_to_string(project.join("src/http/handlers/pear_auth.rs"))?;
+    assert!(!auth.contains("INITIAL_ADMIN_ID") && !auth.contains(r#"user["username"] == "admin""#));
+    let command = fs::read_to_string(project.join("src/console/pear_admin.rs"))?;
+    assert!(command.contains("accounts::restore(") && command.contains("accounts::stamp("));
+    let users = fs::read_to_string(project.join("src/http/handlers/pear_access/users.rs"))?;
+    assert_eq!(users.matches("save_extensions(&mut tx, id, &form)").count(), 3);
+    assert_eq!(users.matches("p.hooks.user_saved").count(), 1);
+    assert!(users.contains("accounts::provision(") && users.contains("accounts::editable("));
+    assert!(!users.contains("UPDATE admin_user SET password_hash="));
+    Ok(())
+}
+
 fn without_departments(project: &Path) -> Result<()> {
     for path in [
         "plugins/dept",
@@ -160,12 +205,29 @@ fn external_password_is_read_from_stdin_and_saved_privately() -> Result<()> {
         assert!(!text.contains(admin_secret) && !text.contains(hash) && !text.contains("运营@example.com"));
     }
     let seed: Value = serde_json::from_slice(&fs::read(project.join("resources/pear/seed.json"))?)?;
-    let owner = &seed["users"][0];
     assert!(seed.get("depts").is_none());
+    unified_accounts(&project)?;
     without_departments(&project)?;
-    assert_eq!(owner["initial_admin"], true);
-    assert!(owner.get("password_hash").is_none() && owner.get("username").is_none());
     no_staging_dirs(work.path())
+}
+
+#[test]
+fn formerly_reserved_sample_names_can_be_configured_as_the_only_owner() -> Result<()> {
+    for name in ["test", "wind"] {
+        let work = workspace()?;
+        let mut child = init(work.path())
+            .args(["--minimal", "--admin-user", name, "--admin-password-stdin"])
+            .stdin(Stdio::piped())
+            .spawn()?;
+        writeln!(child.stdin.take().unwrap(), "owner-test-secret")?;
+        let output = child.wait_with_output()?;
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let project = work.path().join("demo");
+        let admin: Value = serde_json::from_slice(&fs::read(project.join("storage/pear-local/admin.json"))?)?;
+        assert_eq!(admin["username"], name);
+        unified_accounts(&project)?;
+    }
+    Ok(())
 }
 
 #[test]
@@ -179,6 +241,7 @@ fn sqlite_creates_a_file_only_at_runtime_and_installs_portable_plugins() -> Resu
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let project = work.path().join("demo");
     assert!(!project.join("storage/pear-local/local.db").exists());
+    unified_accounts(&project)?;
     without_departments(&project)?;
     assert!(!project.join("plugins/dict").exists());
     let settings: Value = serde_json::from_slice(&fs::read(project.join("storage/pear-local/settings.json"))?)?;
@@ -208,6 +271,9 @@ fn sqlite_creates_a_file_only_at_runtime_and_installs_portable_plugins() -> Resu
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     assert!(project.join("resources/views/system/dept/main.html").is_file());
     assert!(fs::read_to_string(project.join("plugins/dept/src/departments.rs"))?.contains("/system/dept/tree"));
+    let dept = fs::read_to_string(project.join("plugins/dept/src/users.rs"))?;
+    assert!(dept.contains("accounts::editor(id)") && !dept.contains("replace_roles"));
+    unified_accounts(&project)?;
     assert_eq!(
         serde_json::from_slice::<Value>(&fs::read(project.join("plugins/enabled.json"))?)?,
         serde_json::json!(["dept", "dict"])
@@ -247,6 +313,7 @@ fn mysql_and_redis_use_independent_private_credentials() -> Result<()> {
     let output = child.wait_with_output()?;
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     let project = work.path().join("demo");
+    unified_accounts(&project)?;
     let path = project.join("storage/pear-local/settings.json");
     assert_eq!(path.metadata()?.permissions().mode() & 0o777, 0o600);
     let settings: Value = serde_json::from_slice(&fs::read(path)?)?;
@@ -314,4 +381,64 @@ fn concurrent_initializers_cannot_replace_each_other() -> Result<()> {
     assert_eq!(fs::read_to_string(work.path().join("demo/created-by"))?, winner);
     assert!(work.path().join("demo/pear-project.json").is_file());
     no_staging_dirs(work.path())
+}
+
+#[test]
+fn offline_theme_init_applies_whole_site_or_distinct_packages_without_partial_output() -> Result<()> {
+    let temp = workspace()?;
+    let root = temp.path();
+    let cli = env!("CARGO_BIN_EXE_pear-admin-laravel");
+    for (id, target) in [("sand", "admin"), ("sky", "frontend"), ("ocean", "both")] {
+        let created = Command::new(cli)
+            .current_dir(root)
+            .args(["plugin", "init", id, "--kind", "theme", "--target", target])
+            .output()?;
+        assert!(created.status.success(), "{}", String::from_utf8_lossy(&created.stderr));
+        let built = Command::new(cli)
+            .current_dir(root.join(id))
+            .args(["plugin", "build"])
+            .output()?;
+        assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+    }
+    let zip = |id: &str| format!("{id}/dist/{id}-0.1.0.zip");
+    let destination = root.join("demo");
+    for (theme, frontend, expected) in [
+        ("sand", Some("sand"), None),
+        ("sky", Some("ocean"), None),
+        ("sand", Some("sky"), Some(("sand", "sky"))),
+        ("sky", None, Some(("pear", "sky"))),
+        ("ocean", Some("pear"), Some(("ocean", "pear"))),
+        ("ocean", None, Some(("ocean", "ocean"))),
+    ] {
+        let mut cmd = init(root);
+        cmd.args(["--minimal", "--no-marketplace", "--theme", &zip(theme)]);
+        if let Some(id) = frontend {
+            cmd.arg("--frontend-theme")
+                .arg(if id == "pear" { "pear".to_owned() } else { zip(id) });
+        }
+        let output = cmd.output()?;
+        no_staging_dirs(root)?;
+        assert_eq!(
+            output.status.success(),
+            expected.is_some(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let Some((admin, frontend)) = expected else {
+            assert!(!destination.exists());
+            continue;
+        };
+        let list = Command::new(cli)
+            .current_dir(&destination)
+            .args(["theme", "list", "--json"])
+            .output()?;
+        assert!(list.status.success(), "{}", String::from_utf8_lossy(&list.stderr));
+        let summary: Value = serde_json::from_slice(&list.stdout)?;
+        assert_eq!(summary["active"]["id"], admin);
+        assert_eq!(summary["frontend"]["active"]["id"], frontend);
+        assert!(summary["fault"].is_null());
+        assert!(summary["frontend"]["fault"].is_null());
+        fs::remove_dir_all(&destination)?;
+    }
+    Ok(())
 }

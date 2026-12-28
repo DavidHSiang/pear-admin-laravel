@@ -1,3 +1,4 @@
+use laravel::inertia::props;
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
@@ -10,7 +11,13 @@ pub use policies::{Policy, ROUTES, policy};
 pub async fn render(req: &Request, template: &str, mut data: Value) -> laravel::Result<Response> {
     let name = template.trim_end_matches(".html").replace('/', ".");
     if name == "system.login" {
-        return Ok(laravel::inertia::render("PearLogin", ()).into_response());
+        let options = crate::plugins::login_options().await?;
+        let membership = crate::plugins::active().any(|p| p.id == "membership");
+        return Ok(
+            laravel::inertia::render("PearLogin", props! {loginOptions=>options, membership=>membership})
+                .into_response()
+                .with_header("Cache-Control", "private, no-store"),
+        );
     }
     if !data.is_object() {
         data = json!({});

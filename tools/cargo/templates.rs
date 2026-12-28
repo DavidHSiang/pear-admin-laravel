@@ -129,7 +129,7 @@ fn unpack<T: Read + Seek>(reader: T, include_core: bool) -> Result<TempDir> {
     fs::write(root.join("plugins/mail/README.md"), include_str!("templates/mail.md"))?;
     title::plugins(&root.join("plugins"))?;
     let core = root.join("core");
-    theme::install(&core, overlay, !LOCAL.is_empty(), include_core)?;
+    theme::install(root, overlay, !LOCAL.is_empty(), include_core)?;
     department::extract(&core, &root.join("plugins"))?;
     if include_core {
         admin::configure(&core)?;
@@ -187,14 +187,26 @@ mod tests {
             ensure!(hash.len() == 64 && !name.ends_with("/.env") && name != ".env");
         }
         ensure!(paths.contains(".agents/skills/writing-laravel-rust-apps/SKILL.md"));
+        assert!(!paths.iter().any(|name| name.starts_with("plugins/photo/")));
+        assert!(!theme::changes()?.keys().any(|name| name.starts_with("plugins/photo/")));
         if !LOCAL.is_empty() {
             let temp = unpack(Cursor::new(LOCAL), true)?;
             let library = plugins::discover(&temp.path().join("plugins"))?;
-            ensure!(library.len() == 10);
+            assert_eq!(library.len(), 9);
             let enabled = plugins::defaults(&library)?;
-            ensure!(enabled.len() == 6 && enabled.contains("dept"));
+            assert_eq!(
+                enabled,
+                BTreeSet::from(["dept", "dict", "log", "mail", "monitor"].map(String::from))
+            );
             let core = temp.path().join("core");
             ensure!(!core.join("plugins").exists() && !core.join("tools/Cargo.toml").exists());
+            let seed: serde_json::Value = serde_json::from_slice(&fs::read(core.join("resources/pear/seed.json"))?)?;
+            assert_eq!(seed["users"].as_array().unwrap().len(), 1);
+            assert_eq!(seed["users"][0]["initial_admin"], true);
+            assert_eq!(seed["users"][0]["role_ids"], serde_json::json!([1]));
+            let dept = temp.path().join("plugins/dept/database/seed.json");
+            let departments: serde_json::Value = serde_json::from_slice(&fs::read(dept)?)?;
+            assert_eq!(departments["assignments"], serde_json::json!({"1": 1}));
             for (src, name) in [("plugin.toml", "mail.toml"), ("README.md", "mail.md")] {
                 ensure!(
                     fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugins/mail").join(src))?
@@ -202,6 +214,18 @@ mod tests {
                 );
             }
         }
+        Ok(())
+    }
+
+    #[test]
+    #[cfg(pear_checkout)]
+    fn stale_cache_does_not_restore_removed_plugins() -> Result<()> {
+        let mut cache = ZipWriter::new_append(Cursor::new(LOCAL.to_vec()))?;
+        cache.start_file("plugins/photo/plugin.toml", SimpleFileOptions::default())?;
+        cache.write_all(b"[plugin]\nid = \"photo\"\n")?;
+
+        let temp = unpack(cache.finish()?, false)?;
+        assert!(!temp.path().join("plugins/photo").exists());
         Ok(())
     }
 

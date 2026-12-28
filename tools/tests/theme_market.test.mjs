@@ -33,9 +33,12 @@ test('theme CLI, live preview, market review, distribution and restricted access
         mkdirSync(join(project, 'src'), { recursive: true });
         writeFileSync(join(project, 'pear-project.json'), '{"format":2}');
         writeFileSync(join(project, 'src/lib.rs'), '// test host');
-        writeFileSync(join(project, 'src/theme_store.rs'), '// test host');
-        const catalog = async () => {
-            const response = await fetch(env.PEAR_MARKETPLACE_URL + 'themes.json', {
+        writeFileSync(
+            join(project, 'src/theme_store.rs'),
+            readFileSync(resolve(import.meta.dirname, '../cargo/theme_store.rs')),
+        );
+        const catalog = async (file = 'themes.json') => {
+            const response = await fetch(env.PEAR_MARKETPLACE_URL + file, {
                 redirect: 'error',
             });
             assert.equal(response.status, 200);
@@ -50,7 +53,9 @@ test('theme CLI, live preview, market review, distribution and restricted access
         const key = 'lagoon';
         const free = join(root, key);
         call(root, ['plugin', 'init', key, '--kind', 'theme']);
-        const preview = spawn(cli, ['plugin', 'dev', '--watch', '--no-open'], { cwd: free, env });
+        const site = join(root, 'lagoonsite');
+        call(root, ['plugin', 'init', 'lagoonsite', '--kind', 'theme', '--target', 'both']);
+        const preview = spawn(cli, ['plugin', 'dev', '--watch', '--no-open'], { cwd: site, env });
         const page = await market.pageFor();
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
@@ -68,7 +73,7 @@ test('theme CLI, live preview, market review, distribution and restricted access
                 await button(page, control).click();
             const selected = await sample.getAttribute('aria-label');
             assert.match(selected, /深色窄屏/);
-            const path = join(free, 'theme.json');
+            const path = join(site, 'theme.json');
             const data = JSON.parse(readFileSync(path));
             writeFileSync(path, '{');
             await page.locator('output').filter({ hasText: '保留上次预览' }).waitFor();
@@ -76,6 +81,11 @@ test('theme CLI, live preview, market review, distribution and restricted access
             writeFileSync(path, JSON.stringify(data));
             await page.locator('.sample[style*="--radius: 12px"]').waitFor();
             assert.equal(await sample.getAttribute('aria-label'), selected);
+            const scope = page.getByRole('combobox', { name: '预览范围' });
+            await scope.selectOption('frontend');
+            for (const view of ['home', 'list', 'detail']) await page.locator('[data-page="' + view + '"]').click();
+            await scope.selectOption('admin');
+            await button(page, '用户管理').click();
             assert.deepEqual(errors, []);
         } finally {
             await page.close();
@@ -112,26 +122,49 @@ test('theme CLI, live preview, market review, distribution and restricted access
         call(project, ['plugin', 'install', '--path', file]);
         call(project, ['theme', 'use', key]);
         assert.equal(JSON.parse(call(project, ['theme', 'list', '--json'])).active.id, key);
+        assert.match(call(site, publish), /已提交审核/);
+        await approve(reviewer, 'lagoonsite');
+        assert.deepEqual(await catalog(), entries);
+        const combined = await catalog('themes-v2.json');
+        assert.equal(combined.find((item) => item.id === key).target, 'admin');
+        const whole = combined.find((item) => item.id === 'lagoonsite');
+        assert.equal(whole.target, 'both');
+        const siteRes = await fetch(env.PEAR_MARKETPLACE_URL + whole.file, { redirect: 'error' });
+        assert.equal(siteRes.status, 200);
+        const siteBytes = Buffer.from(await siteRes.arrayBuffer());
+        assert.equal(sha256(siteBytes), whole.sha256);
+        const siteFile = join(root, 'site.zip');
+        writeFileSync(siteFile, siteBytes);
+        call(project, ['plugin', 'install', '--path', siteFile, '--enable']);
+        const list = () => JSON.parse(call(project, ['theme', 'list', '--json']));
+        assert.equal(list().frontend.active.id, 'lagoonsite');
+        assert.equal(list().active.id, 'lagoonsite');
+        call(project, ['theme', 'rollback']);
+        assert.equal(list().active.id, key);
+        assert.equal(list().frontend.active.id, 'lagoonsite');
         run(
             market.binary,
             ['marketplace:role', String(account.id), 'official', '--actor', 'local-admin', '--reason', '主题发布联调'],
             { cwd: market.cwd, env: market.service },
         );
-        for (const id of ['personaltheme', 'officialtheme']) call(root, ['plugin', 'init', id, '--kind', 'theme']);
+        call(root, ['plugin', 'init', 'personaltheme', '--kind', 'theme', '--target', 'frontend']);
+        call(root, ['plugin', 'init', 'officialtheme', '--kind', 'theme']);
         assert.match(call(join(root, 'personaltheme'), [...publish, '--access', 'private']), /已存入个人插件库/);
         call(root, ['plugin', 'download', 'personaltheme']);
         const saved = join(root, 'personaltheme-0.1.0.zip');
         assert.deepEqual(readFileSync(saved), readFileSync(join(root, 'personaltheme/dist/personaltheme-0.1.0.zip')));
         call(project, ['plugin', 'install', '--path', saved, '--enable']);
-        assert.equal(JSON.parse(call(project, ['theme', 'list', '--json'])).active.id, 'personaltheme');
-        call(project, ['theme', 'rollback']);
-        assert.equal(JSON.parse(call(project, ['theme', 'list', '--json'])).active.id, key);
+        assert.equal(list().frontend.active.id, 'personaltheme');
+        assert.equal(list().active.id, key);
+        call(project, ['theme', 'rollback', '--target', 'frontend']);
+        assert.equal(list().frontend.active.id, 'lagoonsite');
         assert.match(
             call(join(root, 'officialtheme'), [...publish, '--access', 'paid', '--price', '12.09']),
             /已提交审核/,
         );
         await approve(reviewer, 'officialtheme');
         assert.deepEqual(await catalog(), entries);
+        assert.deepEqual(await catalog('themes-v2.json'), combined);
         const legacy = await fetch(env.PEAR_MARKETPLACE_URL + 'catalog.json');
         assert.equal(legacy.status, 200);
         assert.doesNotMatch(await legacy.text(), /lagoon|personaltheme|officialtheme/);

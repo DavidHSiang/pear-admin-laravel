@@ -12,14 +12,12 @@ mod package_003_log;
 mod package_004_marketplace;
 #[path = "monitor/src/mod.rs"]
 mod package_005_monitor;
-#[path = "photo/src/mod.rs"]
-mod package_006_photo;
 #[path = "replacePage/src/mod.rs"]
-mod package_007_replacepage;
+mod package_006_replacepage;
 #[path = "mail/src/mod.rs"]
-mod package_008_mail;
+mod package_007_mail;
 #[path = "realip/src/mod.rs"]
-mod package_009_realip;
+mod package_008_realip;
 
 pub static INSTALLED: &[Plugin] = &[
     Plugin {
@@ -77,22 +75,13 @@ pub static INSTALLED: &[Plugin] = &[
         hooks: package_005_monitor::HOOKS,
     },
     Plugin {
-        id: "photo",
-        default_enabled: true,
-        required: &[],
-        menu: Some(include_str!("photo/permissions/menu.json")),
-        profile_panel: None,
-        profile_script: Some("plugins.photo.profile_script"),
-        hooks: package_006_photo::HOOKS,
-    },
-    Plugin {
         id: "replacePage",
         default_enabled: false,
         required: &[],
         menu: None,
         profile_panel: None,
         profile_script: None,
-        hooks: package_007_replacepage::HOOKS,
+        hooks: package_006_replacepage::HOOKS,
     },
     Plugin {
         id: "mail",
@@ -101,7 +90,7 @@ pub static INSTALLED: &[Plugin] = &[
         menu: Some(include_str!("mail/permissions/menu.json")),
         profile_panel: None,
         profile_script: None,
-        hooks: package_008_mail::HOOKS,
+        hooks: package_007_mail::HOOKS,
     },
     Plugin {
         id: "realip",
@@ -110,6 +99,6 @@ pub static INSTALLED: &[Plugin] = &[
         menu: None,
         profile_panel: None,
         profile_script: None,
-        hooks: package_009_realip::HOOKS,
+        hooks: package_008_realip::HOOKS,
     },
 ];

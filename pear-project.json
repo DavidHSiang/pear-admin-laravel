@@ -2,7 +2,6 @@
     "format": 2,
     "files": {
         "database/migrations/2026_12_15_000001_create_dict_tables.rs": "044c0d465a33b6ae10ec3a97ead7b9d5a56659f2abb0543ed0b9a594aa2cf1e9",
-        "database/migrations/2026_12_15_000002_create_photo_tables.rs": "bc445936edae14256acf1eb375b936e4cb859370f761952c96d178b9d2ad6498",
         "database/migrations/2026_12_15_000003_create_mail_tables.rs": "b85957fcc1a63db7fce0022ba30f84ac2f46e3f9463b247391ffc9445fb19bf2",
         "database/migrations/2026_12_15_000004_create_log_tables.rs": "9b2fcaf7c875d85b7c7e361db4eb80890b51c1f0c891789cd7e2e39ebee6e3f7",
         "database/migrations/2026_12_15_000006_create_giftmanager_tables.rs": "3cc8e3cd0b988bc4857b6888d9af5cf7dad422011b9f0f66cc6c9e24ec32e7c3",
@@ -12,8 +11,7 @@
         "database/migrations/2026_12_16_000000_plugin_mail_menu.rs": "91fc8c3c462424b27df3e3f204150302ab0d68dc3be79c77628b406d46f448c9",
         "database/migrations/2026_12_16_000000_plugin_marketplace_menu.rs": "496b6a2dd227d5537c4cab3e21c560def542e143b4a6c04cda5cfd8fa3ed273c",
         "database/migrations/2026_12_16_000000_plugin_monitor_menu.rs": "771fa7a84c6cf60aca05f67a9e538afa06fd2d412a87bb8cb66ce012c12a3fa7",
-        "database/migrations/2026_12_16_000000_plugin_photo_menu.rs": "e8befded226453cebd20ae1bccf18217f3addb173a9afaa33824ef6ef3bf6743",
-        "plugins/mod.rs": "b73efc00862fdf168ad934576d392c5804ff835d450bfe16f46c03d191d1d6c5",
+        "plugins/mod.rs": "20d8725be0124aa3342ef34620ee0808f0024eac2b70e5a41e1735348640051c",
         "public/static/index/css/load.css": "24930a5b7d037c0d3dd481cbecf97424e4939644834f7a0ab28eed8c867add0f",
         "public/static/index/css/main.css": "bbebe92d10d0b4d7e7f8c8f9f43464eb36cfd4afd2b2742e53df3c0dfc43d850",
         "public/static/index/font/demo.css": "654cb16861f47d9bdbefbad2badb2cbbbeab2ccba2a1883ea795d9b53811fc69",
@@ -213,16 +211,8 @@
         "public/static/system/admin/data/dictType.json": "89359af960d2d21acb19bf17ed40d248a8565568a62048d242819e631c8d5322",
         "public/static/system/admin/data/loginLog.json": "76606298f897e2cc65792fcf6adbfc2d0431df7b908f0ccdd6c68fcb7e2e4fd8",
         "public/static/system/admin/data/operateLog.json": "fa7607e4b6fb589daf40368189fc19efb37f6e1332fe82da1212f82f260b752f",
-        "public/static/system/component/pear/css/module/cropper.css": "17ae861996e566984da0126536762f76d0ef8ad8f2a0de7b8247cdb141da00da",
-        "public/static/system/component/pear/module/cropper.js": "aca4da2918cfd81c71fdf8edc4b94f35c95e53b8b8c15b4025c6134b00c45ffb",
-        "public/static/upload/1617291580000.jpg": "c0e0bf448eaac15e3babe2f8bf9fbc653bc709d24b605a13170682129d1a43a5",
-        "public/static/upload/1617291580000_1.jpg": "c0e0bf448eaac15e3babe2f8bf9fbc653bc709d24b605a13170682129d1a43a5",
-        "public/static/upload/5265086_ncstmkg_1594316803.png": "b3219b54884282502f56d14b3b2c94a1f0d8233e4d8c1fe6bd374b0abe9e03e1",
-        "public/static/upload/6958819_pear-admin_1607443454.png": "faff4210a0c4ce24904ba722cb2e5fa2598a1e1fb384a9f4003e4b887dd4cc22",
-        "public/static/upload/6958819_pear-admin_1607443454_1.png": "faff4210a0c4ce24904ba722cb2e5fa2598a1e1fb384a9f4003e4b887dd4cc22",
         "resources/views/helloworld_index.html": "faba18df3e3a3e3b4d6bc36d319bc39c636ba1fe3cdcbfe81b4323f38bda1f9a",
         "resources/views/plugins/log/profile_panel.html": "a0f5ffb40766132dfa9832ed7aac19f1e139de57e13bb25912909d1f3837f91d",
-        "resources/views/plugins/photo/profile_script.html": "43a7a6cf433ff38f728306b679e540d24c878afac17ffdc4a33b98245427dea2",
         "resources/views/replacePage_index.html": "f80e01874cf8e37887baae0132d85aef1867b72a854fccbe873802180a490391",
         "resources/views/system/admin_log/main.html": "452c10c4e52476815f00e118bb43f7a7499c2529b704fdddb742d235248fcd15",
         "resources/views/system/dict/add.html": "2d16ab381a8c680cdc6b7056da551b1a25b5fe402ec8ae4a69481d798bcc02e6",
@@ -236,10 +226,7 @@
         "resources/views/system/mail/add.html": "d8cb1305cc164ea4c00a86c75bf90fc5d77b94de5cdfe350c77f7f1baf983e1e",
         "resources/views/system/mail/main.html": "823a0005faf0497e2227ff200ee79adca0b5e96a9e11e4825362fb0c0d26486a",
         "resources/views/system/monitor.html": "ccdcf1c70446e6bfc055fe3835d0d81d168362dfd544c877a5d241add5607e1a",
-        "resources/views/system/photo/photo.html": "2c5d65e4aa56b5859e675ae87215c6e3f75d560c486722014006225826d1f243",
-        "resources/views/system/photo/photo_add.html": "cf2ffe4aa36e42ab72d5357d797b941f0be6eea49cb3643e04966f39d0658764",
-        "resources/views/system/user/profile.html": "80cac3d7e175e7dbd432bf1659b057b464df30080cf2c4a4546c6cc1a4ea7709",
-        "tests/pear_packages.rs": "206de59220728a879ae20c31b7157fbdf3790b918de037c441ac407fae1e2e2f"
+        "tests/pear_packages.rs": "a69b9de279bce0e12966cd5c6b5e7b4a15f1fa92a559b17728eb3de4a94cbdd6"
     },
-    "dependencies_sha256": "22d8641bb0d1622f23f43f7efc07de8ef6ad657d999e1b6262ee89b55545c1bd"
+    "dependencies_sha256": "e8045dc5da7e51b7f16f7ef1f7c0bddbbfd677d9d92366c49b6fcbe5557bb45f"
 }

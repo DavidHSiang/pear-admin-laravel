@@ -22,6 +22,12 @@ struct Selection {
     settings: Value,
 }
 
+impl Selection {
+    fn enabled(&self) -> bool {
+        self.id != BUILTIN || self.settings.as_object().is_some_and(|s| !s.is_empty())
+    }
+}
+
 impl Default for Selection {
     fn default() -> Self {
         Self {
@@ -34,6 +40,8 @@ impl Default for Selection {
 
 #[derive(Serialize, Deserialize)]
 struct Item {
+    #[serde(default = "admin_target")]
+    target: String,
     id: String,
     version: String,
     name: String,
@@ -46,7 +54,15 @@ struct Item {
     login_hash: Option<String>,
 }
 
+fn admin_target() -> String {
+    "admin".to_owned()
+}
+
 impl Item {
+    fn supports(&self, target: &str) -> bool {
+        self.target == target || self.target == "both"
+    }
+
     fn matches(&self, selection: &Selection) -> bool {
         self.id == selection.id && self.version == selection.version
     }
@@ -55,14 +71,47 @@ impl Item {
 #[derive(Serialize, Deserialize, Default)]
 struct Registry {
     revision: u64,
-    active: Selection,
-    previous: Option<Selection>,
+    #[serde(flatten)]
+    admin: Surface,
+    #[serde(default)]
+    frontend: Surface,
     items: Vec<Item>,
-    preferences: BTreeMap<String, Value>,
     history: Vec<Value>,
 }
 
 impl Registry {
+    fn surface(&self, target: &str) -> Result<&Surface> {
+        match target {
+            "admin" => Ok(&self.admin),
+            "frontend" => Ok(&self.frontend),
+            _ => anyhow::bail!("请选择后台或前台"),
+        }
+    }
+
+    fn surface_mut(&mut self, target: &str) -> Result<&mut Surface> {
+        match target {
+            "admin" => Ok(&mut self.admin),
+            "frontend" => Ok(&mut self.frontend),
+            _ => anyhow::bail!("请选择后台或前台"),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Default)]
+struct Surface {
+    active: Selection,
+    previous: Option<Selection>,
+    preferences: BTreeMap<String, Value>,
+}
+
+impl Surface {
+    fn remembered(&self, id: &str) -> Value {
+        self.preferences
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!({}))
+    }
+
     fn activate(&mut self, selected: Selection) {
         if selected != self.active {
             self.preferences.insert(selected.id.clone(), selected.settings.clone());
@@ -140,15 +189,16 @@ impl Store {
         Ok(data)
     }
 
-    fn check_selection(&self, reg: &Registry, selected: &Selection) -> Result<()> {
-        theme_package::settings(&selected.settings, true)?;
+    fn check_selection(&self, reg: &Registry, target: &str, selected: &Selection) -> Result<()> {
+        theme_package::settings_for(target, &selected.settings, true)?;
         if selected.id == BUILTIN {
             return Ok(());
         }
         let item = reg.items.iter().find(|i| i.matches(selected)).context("主题未安装")?;
-        theme_package::validate(&item.theme)?;
+        ensure!(item.supports(target), "主题不适用于所选范围");
+        theme_package::validate_for(&item.target, &item.theme)?;
         self.read_image(item, false)?;
-        if item.login_hash.is_some() {
+        if target == "admin" && item.login_hash.is_some() {
             self.read_image(item, true)?;
         }
         Ok(())
@@ -157,25 +207,34 @@ impl Store {
     pub fn image(&self, hash: &str, login: bool, public: bool) -> Result<Vec<u8>> {
         let reg = self.load()?;
         let item = reg.items.iter().find(|i| i.digest == hash).context("无此主题")?;
-        ensure!(!public || (login && item.matches(&reg.active)), "未启用的资源");
+        ensure!(!public || (login && item.matches(&reg.admin.active)), "未启用的资源");
         self.read_image(item, login)
     }
 
     fn describe(&self, reg: &Registry) -> Value {
         let mut items = vec![
-            serde_json::json!({"id":BUILTIN,"name":"梨青","version":"1.0.0","description":"系统内置主题","author":"Pear Admin","source":"builtin","digest":"","theme":{},"settings":reg.preferences.get(BUILTIN).cloned().unwrap_or(serde_json::json!({})),"preview":null,"loginImage":null}),
+            serde_json::json!({"id":BUILTIN,"target":"both","frontendSettings":reg.frontend.remembered(BUILTIN),"name":"梨青","version":"1.0.0","description":"系统内置主题","author":"Pear Admin","source":"builtin","digest":"","theme":{},"settings":reg.admin.remembered(BUILTIN),"preview":null,"loginImage":null}),
         ];
         for i in &reg.items {
-            items.push(serde_json::json!({"id":i.id,"name":i.name,"version":i.version,"description":i.description,"author":i.author,"source":i.source,"digest":i.digest,"theme":i.theme,
-                "settings":reg.preferences.get(&i.id).cloned().unwrap_or(serde_json::json!({})),
+            items.push(serde_json::json!({"id":i.id,"target":i.target,"frontendSettings":reg.frontend.remembered(&i.id),"name":i.name,"version":i.version,"description":i.description,"author":i.author,"source":i.source,"digest":i.digest,"theme":i.theme,
+                "settings":reg.admin.remembered(&i.id),
                 "preview":format!("/system/theme/thumbnail/{}",i.digest),
                 "loginImage":i.login_hash.as_ref().map(|_|format!("/system/theme/illustration/{}",i.digest))}));
         }
-        let fault = self
-            .check_selection(reg, &reg.active)
-            .err()
-            .map(|_| "当前主题资源损坏，已临时使用内置外观，请重新安装或回退。");
-        serde_json::json!({"revision":reg.revision,"active":reg.active,"previous":reg.previous,"items":items,"fault":fault})
+        let fault = |target, surface: &Surface| {
+            self.check_selection(reg, target, &surface.active).err().map(|_| {
+                if target == "frontend" {
+                    "前台主题资源损坏，页面暂时保持原样。请重新安装原始主题包或回退。"
+                } else {
+                    "后台主题资源损坏，已临时使用梨青。请重新安装原始主题包或回退。"
+                }
+            })
+        };
+        serde_json::json!({
+            "revision":reg.revision, "items":items,
+            "active":reg.admin.active, "previous":reg.admin.previous, "fault":fault("admin", &reg.admin),
+            "frontend":{"enabled":reg.frontend.active.enabled(),"active":reg.frontend.active, "previous":reg.frontend.previous, "fault":fault("frontend",&reg.frontend)}
+        })
     }
 
     pub fn list(&self) -> Result<Value> {
@@ -183,14 +242,30 @@ impl Store {
     }
 
     pub fn snapshot(&self) -> Result<Value> {
+        self.snapshot_for("admin")
+    }
+
+    pub fn snapshot_for(&self, target: &str) -> Result<Value> {
         let reg = self.load()?;
-        self.check_selection(&reg, &reg.active)?;
-        let mut value = serde_json::to_value(&reg.active)?;
+        let active = &reg.surface(target)?.active;
+        self.check_selection(&reg, target, active)?;
+        let mut value = serde_json::to_value(active)?;
         value["revision"] = serde_json::json!(reg.revision);
         value["theme"] = serde_json::json!({});
-        value["loginImage"] = Value::Null;
-        if let Some(item) = reg.items.iter().find(|i| i.matches(&reg.active)) {
+        if target == "admin" {
+            value["loginImage"] = Value::Null;
+        } else {
+            value["enabled"] = serde_json::json!(active.enabled());
+        }
+        if let Some(item) = reg.items.iter().find(|i| i.matches(active)) {
+            if target == "frontend" {
+                value["theme"] = item.theme["frontend"].clone();
+                return Ok(value);
+            }
             value["theme"] = item.theme.clone();
+            if let Some(theme) = value["theme"].as_object_mut() {
+                theme.remove("frontend");
+            }
             if item.login_hash.is_some() {
                 value["loginImage"] = serde_json::json!(format!("/system/theme/image/{}", item.digest));
                 value["theme"]["login"]["image"] = value["loginImage"].clone();
@@ -214,7 +289,8 @@ impl Store {
         let handle = OpenOptions::new().create(true).truncate(false).write(true).open(lock)?;
         fs2::FileExt::lock_exclusive(&handle)?;
         let mut reg = self.load()?;
-        let before = reg.active.clone();
+        let before = reg.admin.active.clone();
+        let front_before = reg.frontend.active.clone();
         let result = if revision.is_some_and(|rev| rev != reg.revision) {
             Err(anyhow::anyhow!("主题状态已变更，请刷新后再试"))
         } else {
@@ -228,7 +304,7 @@ impl Store {
         }
         let cleanup = result?;
         reg.revision += 1;
-        let record = serde_json::json!({"at":timestamp,"actor":actor,"action":action,"from":before,"to":reg.active,"revision":reg.revision});
+        let record = serde_json::json!({"at":timestamp,"actor":actor,"action":action,"from":before,"to":reg.admin.active,"frontend":{"from":front_before,"to":reg.frontend.active},"revision":reg.revision});
         reg.history.push(record);
         if reg.history.len() > 500 {
             reg.history.remove(0);
@@ -256,12 +332,27 @@ impl Store {
         Ok(())
     }
 
+    pub fn supports_scoped(&self) -> bool {
+        // Old generated hosts silently discard fields they do not understand.
+        let root = self.dir.parent().unwrap().parent().unwrap();
+        let sources = [root.join("src/theme_store.rs"), root.join("tools/cargo/theme_store.rs")];
+        !sources.iter().any(|p| p.exists())
+            || sources
+                .iter()
+                .any(|p| fs::read_to_string(p).is_ok_and(|s| s.contains("fn snapshot_for(")))
+    }
+
     pub fn install(&self, bytes: &[u8], source: &str, actor: &str) -> Result<Value> {
         let pkg = match theme_package::parse(bytes) {
             Ok(pkg) => pkg,
             Err(error) => return self.transaction(None, actor, "install rejected", |_| Err(error)),
         };
+        ensure!(
+            pkg.target == "admin" || self.supports_scoped(),
+            "当前项目仅支持后台主题，请先升级宿主"
+        );
         let item = Item {
+            target: pkg.target,
             id: pkg.id,
             version: pkg.version,
             name: pkg.name,
@@ -314,49 +405,97 @@ impl Store {
         revision: Option<u64>,
         actor: &str,
     ) -> Result<Value> {
-        self.transaction(revision, actor, "apply", |reg| {
+        self.apply_to("admin", id, version, settings, revision, actor)
+    }
+
+    pub fn apply_to(
+        &self,
+        target: &str,
+        id: &str,
+        version: Option<&str>,
+        settings: Option<Value>,
+        revision: Option<u64>,
+        actor: &str,
+    ) -> Result<Value> {
+        self.transaction(revision, actor, &format!("apply {target}"), |reg| {
+            ensure!(matches!(target, "admin" | "frontend" | "both"), "未知主题范围");
             let version = if id == BUILTIN {
                 ensure!(version.is_none_or(|v| v == "1.0.0"), "内置版本无效");
                 "1.0.0".to_owned()
             } else {
                 reg.items
                     .iter()
-                    .filter(|i| i.id == id && version.is_none_or(|v| i.version == v))
+                    .filter(|i| i.id == id && i.supports(target) && version.is_none_or(|v| i.version == v))
                     .max_by_key(|i| semver::Version::parse(&i.version).ok())
                     .context("未找到已安装的主题版本")?
                     .version
                     .clone()
             };
-            let settings =
-                settings.unwrap_or_else(|| reg.preferences.get(id).cloned().unwrap_or(serde_json::json!({})));
-            let next = Selection {
-                id: id.to_owned(),
-                version,
-                settings,
+            let scopes: &[&str] = if target == "both" {
+                if let Some(overrides) = &settings {
+                    let obj = overrides.as_object().context("全站设置须按前后台分组")?;
+                    ensure!(
+                        obj.keys().all(|k| matches!(k.as_str(), "frontend" | "admin")),
+                        "未知全站设置"
+                    );
+                }
+                &["admin", "frontend"]
+            } else {
+                &[target]
             };
-            self.check_selection(reg, &next)?;
-            let invalid = self.check_selection(reg, &reg.active).is_err();
-            reg.activate(next);
-            if invalid {
-                reg.previous = None;
+            for &scope in scopes {
+                let surface = reg.surface(scope)?;
+                let overrides = if target == "both" {
+                    settings.as_ref().and_then(|v| v.get(scope))
+                } else {
+                    settings.as_ref()
+                };
+                let next = Selection {
+                    id: id.to_owned(),
+                    version: version.clone(),
+                    settings: overrides.cloned().unwrap_or_else(|| surface.remembered(id)),
+                };
+                self.check_selection(reg, scope, &next)?;
+                let invalid = self.check_selection(reg, scope, &surface.active).is_err();
+                let surface = reg.surface_mut(scope)?;
+                surface.activate(next);
+                if invalid {
+                    surface.previous = None;
+                }
             }
             Ok(None)
         })
     }
 
     pub fn forget_rollback(&self, revision: Option<u64>, actor: &str) -> Result<Value> {
-        self.transaction(revision, actor, "forget-rollback", |reg| {
-            reg.previous.take().context("没有可放弃的回退记录")?;
+        self.forget_rollback_for("admin", revision, actor)
+    }
+
+    pub fn forget_rollback_for(&self, target: &str, revision: Option<u64>, actor: &str) -> Result<Value> {
+        self.transaction(revision, actor, &format!("forget-rollback {target}"), |reg| {
+            reg.surface_mut(target)?
+                .previous
+                .take()
+                .context("没有可放弃的回退记录")?;
             Ok(None)
         })
     }
 
     pub fn rollback(&self, revision: Option<u64>, actor: &str) -> Result<Value> {
-        self.transaction(revision, actor, "rollback", |reg| {
-            let previous = reg.previous.take().context("没有可恢复的上一版主题")?;
-            self.check_selection(reg, &previous)?;
-            reg.activate(previous);
-            reg.previous = None;
+        self.rollback_for("admin", revision, actor)
+    }
+
+    pub fn rollback_for(&self, target: &str, revision: Option<u64>, actor: &str) -> Result<Value> {
+        self.transaction(revision, actor, &format!("rollback {target}"), |reg| {
+            let previous = reg
+                .surface_mut(target)?
+                .previous
+                .take()
+                .context("没有可恢复的上一版主题")?;
+            self.check_selection(reg, target, &previous)?;
+            let surface = reg.surface_mut(target)?;
+            surface.activate(previous);
+            surface.previous = None;
             Ok(None)
         })
     }
@@ -371,11 +510,13 @@ impl Store {
                 .position(|i| i.id == id && i.version == version)
                 .context("主题版本不存在")?;
             let item = &reg.items[index];
-            ensure!(!item.matches(&reg.active), "不能卸载当前主题");
-            ensure!(
-                !reg.previous.as_ref().is_some_and(|p| item.matches(p)),
-                "该版本仍用于回退，不能卸载"
-            );
+            for surface in [&reg.admin, &reg.frontend] {
+                ensure!(!item.matches(&surface.active), "不能卸载当前主题");
+                ensure!(
+                    !surface.previous.as_ref().is_some_and(|p| item.matches(p)),
+                    "该版本仍用于回退，不能卸载"
+                );
+            }
             let path = self.asset_dir(item)?;
             reg.items.remove(index);
             if purge {
@@ -383,7 +524,8 @@ impl Store {
                     !reg.items.iter().any(|i| i.id == id),
                     "仍有其他版本，请卸载最后一个版本时清除设置"
                 );
-                reg.preferences.remove(id);
+                reg.admin.preferences.remove(id);
+                reg.frontend.preferences.remove(id);
             }
             Ok(Some(path))
         })

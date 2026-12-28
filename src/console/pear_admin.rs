@@ -84,6 +84,7 @@ async fn import(source: Option<&str>, force: bool, console: &mut Console) -> lar
             None => crate::plugins::data::initialize(&mut tx, force).await?,
         };
         crate::seeders::themes::ensure_permissions(&mut tx).await?;
+        crate::accounts::restore(&mut tx, source, force).await?;
         Ok(counts)
     }
     .await;
@@ -137,6 +138,7 @@ async fn export(name: Option<String>, console: &mut Console) -> laravel::Result<
         }
     }
     let path = data_dir().join(format!("{name}.json"));
+    crate::accounts::stamp(&mut data).await?;
     save_private(&path, &data)?;
     console.line(format!("导出成功！ {}", path.display()));
     Ok(())

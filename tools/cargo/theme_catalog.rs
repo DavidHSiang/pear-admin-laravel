@@ -55,7 +55,7 @@ impl Market {
     fn new(url: &str) -> Result<Self> {
         let (uri, config, _) = connection(url)?;
         let path = uri.path();
-        let dir = ["/index.html", "/catalog.json", "/themes.json"]
+        let dir = ["/index.html", "/catalog.json", "/themes.json", "/themes-v2.json"]
             .into_iter()
             .find_map(|suffix| path.strip_suffix(suffix))
             .unwrap_or(path)
@@ -96,14 +96,28 @@ impl Market {
     }
 
     fn catalog(&self) -> Result<Catalog> {
-        let bytes = self.fetch("themes.json", CATALOG_LIMIT)?;
+        // Only an absent v2 endpoint permits downgrading to the admin-only protocol.
+        let (format, bytes) = match self.fetch("themes-v2.json", CATALOG_LIMIT) {
+            Ok(bytes) => (2, bytes),
+            Err(error) if matches!(error.downcast_ref::<ureq::Error>(), Some(ureq::Error::StatusCode(404))) => {
+                (1, self.fetch("themes.json", CATALOG_LIMIT)?)
+            }
+            Err(error) => return Err(error),
+        };
         let mut catalog: Catalog = serde_json::from_slice(&bytes).context("主题市场目录格式无效。")?;
         ensure!(
-            catalog.format == 1 && catalog.themes.len() <= 256,
+            catalog.format == format && catalog.themes.len() <= 256,
             "不支持此主题目录格式或条目过多。"
         );
         let mut ids = BTreeSet::new();
         for entry in &mut catalog.themes {
+            if format == 1 {
+                ensure!(
+                    entry.target.is_empty() || entry.target == "admin",
+                    "旧版目录仅支持后台主题。"
+                );
+                entry.target = "admin".into();
+            }
             entry.validate()?;
             ensure!(ids.insert(&entry.id), "市场中存在重复的主题 ID。");
             entry.preview = format!("{}{}", self.base, entry.preview);
@@ -126,6 +140,8 @@ struct Entry {
     author: String,
     version: String,
     api: u32,
+    #[serde(default)]
+    target: String,
     preview: String,
     file: String,
     sha256: String,
@@ -136,6 +152,7 @@ impl Entry {
     fn validate(&self) -> Result<()> {
         ensure!(
             self.api == 1
+                && matches!(self.target.as_str(), "admin" | "frontend" | "both")
                 && self.id.len() <= 64
                 && self.id.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
                 && self
@@ -189,6 +206,7 @@ pub fn download(url: &str, id: &str, version: &str, sha256: &str) -> Result<Vec<
     let package = theme_package::parse(&bytes)?;
     ensure!(
         package.id == id
+            && package.target == entry.target
             && package.version == version
             && package.name == entry.name
             && package.author == entry.author

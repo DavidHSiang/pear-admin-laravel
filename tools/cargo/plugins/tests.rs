@@ -209,7 +209,7 @@ fn refuses_untrusted_paths_nested_links_and_bad_configuration() -> Result<()> {
 #[test]
 fn development_refresh_keeps_the_last_successful_copy_on_sync_failure() -> Result<()> {
     let f = Fixture::new()?;
-    standalone::init(&f.library, "article", super::Kind::Plugin)?;
+    standalone::init(&f.library, "article", super::Kind::Plugin, "admin")?;
     let src = f.library.join("article");
     let plugin = read_source(&src)?;
     let folder = f.root.join("plugins");
@@ -413,7 +413,8 @@ fn existing_department_routes_prevent_duplicate_installation() -> Result<()> {
 fn checkout_matches_v2_registration() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let catalog = discover(&root.join("plugins"))?;
-    assert_eq!(catalog.len(), 10);
+    assert_eq!(catalog.len(), 9);
+    assert!(!catalog.contains_key("photo"));
     assert!(catalog.contains_key("marketplace"));
     let original = fs::read_to_string(root.join("Cargo.toml"))?;
     assert_eq!(manifest(&original, &catalog)?, original);
@@ -434,10 +435,11 @@ fn checkout_matches_v2_registration() -> Result<()> {
 
 #[test]
 #[cfg(pear_checkout)]
-fn all_1024_selections_match_generated_sources() -> Result<()> {
+fn all_512_selections_match_generated_sources() -> Result<()> {
     let library = crate::templates::load(true)?;
     let catalog = discover(&library.path().join("plugins"))?;
-    assert_eq!(catalog.len(), 10);
+    assert_eq!(catalog.len(), 9);
+    assert!(!catalog.contains_key("photo"));
     let original = fs::read_to_string(library.path().join("core/Cargo.toml"))?;
     let mut assets = BTreeMap::new();
     let mut sources = BTreeMap::new();
@@ -452,7 +454,7 @@ fn all_1024_selections_match_generated_sources() -> Result<()> {
             let file = item.path().strip_prefix(&plugin.path)?;
             if file.starts_with("resources/views") || file.starts_with("public/static") {
                 published.insert(file.to_str().unwrap().to_owned(), fs::read(item.path())?);
-            } else if file.starts_with("tests")
+            } else if (file.parent() == Some(Path::new("tests")) && file.extension().is_some_and(|ext| ext == "rs"))
                 || file.starts_with("database/migrations")
                 || file == Path::new("permissions/menu.json")
             {
@@ -503,18 +505,16 @@ fn all_1024_selections_match_generated_sources() -> Result<()> {
             .filter(|(p, _)| p.starts_with("public/") || p.starts_with("resources/"))
             .collect();
         assert!(published == expected, "unexpected published assets for {selected:?}");
-        assert_eq!(registry.contains("plugins.photo.profile_script"), has("photo"));
+        assert!(!registry.contains("plugins.photo.profile_script"));
         assert_eq!(registry.contains("plugins.log.profile_panel"), has("log"));
         if has("mail") && has("log") {
             assert!(registry.find("log/src/mod.rs") < registry.find("mail/src/mod.rs"));
         }
         let cargo: toml::Table = toml::from_str(&manifest(&original, &subset)?)?;
-        for (dependency, plugin) in [
-            ("lettre", "mail"),
-            ("xmlparser", "photo"),
-            ("libc", "monitor"),
-            ("sysinfo", "monitor"),
-        ] {
+        for dependency in ["xmlparser", "kamadak-exif"] {
+            assert!(cargo["dependencies"].get(dependency).is_none());
+        }
+        for (dependency, plugin) in [("lettre", "mail"), ("libc", "monitor"), ("sysinfo", "monitor")] {
             assert_eq!(cargo["dependencies"].get(dependency).is_some(), has(plugin));
         }
         assert_eq!(
@@ -524,7 +524,7 @@ fn all_1024_selections_match_generated_sources() -> Result<()> {
             has("dept")
         );
     }
-    assert_eq!(valid, 768);
+    assert_eq!(valid, 384);
     Ok(())
 }
 
@@ -534,13 +534,43 @@ fn old_plugin_menu_cannot_claim_theme_management_permissions() -> Result<()> {
     fs::write(fixture.root.join("src/theme_store.rs"), "")?;
     let plugin = fixture.plugin("legacy", "")?;
     fs::create_dir(plugin.join("permissions"))?;
-    for power in [json!({"code":"system:theme:apply"}), json!({"url":"/system/theme/"})] {
+    for power in [
+        json!({"code":"system:theme:apply"}),
+        json!({"url":"/system/theme/"}),
+        json!({"url":"/frontend/theme"}),
+        json!({"url":"/frontend/theme?from=plugin"}),
+        json!({"url":"/frontend/theme/current.js#preview"}),
+    ] {
         fs::write(
             plugin.join("permissions/menu.json"),
             json!({"powers":[power]}).to_string(),
         )?;
         let error = fixture.run(&["install", "legacy"]).unwrap_err();
         assert!(format!("{error:#}").contains("占用系统主题"), "{error:#}");
+        assert!(!fixture.root.join("plugins/legacy").exists());
+    }
+    Ok(())
+}
+
+#[test]
+fn plugin_menu_cannot_claim_account_access_grants() -> Result<()> {
+    let fixture = Fixture::new()?;
+    let handlers = fixture.root.join("src/http/handlers");
+    fs::create_dir_all(&handlers)?;
+    fs::write(handlers.join("account_access.rs"), "")?;
+    let plugin = fixture.plugin("legacy", "")?;
+    fs::create_dir(plugin.join("permissions"))?;
+    for power in [
+        json!({"code":"system:user:access:grant"}),
+        json!({"url":"/system/user/access?from=plugin"}),
+        json!({"url":"/system/user/access/data"}),
+    ] {
+        fs::write(
+            plugin.join("permissions/menu.json"),
+            json!({"powers":[power]}).to_string(),
+        )?;
+        let error = fixture.run(&["install", "legacy"]).unwrap_err();
+        assert!(format!("{error:#}").contains("占用用户访问权限"), "{error:#}");
         assert!(!fixture.root.join("plugins/legacy").exists());
     }
     Ok(())

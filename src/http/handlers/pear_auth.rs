@@ -3,13 +3,14 @@ mod challenge;
 use std::collections::HashMap;
 use std::num::NonZeroU32;
 
-use laravel::cookie::Cookie;
+use crate::{accounts, models::User};
+use laravel::auth::Auth;
 use laravel::db;
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use ring::{
-    digest, pbkdf2,
+    pbkdf2,
     rand::{SecureRandom, SystemRandom},
 };
 use serde_json::{Value, json};
@@ -18,13 +19,13 @@ use url::form_urlencoded;
 use super::pear;
 
 const LOGIN: &str = "/system/passport/login";
-const REMEMBER: &str = "pear_remember";
 const SESSION_USER: &str = "pear.user_id";
 const SESSION_RIGHTS: &str = "pear.permissions";
 const SESSION_CHALLENGE: &str = "pear.challenge";
 
 pub fn routes(routes: &mut Router) {
     routes.get("/", index);
+    routes.get("/system/dashboard", dashboard);
     routes.get(LOGIN, login);
     routes.post(LOGIN, authenticate);
     routes.post("/system/passport/logout", logout);
@@ -48,7 +49,7 @@ fn hex(bytes: &[u8]) -> String {
     output
 }
 
-fn random_string() -> laravel::Result<String> {
+pub(crate) fn random_string() -> laravel::Result<String> {
     let mut buffer = [0; 32];
     SystemRandom::new().fill(&mut buffer).map_err(|_| laravel::abort(500))?;
     Ok(hex(&buffer))
@@ -100,11 +101,6 @@ pub fn verify_password(hashed: &str, plain: &str) -> bool {
     .is_ok()
 }
 
-fn remember_digest(cookie: &str) -> Option<String> {
-    (cookie.len() == 64 && cookie.bytes().all(|c| c.is_ascii_hexdigit()))
-        .then(|| hex(digest::digest(&digest::SHA256, cookie.as_bytes()).as_ref()))
-}
-
 async fn permission_codes(id: i64) -> laravel::Result<Vec<String>> {
     let rows = db::query!(
         "SELECT DISTINCT p.code FROM admin_user_role ur
@@ -126,43 +122,21 @@ async fn permission_codes(id: i64) -> laravel::Result<Vec<String>> {
 
 pub async fn user(req: &Request) -> laravel::Result<Option<Value>> {
     let session = req.session()?;
-    let id = if let Some(id) = session.get::<i64>(SESSION_USER) {
-        id
-    } else {
-        let Some(key) = req.cookie(REMEMBER).as_deref().and_then(remember_digest) else {
-            return Ok(None);
-        };
-        let Some(record) = db::query!(
-            "SELECT user_id FROM pear_remember_sessions WHERE token_hash = {key} AND expires_at > CURRENT_TIMESTAMP"
-        )
-        .select_one()
-        .await?
-        else {
-            return Ok(None);
-        };
-        let id: i64 = record.try_get("user_id")?;
-        session.regenerate()?;
-        session.put(SESSION_USER, id);
-        session.put(SESSION_RIGHTS, permission_codes(id).await?);
-        id
-    };
-    let Some(record) =
-        db::query!("SELECT (to_jsonb(u) - 'password_hash')::text AS document FROM admin_user u WHERE id = {id}")
-            .select_one()
-            .await?
-    else {
+    let Some(id) = accounts::admin_id(req).await? else {
         session.forget(SESSION_USER);
         session.forget(SESSION_RIGHTS);
         return Ok(None);
     };
-    let mut profile: Value =
-        serde_json::from_str(&record.try_get::<String>("document")?).map_err(|_| laravel::abort(500))?;
-    profile["permissions"] = json!(session.get::<Vec<String>>(SESSION_RIGHTS).unwrap_or_default());
+    let mut profile = accounts::profile(id).await?;
+    let permissions = permission_codes(id).await?;
+    session.put(SESSION_USER, id);
+    session.put(SESSION_RIGHTS, &permissions);
+    profile["permissions"] = json!(permissions);
     Ok(Some(profile))
 }
 
 pub async fn allowed(user: &Value, code: &str) -> laravel::Result<bool> {
-    Ok(user["username"] == "admin"
+    Ok(user["is_root"] == 1
         || user["permissions"]
             .as_array()
             .is_some_and(|v| v.iter().any(|p| p == code)))
@@ -172,7 +146,7 @@ pub async fn permissions(req: &Request) -> laravel::Result<Vec<String>> {
     let Some(user) = user(req).await? else {
         return Ok(vec![]);
     };
-    if user["username"] == "admin" {
+    if user["is_root"] == 1 {
         return Ok(vec!["*".into()]);
     }
     Ok(req.session()?.get(SESSION_RIGHTS).unwrap_or_default())
@@ -196,9 +170,25 @@ pub async fn error_page(req: &Request, status: u16) -> laravel::Result<Response>
 }
 
 #[middleware]
-pub async fn guard(mut req: Request, next: Next) -> laravel::Result<Response> {
-    if req.path() == "/" && matches!(req.method().as_str(), "GET" | "HEAD") && crate::plugins::homepage().is_some() {
-        return Ok(next.run(req).await);
+pub async fn guard(req: Request, next: Next) -> laravel::Result<Response> {
+    let page =
+        req.method().as_str() == "GET" && (!req.path().starts_with("/system/") || req.path().contains("/preview"));
+    let response = authorize(req, next).await?;
+    if page {
+        return super::frontend::decorate(response).await;
+    }
+    Ok(response)
+}
+
+async fn authorize(mut req: Request, next: Next) -> laravel::Result<Response> {
+    let account = accounts::current(&req).await?;
+    if req.path() == "/" && matches!(req.method().as_str(), "GET" | "HEAD") {
+        if crate::plugins::homepage().is_some() {
+            return Ok(next.run(req).await);
+        }
+        if super::themes::frontend_enabled().await {
+            return super::frontend::home().await;
+        }
     }
     let Some(policy) = pear::policy(req.method().as_str(), req.path()) else {
         return pear::missing(req).await;
@@ -224,24 +214,37 @@ pub async fn guard(mut req: Request, next: Next) -> laravel::Result<Response> {
         }
     }
     let Some(profile) = profile else {
+        if account.is_some() && (policy.login || policy.permission.is_some()) {
+            return match req.path() {
+                "/" => Ok(Redirect::to("/account").with_status(302)),
+                "/system/passport/logout" => Ok(next.run(req).await),
+                _ if req.method().as_str() == "GET" => error_page(&req, 403).await,
+                _ => Ok(result(false, "无后台访问权限").with_status(403)),
+            };
+        }
         return if policy.login || policy.permission.is_some() {
             Ok(login_redirect(&req))
         } else {
             Ok(next.run(req).await)
         };
     };
-    let mut profile = profile;
-    if req.method().as_str() == "POST" && req.path().starts_with("/system/theme/") {
-        // Do not let a stale session retain site-wide write access after revocation.
-        let current = permission_codes(profile["id"].as_i64().or_abort(500)?).await?;
-        profile["permissions"] = json!(current);
-    }
-    let granted = match policy.permission {
-        Some(code) if req.path() == "/system/theme/forget-rollback" => {
-            allowed(&profile, code).await? && allowed(&profile, "system:theme:remove").await?
+    let path = req.path();
+    let legacy_admin_write = !matches!(req.method().as_str(), "GET" | "HEAD")
+        && (path.starts_with("/system/role/")
+            || path.starts_with("/system/power/")
+            || (path.starts_with("/system/user/")
+                && !path.starts_with("/system/user/access/")
+                && policy.permission.is_some()));
+    let granted = if legacy_admin_write {
+        profile["is_root"] == 1
+    } else {
+        match policy.permission {
+            Some(code) if req.path() == "/system/theme/forget-rollback" => {
+                allowed(&profile, code).await? && allowed(&profile, "system:theme:remove").await?
+            }
+            Some(code) => allowed(&profile, code).await?,
+            None => true,
         }
-        Some(code) => allowed(&profile, code).await?,
-        None => true,
     };
     if policy.audit && crate::plugins::active().any(|p| p.hooks.audit.is_some()) {
         req.load_input().await?;
@@ -269,13 +272,13 @@ async fn captcha(req: Request) -> laravel::Result<Response> {
 }
 
 async fn login(req: Request) -> laravel::Result<Response> {
-    if user(&req).await?.is_some() {
-        return Ok(Redirect::to("/").with_status(302));
+    if accounts::current(&req).await?.is_some() {
+        return Ok(Redirect::to(accounts::destination(&req).await?).with_status(302));
     }
     pear::render(&req, "system/login.html", json!({})).await
 }
 
-async fn authenticate(mut req: Request) -> laravel::Result<Response> {
+async fn authenticate(auth: Auth<User>, mut req: Request) -> laravel::Result<Response> {
     req.load_input().await?;
     let form = form_urlencoded::parse(req.content().map_or(&[][..], |b| b.as_ref())).collect::<HashMap<_, _>>();
     let value = |key: &str| form.get(key).map(|v| v.as_ref()).unwrap_or("");
@@ -295,67 +298,43 @@ async fn authenticate(mut req: Request) -> laravel::Result<Response> {
     if !captcha.is_some_and(|s| s.eq_ignore_ascii_case(&expected)) {
         return Ok(result(false, "验证码错误"));
     }
-    let Some(account) =
-        db::query!("SELECT id, username, enable, password_hash FROM admin_user WHERE username = {username}")
-            .select_one()
-            .await?
-    else {
-        return Ok(result(false, "不存在的用户"));
-    };
-    if account.try_get::<i64>("enable")? == 0 {
-        return Ok(result(false, "用户被暂停使用"));
+    if rate_limit::attempt(&format!("pear:login:{}", req.ip()), Limit::per_minute(15))
+        .await?
+        .is_err()
+    {
+        return Ok(result(false, "请求频率超限，请稍后再试。"));
     }
-    let id: i64 = account.try_get("id")?;
-    let encoded: String = account.try_get("password_hash")?;
-    let plain = password.to_owned();
-    let valid = tokio::task::spawn_blocking(move || verify_password(&encoded, &plain))
-        .await
-        .map_err(|_| laravel::abort(500))?;
-    crate::plugins::audit(&req, id, valid, Some(username)).await?;
-    if !valid {
+    let account = accounts::authenticate(username.trim(), password, None).await?;
+    if let Some(id) = db::query!("SELECT id FROM admin_user WHERE username={username}")
+        .scalar::<i64>()
+        .await?
+    {
+        crate::plugins::audit(&req, id, account.is_some(), Some(username)).await?;
+    }
+    let Some(account) = account else {
         return Ok(result(false, "用户名或密码错误"));
-    }
-    session.regenerate()?;
-    session.put(SESSION_USER, id);
-    session.put(SESSION_RIGHTS, permission_codes(id).await?);
-    let response = result(true, "登录成功");
-    forget_remembered(&req).await?;
-    if value("remember-me").is_empty() {
-        return Ok(response.without_cookie(REMEMBER));
-    }
-    let token = random_string()?;
-    let key = remember_digest(&token).expect("generated token");
-    db::query!(
-        "INSERT INTO pear_remember_sessions (token_hash, user_id, expires_at)
-                VALUES ({key}, {id}, CURRENT_TIMESTAMP + interval '365 days')"
-    )
-    .insert()
-    .await?;
-    Ok(response.with_cookie(Cookie::new(REMEMBER, token).max_age(365.days())))
+    };
+    accounts::sign_in(&req, &auth, &account, !value("remember-me").is_empty()).await?;
+    user(&req).await?;
+    let destination = accounts::destination(&req).await?;
+    Ok(Json(json!({"success":true,"msg":"登录成功","redirect":destination}))
+        .into_response()
+        .without_cookie("pear_remember"))
 }
 
-async fn forget_remembered(req: &Request) -> laravel::Result<()> {
-    if let Some(key) = req.cookie(REMEMBER).as_deref().and_then(remember_digest) {
-        db::query!("DELETE FROM pear_remember_sessions WHERE token_hash = {key}")
-            .delete()
-            .await?;
-    }
-    Ok(())
-}
-
-async fn logout(req: Request) -> laravel::Result<Response> {
-    if user(&req).await?.is_none() {
-        return Ok(login_redirect(&req));
-    }
-    forget_remembered(&req).await?;
-    req.session()?.invalidate()?;
-    Ok(result(true, "注销成功").without_cookie(REMEMBER))
+async fn logout(auth: Auth<User>) -> laravel::Result<Response> {
+    auth.logout().await?;
+    Ok(result(true, "注销成功").without_cookie("pear_remember"))
 }
 
 async fn index(req: Request) -> laravel::Result<Response> {
     if let Some(template) = crate::plugins::homepage() {
         return pear::render(&req, template, json!({})).await;
     }
+    dashboard(req).await
+}
+
+async fn dashboard(req: Request) -> laravel::Result<Response> {
     let Some(user) = user(&req).await? else {
         return Ok(login_redirect(&req));
     };
@@ -391,7 +370,7 @@ async fn menu(req: Request) -> laravel::Result<Response> {
     let Some(user) = user(&req).await? else {
         return Ok(login_redirect(&req));
     };
-    let admin = user["username"] == "admin";
+    let admin = user["is_root"] == 1;
     let id = user["id"].as_i64().or_abort(500)?;
     let rows = db::query!(
         "SELECT to_jsonb(m)::text AS document FROM (
@@ -420,7 +399,7 @@ async fn menu(req: Request) -> laravel::Result<Response> {
         branches.entry(parent).or_default().push(node);
     }
     let Some(mut roots) = branches.remove(&0) else {
-        return error_page(&req, 500).await;
+        return Ok(Json(Vec::<Value>::new()).into_response());
     };
     roots.sort_by_key(|node| node["sort"].as_i64().unwrap_or(0));
     Ok(Json(roots).into_response())

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN" data-pear-page="home">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>{{ name }}</title>
+</head>
+<body class="pear-home">
+    <header data-pear-slot="navigation">
+        <a class="pear-brand" href="/">
+            <svg viewBox="0 0 40 44" aria-hidden="true"><path fill="currentColor" d="M17 10C7 10 11 19 5 24c-8 11 2 19 14 19s21-9 13-19c-6-6-5-14-15-14Z"/><path fill="currentColor" d="M19 10Q21-1 36 1 32 12 19 10M16 10Q15 1 6 1q0 7 10 9"/></svg>
+            {{ name }}
+        </a>
+        <nav aria-label="主导航">
+            {% for link in links %}<a href="{{ link.url }}">{{ link.name }}</a>{% endfor %}
+            <a href="/account">账号中心</a>
+            <button type="button" data-pear-mode-toggle hidden aria-label="切换明暗模式">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+            </button>
+        </nav>
+    </header>
+    <main>
+        <section data-pear-slot="homepage">
+            <div class="pear-welcome">
+                <h1>{{ name }}</h1>
+                <a class="pear-enter" href="/account">进入账号中心 <span aria-hidden="true">→</span></a>
+            </div>
+            <svg class="pear-orchard" aria-hidden="true" viewBox="0 0 660 440" fill="currentColor">
+                <defs>
+                    <path id="pear-leaf" d="M0 0Q27-60 100-48 64 7 0 0Z"/>
+                    <g id="pear-tree">
+                        <path d="M0 0V-85M0-29l-21-17M0-56l22-18" stroke="currentColor" stroke-width="4"/>
+                        <use href="#pear-leaf" transform="translate(0 -42) scale(.45)"/>
+                        <use href="#pear-leaf" transform="translate(0 -55) scale(-.5 .6)"/>
+                        <use href="#pear-leaf" transform="translate(0 -20) scale(-.47 .49)"/>
+                        <use href="#pear-leaf" transform="translate(0 -66) rotate(-50) scale(.4)"/>
+                        <circle cx="19" cy="-19" r="9"/>
+                    </g>
+                </defs>
+                <circle cx="384" cy="190" r="155" opacity=".08"/>
+                <circle cx="394" cy="145" r="66" fill="#efa344"/>
+                <path d="M74 321Q184 54 338 201T630 188L620 315Q355 461 74 321Z" opacity=".26"/>
+                <path d="M30 334Q267 170 488 277L620 315Q395 478 30 334Z" opacity=".47"/>
+                <path d="M105 373Q431 159 648 309Q495 456 105 373Z" opacity=".66"/>
+                <use href="#pear-tree" transform="translate(488 272) scale(.55)"/>
+                <use href="#pear-tree" transform="translate(559 282) scale(.84)"/>
+                <path d="M39 323Q281 217 545 383Q303 465 39 323Z"/>
+                <use href="#pear-tree" transform="translate(204 317) scale(1.85)"/>
+                <use href="#pear-tree" transform="translate(323 320) scale(1.16)"/>
+                <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4"><path d="M84 122q14-2 24 10 6-15 21-19m9-29q14-2 24 10 6-15 21-19"/></g>
+                <g stroke="var(--pear-surface)" stroke-width="3" fill="none" opacity=".62"><path d="M133 370q88-53 198-41M217 390q94-58 185-45m-96 56q71-40 140-43"/></g>
+            </svg>
+        </section>
+    </main>
+    <footer data-pear-slot="footer"><span>{{ name }}</span><a href="/account/security">账号安全</a></footer>
+</body>
+</html>

@@ -7,7 +7,7 @@ pub(crate) struct Admin {
     pub password_hash: String,
 }
 
-pub(super) fn fill(user: &mut Map<String, Value>) -> laravel::Result<()> {
+fn load() -> laravel::Result<Admin> {
     let config = laravel::config();
     let admin = if let Some(fixture) = config.get::<Admin>() {
         fixture.clone()
@@ -24,7 +24,24 @@ pub(super) fn fill(user: &mut Map<String, Value>) -> laravel::Result<()> {
         })?;
         serde_json::from_slice(&bytes)?
     };
+    Ok(admin)
+}
+
+pub(super) fn fill(user: &mut Map<String, Value>) -> laravel::Result<()> {
+    let admin = load()?;
     user.insert("username".into(), admin.username.into());
     user.insert("password_hash".into(), admin.password_hash.into());
+    Ok(())
+}
+
+pub(crate) async fn restore_owner(tx: &mut laravel::db::Transaction<'_>) -> laravel::Result<()> {
+    let username = load()?.username;
+    laravel::db::query!(
+        tx,
+        "UPDATE admin_user SET is_root=1 WHERE id=1 AND username={username}
+         AND account_id IS NULL AND password_hash IS NOT NULL"
+    )
+    .update()
+    .await?;
     Ok(())
 }

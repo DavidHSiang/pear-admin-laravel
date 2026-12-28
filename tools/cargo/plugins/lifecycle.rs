@@ -21,8 +21,14 @@ pub(super) enum Action {
     },
     /// 安装功能插件或主题，安装后按需启用
     Install {
-        /// 内置插件 ID，也可用于核对外部插件的 ID
+        /// 内置或市场插件 ID，也可用于核对外部插件的 ID
         id: Option<String>,
+        /// 从插件市场下载匹配当前数据库的免费插件
+        #[arg(long, requires = "id", conflicts_with_all = ["path", "git"])]
+        market: bool,
+        /// 指定可信的插件市场目录地址，自动启用 --market
+        #[arg(long, requires = "id", conflicts_with_all = ["path", "git"])]
+        marketplace_url: Option<String>,
         /// 受信任的本地插件目录、源码包或主题 ZIP
         #[arg(long, conflicts_with = "git")]
         path: Option<PathBuf>,
@@ -64,6 +70,8 @@ impl Action {
                 | Action::Install {
                     path: None,
                     git: None,
+                    market: false,
+                    marketplace_url: None,
                     ..
                 }
         )
@@ -120,6 +128,8 @@ fn apply(action: Action, root: &Path, folder: &Path, available: &Path) -> Result
         }
         Action::Install {
             id,
+            market,
+            marketplace_url,
             path,
             git,
             rev,
@@ -127,7 +137,19 @@ fn apply(action: Action, root: &Path, folder: &Path, available: &Path) -> Result
             enable,
         } => {
             let temp = tempfile::tempdir()?;
-            let source = if let Some(url) = git {
+            let source = if market || marketplace_url.is_some() {
+                let key = id.as_deref().context("请指定市场插件 ID。")?;
+                check_id(key)?;
+                let installed = discover(folder)?;
+                ensure!(!installed.contains_key(key), "插件 {key} 已存在，未覆盖任何文件。");
+                crate::init::market_plugin(
+                    key,
+                    marketplace_url,
+                    crate::settings::Driver::project(root)?,
+                    installed,
+                    temp.path(),
+                )?
+            } else if let Some(url) = git {
                 github::fetch(&url, rev.as_deref(), subdir.as_deref(), temp.path())?
             } else {
                 source(id.as_deref(), path, root, available, temp.path())?
@@ -232,7 +254,7 @@ fn source(id: Option<&str>, path: Option<PathBuf>, root: &Path, available: &Path
     check_id(id)?;
     let plugin = discover(available)?
         .remove(id)
-        .with_context(|| format!("找不到内置插件 {id}，可使用 --path 安装本地插件。"))?;
+        .with_context(|| format!("找不到内置插件 {id}，可加 --market 从插件市场安装，或使用 --path 安装本地插件。"))?;
     crate::templates::driver::plugin(&plugin.path, id, crate::settings::Driver::project(root)?)?;
     read(&plugin.path)
 }

@@ -12,6 +12,7 @@ const USER_STYLE: &str = "public/static/system/admin/css/other/user.css";
 const DEPT_STYLE: &str = "public/static/system/admin/css/other/dept.css";
 const USER_VIEW: &str = "resources/views/system/user";
 const DEPT_VIEW: &str = "resources/views/system/dept";
+const PORTABLE_DATA: &str = include_str!("portable/src/http/handlers/pear_access/users.rs");
 
 pub(super) fn extract(core: &Path, plugin: &Path) -> Result<()> {
     fs::create_dir_all(plugin.join("src"))?;
@@ -19,7 +20,11 @@ pub(super) fn extract(core: &Path, plugin: &Path) -> Result<()> {
     handlers(
         plugin,
         &fs::read_to_string(core.join(DEPARTMENTS))?,
-        &fs::read_to_string(core.join(USERS))?,
+        section(
+            &fs::read_to_string(core.join(USERS))?,
+            "async fn data(",
+            "async fn store(",
+        )?,
     )?;
     let views = plugin.join(DEPT_VIEW);
     fs::create_dir_all(views.join("user"))?;
@@ -41,19 +46,19 @@ pub(super) fn plugin(root: &Path, driver: Driver) -> Result<()> {
         handlers(
             root,
             include_str!("portable/src/http/handlers/pear_access/departments.rs"),
-            include_str!("portable/src/http/handlers/pear_access/users.rs"),
+            PORTABLE_DATA,
         )?;
     }
     Ok(())
 }
 
-fn handlers(plugin: &Path, departments: &str, users: &str) -> Result<()> {
+fn handlers(plugin: &Path, departments: &str, data: &str) -> Result<()> {
     let departments = departments.replace(
         "async fn edit(Query(filters): Query<Filters>",
         "async fn edit(Query(filters): Query<DepartmentFilter>",
     );
     fs::write(plugin.join("src/departments.rs"), departments)?;
-    let data = section(users, "async fn data(", "async fn store(")?
+    let data = data
         .replace(
             "Query<Filters>)",
             "Query<Filters>, Query(scope): Query<DepartmentFilter>)",
@@ -72,6 +77,169 @@ fn section<'a>(source: &'a str, from: &str, until: &str) -> Result<&'a str> {
         .split_once(until)
         .with_context(|| format!("用户模板缺少 {until}"))?;
     Ok(content)
+}
+
+// Reuse the host's session checks, access rules and account writes. The portable
+// template only supplies SQL and row conversions that differ from PostgreSQL.
+pub(super) fn portable(root: &Path) -> Result<()> {
+    portable_export(root)?;
+    portable_menu(root)?;
+    portable_users(root)
+}
+
+fn portable_export(root: &Path) -> Result<()> {
+    let console = "src/console/pear_admin.rs";
+    let command = fs::read_to_string(root.join(console))?;
+    edit(
+        root,
+        console,
+        &[
+            ("use std::fs;", "use std::collections::HashMap;\nuse std::fs;", 1),
+            ("use serde_json::Value;", "use serde_json::{Value, json};", 1),
+            (
+                "async fn export(",
+                concat!(include_str!("portable/src/console/pear_admin.rs"), "\nasync fn export("),
+                1,
+            ),
+            (
+                section(
+                    &command,
+                    "        None => db::query!(\"SELECT 'data_'",
+                    "    let path = data_dir().join(format!",
+                )?,
+                r#"        None => format!("data_{}", laravel::now().strftime("%Y%m%d_%H%M%S")),
+    };
+    let mut data = export_data().await?;
+"#,
+                1,
+            ),
+        ],
+    )
+}
+
+fn portable_menu(root: &Path) -> Result<()> {
+    edit(
+        root,
+        "src/http/handlers/pear_auth.rs",
+        &[
+            (
+                "SELECT to_jsonb(m)::text AS document FROM (\n            SELECT",
+                "SELECT",
+                1,
+            ),
+            (r#"p.open_type AS \"openType\""#, "p.open_type AS openType", 1),
+            ("p.id DESC\n         ) AS m", "p.id DESC", 1),
+            (
+                r#"let mut node: Value =
+            serde_json::from_str(&row.try_get::<String>("document")?).map_err(|_| laravel::abort(500))?;"#,
+                "let mut node = crate::portable::row(&row)?;",
+                1,
+            ),
+        ],
+    )
+}
+
+fn portable_users(root: &Path) -> Result<()> {
+    let source = fs::read_to_string(root.join(USERS))?;
+    edit(
+        root,
+        USERS,
+        &[
+            (
+                "SELECT to_jsonb(r) AS item FROM admin_role r",
+                "SELECT * FROM admin_role",
+                1,
+            ),
+            (
+                ".into_iter()\n        .map(|r| r.try_get(\"item\"))",
+                ".iter()\n        .map(crate::portable::row)",
+                1,
+            ),
+            (
+                section(&source, "async fn data(", "async fn store(")?.trim_end(),
+                PORTABLE_DATA.trim_end(),
+                1,
+            ),
+            (
+                r#"    let id=db::query!(tx,"INSERT INTO admin_user (username,realname,password_hash,enable,dept_id,avatar,create_at,update_at)
+        VALUES ({username},{realname},{encoded},1,{dept},'/static/system/admin/images/avatar.jpg',localtimestamp,localtimestamp)
+        ON CONFLICT (username) DO NOTHING RETURNING id").scalar::<i64>().await?;
+    let Some(id) = id else {
+        return Ok(message(false, "用户已经存在"));
+    };"#,
+                r#"    let inserted = db::query!(
+        tx,
+        "INSERT INTO admin_user (username,realname,password_hash,enable,dept_id,avatar,create_at,update_at)
+         VALUES ({username},{realname},{encoded},1,{dept},'/static/system/admin/images/avatar.jpg',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"
+    ).insert().await;
+    if let Err(error) = inserted {
+        if db::is_unique_violation(&error) {
+            return Ok(message(false, "用户已经存在"));
+        }
+        return Err(error);
+    }
+    let id = db::query!(tx, "SELECT id FROM admin_user WHERE username={username}")
+        .scalar::<i64>()
+        .await?
+        .or_abort(500)?;"#,
+                1,
+            ),
+            (
+                r#"db::query!(tx,"INSERT INTO admin_user_role(user_id,role_id) SELECT {id}::bigint,id FROM admin_role WHERE id IN ({...roles})").insert().await?;"#,
+                r#"db::query!(
+            tx,
+            "INSERT INTO admin_user_role(user_id,role_id) SELECT {id},id FROM admin_role WHERE id IN ({...roles})"
+        )
+        .insert()
+        .await?;"#,
+                1,
+            ),
+            ("update_at=localtimestamp", "update_at=CURRENT_TIMESTAMP", 3),
+            (
+                r#"    let n = db::query!("UPDATE admin_user SET realname={name},remark={details},update_at=CURRENT_TIMESTAMP WHERE id={id}")
+        .update()
+        .await?;"#,
+                r#"    let n =
+        db::query!("UPDATE admin_user SET realname={name},remark={details},update_at=CURRENT_TIMESTAMP WHERE id={id}")
+            .update()
+            .await?;"#,
+                1,
+            ),
+            (
+                r#"    if n == 0 {
+        return Ok(message(false, "数据错误"));"#,
+                r#"    // MySQL returns zero when only the role links changed.
+    if n == 0
+        && db::query!(
+            tx,
+            "SELECT id FROM admin_user WHERE id={id} AND is_root=0 AND account_id IS NULL"
+        )
+        .scalar::<i64>()
+        .await?
+        .is_none()
+    {
+        return Ok(message(false, "数据错误"));"#,
+                1,
+            ),
+            (
+                r#"Ok(changed(n, if enabled == 1 { "启动成功" } else { "禁用成功" }, "出错啦"))"#,
+                r#"updated(
+        "admin_user",
+        id,
+        n,
+        if enabled == 1 { "启动成功" } else { "禁用成功" },
+        "出错啦",
+    )
+    .await"#,
+                1,
+            ),
+            (
+                r#"Ok(changed(n, "更新成功", "出错啦"))"#,
+                r#"updated("admin_user", id, n, "更新成功", "出错啦").await"#,
+                1,
+            ),
+        ],
+    )
 }
 
 pub(super) fn core(root: &Path, driver: Driver) -> Result<()> {
@@ -159,6 +327,14 @@ pub(super) fn core(root: &Path, driver: Driver) -> Result<()> {
 
 fn user_handlers(root: &Path) -> Result<()> {
     let source = fs::read_to_string(root.join(USERS))?;
+    let update = source
+        .find("UPDATE admin_user SET realname={realname},dept_id={dept},update_at=CURRENT_TIMESTAMP")
+        .context("缺少已关联账号资料更新。")?;
+    let from = source[..update]
+        .rfind("        db::query!(")
+        .context("缺少资料更新语句。")?;
+    let end = source[update..].find(".await?;").context("缺少资料更新结果。")?;
+    let profile = &source[from..update + end + ".await?;".len()];
     edit(
         root,
         USERS,
@@ -206,20 +382,36 @@ pub(crate) async fn editor(id: i64) -> laravel::Result<Value> {"#,
             ("    let dept = integer(&form, \"deptId\");\n", "", 2),
             ("enable,dept_id,avatar", "enable,avatar", 1),
             ("{encoded},1,{dept},", "{encoded},1,", 1),
-            ("let n=db::query!(tx,", "let n = db::query!(\n        tx,\n        ", 1),
-            ("dept_id={dept},", "", 1),
             (
-                "WHERE id={id}\").update().await?;",
-                "WHERE id={id}\"\n    )\n    .update()\n    .await?;",
+                profile,
+                r#"        let mut tx = db::begin().await?;
+        db::query!(
+            tx,
+            "UPDATE admin_user SET realname={realname},update_at=CURRENT_TIMESTAMP WHERE id={id}"
+        )
+        .update()
+        .await?;
+        save_extensions(&mut tx, id, &form).await?;
+        tx.commit().await?;"#,
                 1,
             ),
+            ("dept_id={dept},", "", 1),
             (
                 "    replace_roles(&mut tx, id, &roles).await?;",
-                r#"    replace_roles(&mut tx, id, &roles).await?;
-    for save in crate::plugins::active().filter_map(|p| p.hooks.user_saved) {
-        save(&mut tx, id, &form).await?;
-    }"#,
+                "    replace_roles(&mut tx, id, &roles).await?;\n    save_extensions(&mut tx, id, &form).await?;",
                 2,
+            ),
+            (
+                "async fn replace_roles(",
+                r#"async fn save_extensions(tx: &mut db::Transaction<'_>, id: i64, form: &Value) -> laravel::Result<()> {
+    for save in crate::plugins::active().filter_map(|p| p.hooks.user_saved) {
+        save(tx, id, form).await?;
+    }
+    Ok(())
+}
+
+async fn replace_roles("#,
+                1,
             ),
         ],
     )

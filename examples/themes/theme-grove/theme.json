@@ -1,0 +1,32 @@
+{
+    "frontend": {
+        "layout": {
+            "navigation": "top",
+            "homepage": "split",
+            "listing": "magazine",
+            "detail": "aside",
+            "footer": "simple",
+            "width": 1160,
+            "radius": 16,
+            "density": "comfortable"
+        },
+        "light": {
+            "primary": "#19664F",
+            "onPrimary": "#FFFFFF",
+            "text": "#142F26",
+            "background": "#F3F5ED",
+            "surface": "#FEFFF9",
+            "border": "#C7D5C7",
+            "muted": "#53695F"
+        },
+        "dark": {
+            "primary": "#9EE3B3",
+            "onPrimary": "#102D21",
+            "text": "#F3F8ED",
+            "background": "#0F211A",
+            "surface": "#19372B",
+            "border": "#3D5748",
+            "muted": "#ABCFBB"
+        }
+    }
+}

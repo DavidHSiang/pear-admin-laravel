@@ -75,6 +75,7 @@ struct Form {
     modules: Option<BTreeSet<String>>,
     admin: Option<AdminForm>,
     theme: Option<super::theme::Choice>,
+    frontend_theme: Option<super::theme::Choice>,
 }
 
 #[derive(Deserialize)]
@@ -106,10 +107,7 @@ fn submit(project: &Project, body: &[u8]) -> Result<Option<PathBuf>, Value> {
     let modules = form.modules.ok_or_else(|| json!({"error":"请选择有效模块。"}))?;
     let admin = Admin::confirmed(admin.username, &admin.password, &admin.confirm_password)
         .map_err(|error| json!({"error":error.to_string(),"step":2}))?;
-    let theme = form
-        .theme
-        .map(|item| super::theme::Bundle::market(item, project.theme_url.as_deref()))
-        .transpose()
+    let theme = super::theme::Bundle::market(form.theme, form.frontend_theme, project.theme_url.as_deref())
         .map_err(|error| json!({"error":error.to_string()}))?;
     project
         .create(&form.name, display_name, &modules, settings, Some(&admin), theme)
@@ -431,12 +429,12 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("管理员"));
-        for (name, confirm) in [("test", password), ("owner", "mismatch")] {
+        for (name, confirm, expected) in [("two names", password, "空白"), ("owner", "mismatch", "不一致")] {
             body["admin"] = json!({"username":name,"password":password,"confirm_password":confirm});
             let err = submit(&project, &serde_json::to_vec(&body)?).unwrap_err();
             assert!(!err.to_string().contains(password));
             assert_eq!(err["step"], 2);
-            assert!(err.to_string().contains("内置用户") || err.to_string().contains("不一致"));
+            assert!(err.to_string().contains(expected));
         }
         assert_eq!(std::fs::read_dir(dir.path())?.count(), 0);
         Ok(())

@@ -50,6 +50,7 @@ test('the offline catalog and each database download match the source CLI', { ti
         available.map((p) => [p.id, p.default_enabled]),
     );
     assert.ok(catalog.plugins.some((p) => p.id === 'dept'));
+    assert.ok(!catalog.plugins.some((p) => p.id === 'photo'));
 
     const expectedSql = {
         postgres: 'BIGSERIAL PRIMARY KEY',

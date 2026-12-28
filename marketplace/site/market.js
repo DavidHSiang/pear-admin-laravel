@@ -26,7 +26,6 @@ const icons = {
     log: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8m-8 4h6',
     mail: 'M5 4h14a2.5 2.5 0 0 1 2.5 2.5v11A2.5 2.5 0 0 1 19 20H5a2.5 2.5 0 0 1-2.5-2.5v-11A2.5 2.5 0 0 1 5 4ZM3 7l9 6 9-6',
     monitor: 'M1.5 12H7l3.5-9 4 18 3-9h5',
-    photo: 'M6 2.5h12A3.5 3.5 0 0 1 21.5 6v12a3.5 3.5 0 0 1-3.5 3.5H6A3.5 3.5 0 0 1 2.5 18V6A3.5 3.5 0 0 1 6 2.5Zm-3 15 5-5 3 3 6-6 4 4M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0Z',
     giftManager: 'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C2 8 5 0 9 3c2 1.4 3 5 3 5s1-3.6 3-5c4-3 7 5-3 5Z',
     replacePage: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 9h18M9 9v12',
     realip: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z',
@@ -38,13 +37,12 @@ const notes = {
     log: '查看登录记录和后台操作日志，按条件查找需要核对的操作。',
     mail: '发送邮件并查询发送记录。未配置 MAIL_HOST 时，本地开发使用测试收件箱，不向外投递邮件。',
     monitor: '在系统监控页查看 CPU、内存与磁盘用量。进程操作按钮只显示提示。',
-    photo: '管理后台图片，提供上传、预览、删除和个人头像裁剪功能。',
     giftManager: '管理兑换码。首次安装并启动后，运行下方的初始化命令，创建菜单、权限及两条示例记录。',
     realip: '在日志中记录本机反向代理转发的 IP 地址。先启用日志管理，并在本机代理中覆盖客户端传入的转发头。',
     replacePage: '启用后会替换根路径的默认首页。停用并重启即可恢复原首页。',
     helloworld: '用于学习路由和模板注册的简单插件。启动项目后访问 /hello_world/ 查看示例。',
 };
-const order = ['monitor', 'photo', 'mail', 'dict', 'dept', 'log', 'giftManager', 'realip', 'replacePage', 'helloworld'];
+const order = ['monitor', 'mail', 'dict', 'dept', 'log', 'giftManager', 'realip', 'replacePage', 'helloworld'];
 const $ = (selector) => document.querySelector(selector);
 const search = $('input[type=search]');
 const catalog = $('#catalog');

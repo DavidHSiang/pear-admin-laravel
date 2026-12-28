@@ -175,7 +175,7 @@ mod tests {
                 }
             }
             let tables = sql.matches("CREATE TABLE").count();
-            assert_eq!(tables, 6);
+            assert_eq!(tables, 5);
             assert_eq!(sql.matches(id).count(), tables);
             assert!(sql.contains(&format!("create_time {date} DEFAULT CURRENT_TIMESTAMP")));
             assert!(sql.contains("`key` TEXT") && sql.contains("`desc` TEXT"));

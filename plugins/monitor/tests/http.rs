@@ -1,18 +1,14 @@
 use laravel::testing::prelude::*;
-use serde_json::Value;
-
-fn admin() -> Value {
-    json!({"pear":{"user_id":1, "permissions":[]}})
-}
 
 #[laravel::test]
 async fn monitoring_samples_and_shutdown_notice(app: Application) {
+    let admin = app::testing::root_user().await.unwrap();
     app.get("/system/monitor/")
-        .with_session(admin())
+        .acting_as(&admin)
         .await
         .assert_ok()
         .assert_see("主机监控");
-    let poll = app.get("/system/monitor/polling").with_session(admin()).await;
+    let poll = app.get("/system/monitor/polling").acting_as(&admin).await;
     poll.assert_ok().assert_json_path("msg", "请求成功");
     let poll = poll.json();
     let info = &poll["data"];
@@ -41,11 +37,11 @@ async fn monitoring_samples_and_shutdown_notice(app: Application) {
         assert_eq!(visible, devices);
     }
     app.get("/system/monitor/kill")
-        .with_session(admin())
+        .acting_as(&admin)
         .await
         .assert_json(json!({"success":true,"msg":"关闭命令已发送，请修改代码以生效。"}));
     app.get("/system/monitor/polling")
-        .with_session(admin())
+        .acting_as(&admin)
         .await
         .assert_json_path("msg", "请求成功");
 }

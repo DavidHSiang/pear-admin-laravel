@@ -157,7 +157,26 @@ test('init can install a market-only plugin and rejects a mismatched manifest', 
     const names = JSON.parse(readFileSync(join(cwd, 'demo/plugins/enabled.json')));
     assert.deepEqual(names, ['article', 'log']);
     assert.ok(existsSync(join(cwd, 'demo/resources/views/plugins/article/index.html')));
-    await run(cli, ['init', 'basic', '--minimal'], { cwd, env });
+    await run(cli, ['init', 'basic', '--minimal', '--db-driver', 'sqlite'], { cwd, env });
     await run(cli, ['init', 'local', '--plugins', 'dict', '--no-marketplace'], { cwd, env });
     assert.deepEqual(requests, ['/catalog.json', '/' + pack.file, '/catalog.json', '/' + pack.file]);
+
+    const install = ['plugin', 'install', 'article', '--market', '--enable'];
+    const basic = join(cwd, 'basic');
+    const project = { cwd: basic, env };
+    requests.length = 0;
+    await assert.rejects(run(cli, install, { cwd: join(cwd, 'demo'), env }), /已存在/);
+    assert.deepEqual(requests, []);
+    await assert.rejects(run(cli, install, { cwd: join(cwd, 'local'), env }), /暂不支持 postgres/);
+    await assert.rejects(run(cli, ['plugin', 'install', 'dict', '--market'], project), /未找到/);
+    assert.deepEqual(requests, ['/catalog.json', '/catalog.json']);
+    const digest = pack.sha256;
+    pack.sha256 = '0'.repeat(64);
+    await assert.rejects(run(cli, install, project), /SHA-256/);
+    assert.ok(!existsSync(join(basic, 'plugins/article')));
+    assert.deepEqual(JSON.parse(readFileSync(join(basic, 'plugins/enabled.json'))), []);
+    pack.sha256 = digest;
+    await run(cli, install, project);
+    assert.deepEqual(JSON.parse(readFileSync(join(basic, 'plugins/enabled.json'))), ['article']);
+    assert.ok(existsSync(join(basic, 'resources/views/plugins/article/index.html')));
 });

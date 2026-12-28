@@ -1,20 +1,16 @@
 use laravel::testing::prelude::*;
-use serde_json::Value;
-
-fn admin() -> Value {
-    json!({"pear":{"user_id":1, "permissions":[]}})
-}
 
 #[laravel::test]
 async fn failed_mail_is_audited_separately_from_the_request(app: Application) {
+    let admin = app::testing::root_user().await.unwrap();
     // An invalid mailbox fails locally, before the SMTP transport can connect.
     app.post("/system/mail/save")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(json!({"receiver":"invalid","subject":"failed","content":"audit"}))
         .await
         .assert_ok()
         .assert_json(json!({"success":true,"msg":"发送失败，请检查日志。"}));
-    let logs = app.get("/system/log/operateLog").with_session(admin()).await.json();
+    let logs = app.get("/system/log/operateLog").acting_as(&admin).await.json();
     assert!(
         logs["data"]
             .as_array()
@@ -24,7 +20,7 @@ async fn failed_mail_is_audited_separately_from_the_request(app: Application) {
                 && r["success"] == false
                 && r["desc"].as_str().unwrap().contains("发送日志失败"))
     );
-    let logins = app.get("/system/log/loginLog").with_session(admin()).await.json();
+    let logins = app.get("/system/log/loginLog").acting_as(&admin).await.json();
     assert!(
         logins["data"]
             .as_array()

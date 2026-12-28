@@ -13,7 +13,10 @@ interface PearWidgets {
     };
     layer: { load(): number; close(id: number): void };
     button: { load(options: { elem: string }): { stop(done: () => void): void } };
-    popup: { success(message: string, done: () => void): void; failure(message: string, done: () => void): void };
+    popup: {
+        success(message: string, done: () => void): void;
+        failure(message: string, done: () => void): void;
+    };
 }
 
 declare global {
@@ -23,7 +26,16 @@ declare global {
     }
 }
 
-export default function PearLogin() {
+interface LoginProps {
+    loginOptions?: { key: string; name: string; path: string }[];
+    membership?: boolean;
+}
+
+export default function PearLogin({ loginOptions = [], membership = false }: LoginProps) {
+    const csrfToken =
+        typeof document === 'undefined'
+            ? ''
+            : (document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '');
     const image = useRef<HTMLImageElement>(null);
     const [banner, setBanner] = useState(() =>
         typeof window === 'undefined' ? null : (window.PearTheme?.loginImage() ?? null),
@@ -68,14 +80,14 @@ export default function PearLogin() {
                 })
                     .then(async (response) => {
                         if (!response.ok) throw new Error(response.statusText);
-                        return (await response.json()) as { success: boolean; msg: string };
+                        return (await response.json()) as { success: boolean; msg: string; redirect: string };
                     })
                     .then((result) => {
                         widgets.layer.close(spinner);
                         button.stop(() => {
                             if (result.success)
                                 widgets.popup.success(result.msg, () => {
-                                    location.href = '/';
+                                    location.href = result.redirect;
                                 });
                             else widgets.popup.failure(result.msg, restart);
                         });
@@ -127,11 +139,10 @@ export default function PearLogin() {
                                                 </div>
                                                 <input
                                                     lay-verify="required"
-                                                    placeholder="账户"
-                                                    autoComplete="off"
+                                                    placeholder="用户名或邮箱"
+                                                    autoComplete="username"
                                                     name="username"
                                                     className="layui-input"
-                                                    defaultValue="admin"
                                                 />
                                             </div>
                                         </div>
@@ -143,10 +154,9 @@ export default function PearLogin() {
                                                 <input
                                                     type="password"
                                                     name="password"
-                                                    defaultValue="123456"
                                                     lay-verify="required|confirmPassword"
                                                     placeholder="密码"
-                                                    autoComplete="off"
+                                                    autoComplete="current-password"
                                                     className="layui-input"
                                                     lay-affix="eye"
                                                 />
@@ -198,9 +208,44 @@ export default function PearLogin() {
                                                 登 录
                                             </button>
                                         </div>
+                                        {loginOptions.length > 0 && (
+                                            <div
+                                                className="account-login-options"
+                                                style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}
+                                            >
+                                                {loginOptions.map((option) => (
+                                                    <form
+                                                        key={option.key}
+                                                        method="post"
+                                                        action={option.path}
+                                                        style={{ minWidth: 0, maxWidth: '100%' }}
+                                                    >
+                                                        <input type="hidden" name="_token" value={csrfToken} />
+                                                        <button
+                                                            type="submit"
+                                                            className="layui-btn layui-btn-primary"
+                                                            style={{
+                                                                maxWidth: '100%',
+                                                                height: 'auto',
+                                                                whiteSpace: 'normal',
+                                                                overflowWrap: 'anywhere',
+                                                                lineHeight: 1.5,
+                                                                paddingBlock: 7,
+                                                            }}
+                                                        >
+                                                            {option.name} 登录
+                                                        </button>
+                                                    </form>
+                                                ))}
+                                            </div>
+                                        )}
                                         <div className="other-login">
-                                            <div className="other-login-methods">其他方式</div>
-                                            <div className="greenText">注册账号</div>
+                                            <a href="/account/forgot">忘记密码</a>
+                                            {membership && (
+                                                <a href="/membership/register" className="greenText">
+                                                    注册账号
+                                                </a>
+                                            )}
                                         </div>
                                     </div>
                                 </div>

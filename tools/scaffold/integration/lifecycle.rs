@@ -2,8 +2,6 @@
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
-const CHANGED_PASSWORD: &str = "flow-changed-密码";
-
 async fn login(app: &Application, username: &str, password: &str, challenge: &str) -> TestResponse {
     let login = app
         .post("/system/passport/login")
@@ -20,6 +18,7 @@ async fn configured_admin_can_sign_in_and_change_password() {
     let app = app::create();
     let username = std::env::var("PEAR_FLOW_USER").unwrap();
     let password = std::env::var("PEAR_FLOW_PASSWORD").unwrap();
+    let changed = std::env::var("PEAR_FLOW_CHANGED_PASSWORD").unwrap();
     login(&app, "admin", "123456", "legacy")
         .await
         .assert_json_path("success", false)
@@ -51,10 +50,16 @@ async fn configured_admin_can_sign_in_and_change_password() {
         .with_cookies_from(&admin)
         .await
         .assert_ok()
-        .assert_json_path("code", 0);
+        .assert_json_path("code", 0)
+        .assert_json_path("count", 1)
+        .assert_json_path("data.0.username", username);
+    app.get("/system/user/access")
+        .with_cookies_from(&admin)
+        .await
+        .assert_ok();
     app.put("/system/user/editPassword")
         .with_cookies_from(&admin)
-        .json(json!({"oldPassword":password,"newPassword":CHANGED_PASSWORD,"confirmPassword":CHANGED_PASSWORD}))
+        .json(json!({"oldPassword":password,"newPassword":changed,"confirmPassword":changed}))
         .await
         .assert_json_path("success", true);
 }
@@ -68,8 +73,15 @@ async fn changed_password_survives_reinit_and_restart() {
     login(&app, &username, &password, "stale")
         .await
         .assert_json_path("msg", "用户名或密码错误");
-    let owner = login(&app, &username, CHANGED_PASSWORD, "changed").await;
+    let changed = std::env::var("PEAR_FLOW_CHANGED_PASSWORD").unwrap();
+    let owner = login(&app, &username, &changed, "changed").await;
     owner.assert_json_path("success", true);
+    app.get("/system/user/data")
+        .with_cookies_from(&owner)
+        .await
+        .assert_ok()
+        .assert_json_path("count", 1)
+        .assert_json_path("data.0.username", username);
 
     // The old name must be available without granting superuser rights to its new owner.
     app.post("/system/user/save")
@@ -83,29 +95,41 @@ async fn changed_password_survives_reinit_and_restart() {
         .with_cookies_from(&member)
         .await
         .assert_status(403);
-    let id = member.session("pear.user_id").unwrap();
+    app.get("/system/user/access")
+        .with_cookies_from(&member)
+        .await
+        .assert_forbidden();
+    let users = app
+        .get("/system/user/data?username=admin")
+        .with_cookies_from(&owner)
+        .await;
+    users.assert_json_path("count", 1);
+    let id = users.json()["data"][0]["id"].as_i64().unwrap();
     app.delete(format!("/system/user/remove/{id}"))
         .with_cookies_from(&owner)
         .await
-        .assert_json_path("success", true);
+        .assert_json_path("success", false);
 }
 
 #[tokio::test]
 async fn real_project_uses_configured_plugins_and_existing_grants() {
     let app = app::create();
-    let admin = json!({"pear":{"user_id":1,"permissions":[]}});
-    let menu = app.get("/system/rights/menu").with_session(admin.clone()).await;
+    let username = std::env::var("PEAR_FLOW_USER").unwrap();
+    let password = std::env::var("PEAR_FLOW_PASSWORD").unwrap();
+    let admin = login(&app, &username, &password, &format!("verify-{}", std::process::id())).await;
+    admin.assert_json_path("success", true);
+    let menu = app.get("/system/rights/menu").with_cookies_from(&admin).await;
     menu.assert_ok();
-    let permissions = app.post("/system/power/data").with_session(admin.clone()).await;
+    let permissions = app.post("/system/power/data").with_cookies_from(&admin).await;
     permissions.assert_ok();
     let state = std::env::var("PEAR_EXPECT").unwrap();
     let departments = state.split(',').any(|p| p == "dept");
     for path in ["/system/user/", "/system/user/add", "/system/user/edit/1"] {
-        let response = app.get(path).with_session(admin.clone()).await;
+        let response = app.get(path).with_cookies_from(&admin).await;
         response.assert_ok();
         assert_eq!(response.text().contains("/system/dept/tree"), departments, "{path}");
     }
-    let users = app.get("/system/user/data").with_session(admin.clone()).await;
+    let users = app.get("/system/user/data").with_cookies_from(&admin).await;
     users.assert_ok();
     assert_eq!(users.text().contains("dept_name"), departments);
     for id in ["article", "dept", "dict"] {
@@ -113,14 +137,14 @@ async fn real_project_uses_configured_plugins_and_existing_grants() {
         let visible = state.split(',').any(|p| p == id);
         assert_eq!(menu.text().contains(&path), visible, "menu {path}");
         assert_eq!(permissions.text().contains(&path), visible, "power {path}");
-        let response = app.get(&path).with_session(admin.clone()).await;
+        let response = app.get(&path).with_cookies_from(&admin).await;
         if visible {
             response.assert_ok();
             app.get(&path).await.assert_redirect();
             app.get(&path)
-                .with_session(json!({"pear":{"user_id":3,"permissions":[]}}))
+                .with_session(json!({"pear":{"user_id":1,"permissions":["*"]}}))
                 .await
-                .assert_status(403);
+                .assert_redirect();
             if id == "article" {
                 response.assert_see("article");
             }

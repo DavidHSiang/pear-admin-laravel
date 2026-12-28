@@ -56,6 +56,7 @@ struct Index {
 struct PublishPermissions {
     access_version: Option<u64>,
     theme_api: Option<u64>,
+    theme_targets: Option<Vec<String>>,
     user: Value,
     #[serde(default, deserialize_with = "private_permission")]
     can_publish_private: Option<bool>,
@@ -69,6 +70,16 @@ fn private_permission<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Opti
 }
 
 impl PublishPermissions {
+    fn check_target(&self, target: &str) -> Result<()> {
+        ensure!(self.theme_api == Some(1), "此市场未声明支持主题 API 1，已停止发布。");
+        let supported = self
+            .theme_targets
+            .as_ref()
+            .map_or(target == "admin", |targets| targets.iter().any(|t| t == target));
+        ensure!(supported, "此市场未声明支持 {target} 主题，已停止发布。");
+        Ok(())
+    }
+
     fn check(&self, access: Option<&str>) -> Result<()> {
         match access {
             Some("private") => {
@@ -131,6 +142,7 @@ struct Variant {
 
 struct Release {
     plugin: Plugin,
+    theme_target: Option<String>,
     bytes: Vec<u8>,
     sha256: String,
     drivers: Vec<String>,
@@ -188,9 +200,17 @@ pub(super) fn run(root: &Path, args: PublishArgs) -> Result<()> {
         .take(archive::MAX_ARCHIVE as u64 + 1)
         .read_to_end(&mut bytes)?;
     ensure!(bytes.len() <= archive::MAX_ARCHIVE, "插件包超过 64 MiB。");
+    let theme_target = if plugin.kind == Kind::Theme {
+        let target = crate::theme_package::parse(&bytes)?.target;
+        index.permissions.check_target(&target)?;
+        Some(target)
+    } else {
+        None
+    };
     let sha256 = hex::encode(Sha256::digest(&bytes));
     let mut release = Release {
         plugin,
+        theme_target,
         bytes,
         sha256,
         drivers,
@@ -288,8 +308,11 @@ impl Release {
             path == format!("/developer/plugins/{id}") && detail.plugin["plugin_key"] == self.plugin.id,
             "市场插件信息不匹配。"
         );
+        if let Some(target) = self.theme_target.as_deref() {
+            detail.permissions.check_target(target)?;
+        }
         let valid_kind = match self.plugin.kind {
-            Kind::Theme => detail.permissions.theme_api == Some(1) && detail.plugin["kind"] == "theme",
+            Kind::Theme => detail.plugin["kind"] == "theme",
             Kind::Plugin => detail.plugin.get("kind").is_none() || detail.plugin["kind"] == "plugin",
         };
         ensure!(valid_kind, "市场返回的插件类型与本地清单不一致。");

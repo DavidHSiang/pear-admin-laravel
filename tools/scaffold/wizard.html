@@ -289,6 +289,9 @@
                 color: var(--green);
                 font-weight: 600;
             }
+            #themeTargets {
+                margin-top: 10px;
+            }
             #themeOptions {
                 display: grid;
                 grid-template-columns: repeat(auto-fill, minmax(min(145px, 100%), 1fr));
@@ -611,10 +614,6 @@
             [data-id='dict'] {
                 --bg: #e8f6f0;
                 --fg: #168160;
-            }
-            [data-id='photo'] {
-                --bg: #ebf2fe;
-                --fg: #4979c3;
             }
             [data-id='mail'] {
                 --bg: #fff2e5;
@@ -1249,7 +1248,7 @@
                                         id="adminPassword"
                                         type="password"
                                         autocomplete="new-password"
-                                        placeholder="至少 8 个字符"
+                                        placeholder="至少 8 个字符，最多 72 字节"
                                         required
                                     />
                                 </label>
@@ -1277,15 +1276,20 @@
                             </div>
                             <div class="theme-field">
                                 <div class="row">
-                                    <strong>后台主题<span id="themeName">梨青 · 默认</span></strong>
+                                    <strong>主题<span id="themeName">梨青 · 默认</span></strong>
                                     <button
                                         id="browseThemes"
                                         type="button"
                                         aria-expanded="false"
-                                        aria-controls="themeOptions"
+                                        aria-controls="themeTargets themeOptions"
                                     >
                                         选择主题
                                     </button>
+                                </div>
+                                <div id="themeTargets" class="presets" hidden role="group" aria-label="主题范围">
+                                    <button type="button" data-target="admin" aria-pressed="true">后台</button>
+                                    <button type="button" data-target="frontend" aria-pressed="false">前台</button>
+                                    <button type="button" data-target="both" aria-pressed="false">全站</button>
                                 </div>
                                 <div id="themeOptions" hidden role="group" aria-label="后台主题"></div>
                                 <p id="themeStatus" hidden role="status"></p>
@@ -1420,12 +1424,63 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
             const config = __CONFIG__;
             const $ = (id) => document.getElementById(id);
             let useBuiltin = false;
-            let themeChoice = null;
+            const selectedThemes = { admin: null, frontend: null };
+            let themeCatalog = [];
+            let themeTarget = 'admin';
             const gallery = $('themeOptions');
+            const targets = $('themeTargets');
+            const titleFor = (item, scope) => {
+                if (item) return item.name + ' · ' + item.version;
+                if (scope === 'frontend') return '保持原样';
+                if (scope === 'both') return '恢复默认';
+                return '梨青 · 默认';
+            };
+            const isSelected = (item) =>
+                themeTarget === 'both'
+                    ? selectedThemes.admin === item && selectedThemes.frontend === item
+                    : selectedThemes[themeTarget] === item;
+            const chooseTheme = (item) => {
+                if (themeTarget !== 'frontend') selectedThemes.admin = item;
+                if (themeTarget !== 'admin') selectedThemes.frontend = item;
+                const { admin, frontend } = selectedThemes;
+                $('themeName').textContent =
+                    admin === frontend
+                        ? (admin ? '全站 ' : '') + titleFor(admin)
+                        : '后台 ' + titleFor(admin) + '　前台 ' + titleFor(frontend, 'frontend');
+            };
+            function showThemes(tab) {
+                themeTarget = tab.dataset.target;
+                for (const option of targets.children) option.setAttribute('aria-pressed', String(option === tab));
+                gallery.setAttribute('aria-label', tab.textContent + '主题');
+                gallery.replaceChildren();
+                gallery.scrollTop = 0;
+                for (const item of [null, ...themeCatalog]) {
+                    if (item && item.target !== 'both' && item.target !== themeTarget) continue;
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.setAttribute('aria-pressed', String(isSelected(item)));
+                    const sample = document.createElement(item ? 'img' : 'span');
+                    if (item) {
+                        sample.loading = 'lazy';
+                        sample.alt = '';
+                        sample.referrerPolicy = 'no-referrer';
+                        sample.src = item.preview;
+                    } else sample.className = 'default-preview';
+                    button.append(sample, titleFor(item, themeTarget));
+                    button.onclick = () => {
+                        chooseTheme(item);
+                        for (const other of gallery.children)
+                            other.setAttribute('aria-pressed', String(other === button));
+                    };
+                    gallery.append(button);
+                }
+            }
+            for (const tab of targets.children) tab.onclick = () => showThemes(tab);
             const browse = $('browseThemes');
             browse.hidden = !config.themeMarket;
             browse.onclick = async () => {
                 gallery.hidden = !gallery.hidden;
+                targets.hidden = gallery.hidden || !themeCatalog.length;
                 browse.setAttribute('aria-expanded', String(!gallery.hidden));
                 browse.textContent = gallery.hidden ? '选择主题' : '收起';
                 const status = $('themeStatus');
@@ -1445,27 +1500,9 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
                     status.textContent = '暂无上架主题';
                     if (!themes.length) return;
                     status.hidden = true;
-                    for (const item of [null, ...themes]) {
-                        const button = document.createElement('button');
-                        button.type = 'button';
-                        button.setAttribute('aria-pressed', String(!item));
-                        const sample = document.createElement(item ? 'img' : 'span');
-                        if (item) {
-                            sample.loading = 'lazy';
-                            sample.alt = '';
-                            sample.referrerPolicy = 'no-referrer';
-                            sample.src = item.preview;
-                        } else sample.className = 'default-preview';
-                        const title = item ? item.name + ' · ' + item.version : '梨青 · 默认';
-                        button.append(sample, title);
-                        button.onclick = () => {
-                            themeChoice = item && { id: item.id, version: item.version, sha256: item.sha256 };
-                            $('themeName').textContent = title;
-                            for (const other of gallery.children)
-                                other.setAttribute('aria-pressed', String(other === button));
-                        };
-                        gallery.append(button);
-                    }
+                    themeCatalog = themes;
+                    targets.hidden = false;
+                    showThemes(targets.firstElementChild);
                 } catch {
                     status.textContent = '主题市场暂不可用，可使用梨青继续创建。';
                 } finally {
@@ -1485,7 +1522,6 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
             const paths = {
                 dept: 'M9 3h6v5H9zM3 16h6v5H3zm12 0h6v5h-6zM12 8v4m-6 4v-4h12v4',
                 dict: 'M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14',
-                photo: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-2 14 5-5 4 4 5-6 4 5M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0',
                 mail: 'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Zm-2 2 10 7L22 7',
                 log: 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm7 0v6h5M9 13h6m-6 4h4',
                 monitor: 'M2 12h5l3-8 4 16 3-8h5',
@@ -1703,15 +1739,15 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
                 let accountError = '';
                 if ([...username].length > 64 || /[\p{White_Space}\p{Cc}<>&'"]/u.test(username)) {
                     accountError = '管理员账号最多 64 个字符，不能包含空白、控制字符、尖括号、引号或 &。';
-                } else if (username === 'test' || username === 'wind') {
-                    accountError = '该账号已被内置用户使用，请换一个账号。';
+                } else if (username.toLowerCase().endsWith('@accounts.invalid')) {
+                    accountError = '管理员账号不能使用系统保留的 @accounts.invalid 后缀。';
                 }
                 $('adminUsername').setCustomValidity(accountError);
                 let passwordError = '';
                 if (password && ([...password].length < 8 || /^\p{White_Space}+$/u.test(password))) {
                     passwordError = '管理员密码至少 8 个字符，不能全为空白。';
-                } else if (/\p{Cc}/u.test(password) || new TextEncoder().encode(password).length > 512) {
-                    passwordError = '管理员密码不能包含控制字符，最多 512 字节。';
+                } else if (/\p{Cc}/u.test(password) || new TextEncoder().encode(password).length > 72) {
+                    passwordError = '管理员密码不能包含控制字符，最多 72 字节。';
                 }
                 $('adminPassword').setCustomValidity(passwordError);
                 $('adminConfirmPassword').setCustomValidity(
@@ -1932,7 +1968,13 @@ pear-admin-laravel plugin enable &lt;插件 ID&gt;</pre>
                 const payload = creating
                     ? { ...project, admin: adminSettings(), modules: keys.filter((id) => boxes.get(id).checked) }
                     : { ...project, action: 'validate' };
-                if (creating && themeChoice) payload.theme = themeChoice;
+                if (creating) {
+                    for (const [target, item] of Object.entries(selectedThemes)) {
+                        if (!item) continue;
+                        const { id, version, sha256 } = item;
+                        payload[target === 'admin' ? 'theme' : 'frontend_theme'] = { id, version, sha256 };
+                    }
+                }
                 $('form').inert = true;
                 $('submit').disabled = true;
                 submitLabel.textContent = creating

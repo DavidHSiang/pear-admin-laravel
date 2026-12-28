@@ -1,5 +1,4 @@
 use laravel::testing::prelude::*;
-use serde_json::Value;
 use std::{
     io::{self, BufRead, BufReader, Write},
     net::{TcpListener, TcpStream},
@@ -10,10 +9,6 @@ use std::{
     time::{Duration, Instant},
 };
 use tracing::{Event, Level, Metadata, Subscriber, instrument::WithSubscriber, span};
-
-fn admin() -> Value {
-    json!({"pear":{"user_id":1, "permissions":[]}})
-}
 
 type Mailbox = Mutex<Option<TcpListener>>;
 
@@ -42,10 +37,11 @@ impl Subscriber for DeliveryWarnings {
 
 #[laravel::test]
 async fn invalid_recipient_warns_once_without_saving_a_delivery(app: Application) {
+    let admin = app::testing::root_user().await.unwrap();
     let warnings = Arc::new(DeliveryWarnings::default());
     let request = app
         .post("/system/mail/save")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(json!({"receiver":"invalid","subject":"unsent","content":"test"}));
     request
         .into_future()
@@ -175,12 +171,13 @@ async fn single_recipient_gets_one_delivery_and_one_record(app: Application) {
 
 #[laravel::test(app = app_with_local_mailbox)]
 async fn smtp_delivery_failure_and_batch_removal(app: Application) {
+    let admin = app::testing::root_user().await.unwrap();
     let socket = app.resolve::<Mailbox>().await.lock().unwrap().take().unwrap();
     let second_mailbox = socket.try_clone().unwrap();
     let capture = std::thread::spawn(move || receive_one_mail(socket));
     let mail = json!({"receiver":"one@localhost.invalid;two@localhost.invalid","subject":"pear smtp roundtrip","content":"test body"});
     app.post("/system/mail/save")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(&mail)
         .await
         .assert_ok()
@@ -194,53 +191,50 @@ async fn smtp_delivery_failure_and_batch_removal(app: Application) {
     ] {
         assert!(transcript.contains(fragment), "missing {fragment:?}");
     }
-    let sent = app
-        .get("/system/mail/data?subject=roundtrip")
-        .with_session(admin())
-        .await;
+    let sent = app.get("/system/mail/data?subject=roundtrip").acting_as(&admin).await;
     sent.assert_json(json!({"count":1,"data":[{"subject":"pear smtp roundtrip","content":"test body"}]}));
     let id = sent.json()["data"][0]["id"].as_i64().unwrap();
     let capture = std::thread::spawn(move || receive_one_mail(second_mailbox));
     let mut second = mail.clone();
     second["subject"] = json!("batch removal");
     app.post("/system/mail/save")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(second)
         .await
         .assert_json_path("msg", "增加成功");
     assert!(capture.join().unwrap().contains("Subject: batch removal"));
     let second = app
         .get("/system/mail/data?subject=batch%20removal")
-        .with_session(admin())
+        .acting_as(&admin)
         .await
         .json();
     let second_id = second["data"][0]["id"].as_i64().unwrap().to_string();
     app.delete("/system/mail/batchRemove")
-        .with_session(admin())
+        .acting_as(&admin)
         .form([("ids[]", second_id.as_str()), ("ids[]", "999999")])
         .await
         .assert_json_path("msg", "批量删除失败");
     app.delete("/system/mail/batchRemove")
-        .with_session(admin())
+        .acting_as(&admin)
         .form([("ids[]", second_id)])
         .await
         .assert_json_path("msg", "批量删除成功");
     app.post("/system/mail/save")
-        .with_session(admin())
+        .acting_as(&admin)
         .json(&mail)
         .await
         .assert_ok()
         .assert_json(json!({"success":true,"msg":"发送失败，请检查日志。"}));
     app.get("/system/mail/data?subject=roundtrip")
-        .with_session(admin())
+        .acting_as(&admin)
         .await
         .assert_json_path("count", 1);
     app.delete(format!("/system/mail/remove/{id}"))
-        .with_session(admin())
+        .acting_as(&admin)
         .await
         .assert_json_path("msg", "删除成功");
     app.get("/system/mail/data?subject=roundtrip")
-        .with_session(admin())
+        .acting_as(&admin)
         .await
         .assert_json_path("count", 0);
 }

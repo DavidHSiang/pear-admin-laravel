@@ -33,6 +33,7 @@ struct Library {
 struct Entry {
     #[serde(default)]
     kind: Kind,
+    target: Option<String>,
     plugin_key: String,
     version: String,
     revision_id: u64,
@@ -105,6 +106,10 @@ pub(super) fn run(root: &Path, args: DownloadArgs) -> Result<()> {
     );
     if entry.kind == Kind::Theme {
         let theme = crate::theme_package::parse(&bytes)?;
+        ensure!(
+            entry.target.as_deref().unwrap_or("admin") == theme.target,
+            "主题包适用范围与个人库不一致。"
+        );
         ensure!(
             theme.id == id && theme.version == entry.version,
             "主题包的 ID 或版本不匹配。"

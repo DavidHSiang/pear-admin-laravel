@@ -7,6 +7,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 pub fn routes(router: &mut Router) {
+    router.get("/frontend/theme/current.js", frontend_js);
+    router.get("/frontend/theme/current.json", frontend_json);
     router.get("/system/theme/current.js", current_js);
     router.get("/system/theme/current.json", current_json);
     router.get("/system/theme/image/{digest}", image);
@@ -27,6 +29,10 @@ pub fn routes(router: &mut Router) {
 struct Themes {
     #[env("PEAR_THEME_FORCE_DEFAULT", default = false)]
     fallback: bool,
+    #[env("PEAR_FRONTEND_THEME_FORCE_DEFAULT", default = false)]
+    frontend_fallback: bool,
+    #[env("PEAR_ADMIN_THEME_FORCE_DEFAULT", default = false)]
+    admin_fallback: bool,
     #[env("PEAR_THEME_MARKETPLACE_URL", default = "")]
     catalog: String,
     #[env("PEAR_MARKETPLACE_URL", default = "")]
@@ -79,21 +85,65 @@ async fn preview() -> Response {
     script(include_str!("../../../tools/cargo/plugins/theme-preview.js"))
 }
 
+fn forced(target: &str) -> bool {
+    let config = laravel::config();
+    let options = config.section::<Themes>();
+    options.fallback
+        || if target == "frontend" {
+            options.frontend_fallback
+        } else {
+            options.admin_fallback
+        }
+}
+
+async fn active(target: &'static str) -> Option<Value> {
+    if forced(target) {
+        return None;
+    }
+    let store = store();
+    tokio::task::spawn_blocking(move || store.snapshot_for(target))
+        .await
+        .ok()?
+        .ok()
+}
+
+pub(crate) async fn frontend_enabled() -> bool {
+    active("frontend").await.is_some_and(|s| s["enabled"] == true)
+}
+
+async fn frontend(req: Request) -> laravel::Result<Value> {
+    let mut value = active("frontend").await.unwrap_or_else(
+        || json!({"id":"pear", "version":"1.0.0", "settings":{}, "theme":{}, "revision":0, "enabled":false}),
+    );
+
+    value["scope"] = if let Some(user) = crate::accounts::current(&req).await? {
+        let project = format!("frontend:{}:{}", laravel::config().app.base_path.display(), user.id);
+        json!(&hex::encode(Sha256::digest(project))[..24])
+    } else {
+        json!("anonymous")
+    };
+    Ok(value)
+}
+
+async fn frontend_js(req: Request) -> laravel::Result<Response> {
+    let data = frontend(req).await?;
+    Ok(script(format!("window.PearFrontendSnapshot={data};")))
+}
+
+async fn frontend_json(req: Request) -> laravel::Result<Response> {
+    Ok(private(Json(frontend(req).await?).into_response()))
+}
+
 async fn snapshot(req: Request) -> laravel::Result<Value> {
     let config = laravel::config();
-    let scope = match req.session()?.get::<i64>("pear.user_id") {
+    let scope = match crate::accounts::admin_id(&req).await? {
         Some(user) => {
             let project = format!("{}:{}:{user}", config.app.base_path.display(), config.app.name);
             hex::encode(Sha256::digest(project))[..24].to_owned()
         }
         None => "anonymous".to_owned(),
     };
-    let current = if config.section::<Themes>().fallback {
-        None
-    } else {
-        let store = store();
-        tokio::task::spawn_blocking(move || store.snapshot()).await?.ok()
-    };
+    let current = active("admin").await;
     let mut value = current.unwrap_or_else(|| {
         json!({
             "id":"pear", "version":"1.0.0", "settings":{}, "theme":{}, "revision":0, "loginImage":null
@@ -113,7 +163,7 @@ async fn current_json(req: Request) -> laravel::Result<Response> {
 }
 
 async fn asset(digest: String, login: bool, public: bool) -> laravel::Result<Response> {
-    if public && laravel::config().section::<Themes>().fallback {
+    if public && forced("admin") {
         return Err(laravel::abort(404));
     }
     let store = store();
@@ -159,7 +209,7 @@ async fn manage(
             .iter()
             .any(|code| code == "*" || code.strip_prefix("system:theme:") == Some(name))
     };
-    let actor = format!("user:{}", req.session()?.get::<i64>("pear.user_id").or_abort(403)?);
+    let actor = format!("user:{}", crate::accounts::admin_id(&req).await?.or_abort(403)?);
     let store = store();
     let mut data = match tokio::task::spawn_blocking(move || command(store, actor)).await? {
         Ok(data) => data,
@@ -177,8 +227,11 @@ async fn manage(
     if !has("main") {
         return Ok(private(Json(json!({"success":true})).into_response()));
     }
-    if laravel::config().section::<Themes>().fallback {
-        data["fault"] = json!("PEAR_THEME_FORCE_DEFAULT 已开启，当前强制使用内置外观");
+    if forced("admin") {
+        data["fault"] = json!("后台已强制使用梨青。取消强制设置并重启宿主后可恢复。");
+    }
+    if forced("frontend") {
+        data["frontend"]["fault"] = json!("前台已强制保持原样。取消强制设置并重启宿主后可恢复。");
     }
     let allowed: Vec<_> = ["preview", "install", "apply", "remove"]
         .into_iter()
@@ -187,11 +240,14 @@ async fn manage(
     data["permissions"] = json!(allowed);
     if !has("preview") {
         for item in data["items"].as_array_mut().into_iter().flatten() {
-            for key in ["settings", "theme", "loginImage"] {
+            for key in ["settings", "frontendSettings", "theme", "loginImage"] {
                 item[key] = Value::Null;
             }
         }
         for key in ["active", "previous"] {
+            if data["frontend"][key].is_object() {
+                data["frontend"][key]["settings"] = Value::Null;
+            }
             if data[key].is_object() {
                 data[key]["settings"] = Value::Null;
             }
@@ -237,6 +293,8 @@ async fn install(request: ValidRequest<Upload>) -> laravel::Result<Response> {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Apply {
+    #[serde(default = "admin")]
+    target: String,
     revision: u64,
     id: String,
     version: String,
@@ -256,7 +314,13 @@ struct Remove {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Rollback {
+    #[serde(default = "admin")]
+    target: String,
     revision: u64,
+}
+
+fn admin() -> String {
+    "admin".to_owned()
 }
 
 async fn change<T: serde::de::DeserializeOwned + Send + 'static>(
@@ -272,7 +336,8 @@ async fn change<T: serde::de::DeserializeOwned + Send + 'static>(
 
 async fn apply(req: Request) -> laravel::Result<Response> {
     change(req, |store, actor, data: Apply| {
-        store.apply(
+        store.apply_to(
+            &data.target,
             &data.id,
             Some(&data.version),
             data.settings,
@@ -285,14 +350,14 @@ async fn apply(req: Request) -> laravel::Result<Response> {
 
 async fn rollback(req: Request) -> laravel::Result<Response> {
     change(req, |store, actor, data: Rollback| {
-        store.rollback(Some(data.revision), &actor)
+        store.rollback_for(&data.target, Some(data.revision), &actor)
     })
     .await
 }
 
 async fn forget_rollback(req: Request) -> laravel::Result<Response> {
     change(req, |store, actor, data: Rollback| {
-        store.forget_rollback(Some(data.revision), &actor)
+        store.forget_rollback_for(&data.target, Some(data.revision), &actor)
     })
     .await
 }

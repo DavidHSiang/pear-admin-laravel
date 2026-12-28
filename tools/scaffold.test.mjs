@@ -275,8 +275,17 @@ test(
             assert.equal(await field.getAttribute('autocomplete'), 'new-password');
         }
         const adminSecret = ' 字符 &+%=密碼# ';
-        await account.fill('test');
+        for (const available of ['test', 'wind']) {
+            await account.fill(available);
+            assert.ok(await account.evaluate((input) => input.validity.valid));
+        }
+        await account.fill('two names');
         await adminPassword.fill('123456');
+        for (const field of [account, adminPassword]) {
+            assert.ok(await field.evaluate((input) => input.validity.customError));
+        }
+        await account.fill('owner@Accounts.INVALID');
+        await adminPassword.fill('界'.repeat(25));
         for (const field of [account, adminPassword]) {
             assert.ok(await field.evaluate((input) => input.validity.customError));
         }
@@ -295,7 +304,8 @@ test(
         assert.equal(await minimal.getAttribute('aria-pressed'), 'true');
         assert.equal(await full.getAttribute('aria-pressed'), 'false');
         assert.equal(await checkedModules.count(), 0);
-        assert.equal(await page.locator('#featureCount').textContent(), '0 / 6');
+        assert.equal(await page.locator('#featureCount').textContent(), '0 / 5');
+        assert.equal(await page.locator('[data-id="photo"]').count(), 0);
         assert.equal(await page.locator('#pluginCount').textContent(), '0 / 4');
         await capture('modules');
         const core = page.locator('#selectionPreview details');
@@ -323,7 +333,7 @@ test(
         await full.click();
         assert.ok(await page.locator('#extrasCount').isVisible());
         await page.locator('#pluginBox summary').click();
-        assert.equal(await page.getByRole('checkbox', { checked: true }).count(), 10);
+        assert.equal(await page.getByRole('checkbox', { checked: true }).count(), 9);
         assert.ok(await departments.isChecked());
         await page.getByLabel('日志管理', { exact: true }).uncheck();
         const proxy = page.getByLabel('真实 IP', { exact: true });
@@ -399,6 +409,10 @@ test(
         const admin = JSON.parse(readFileSync(adminPath, 'utf8'));
         assert.deepEqual(Object.keys(admin).sort(), ['password_hash', 'username']);
         assert.equal(admin.username, '运营.owner');
+        const seed = JSON.parse(readFileSync(join(dir, 'resources/pear/seed.json'), 'utf8'));
+        assert.equal(seed.users.length, 1);
+        assert.equal(seed.users[0].initial_admin, true);
+        assert.deepEqual(seed.users[0].role_ids, [1]);
         const [method, salt, hash] = admin.password_hash.split('$');
         assert.equal(method, 'pbkdf2:sha256:600000');
         assert.ok(pbkdf2Sync(adminSecret, salt, 600000, 32, 'sha256').toString('hex') === hash);

@@ -50,13 +50,16 @@ async fn password_change_requires_new_credentials_and_preserves_profile(app: App
     original
         .assert_json(json!({"success":true,"msg":"登录成功"}))
         .assert_session_has("pear.user_id", id);
-    app.put(PASSWORD)
+    let changed = app
+        .put(PASSWORD)
         .with_cookies_from(&original)
         .json(json!({"oldPassword":old, "newPassword":new, "confirmPassword":new}))
-        .await
+        .await;
+    changed
         .assert_ok()
         .assert_json(json!({"success":true,"msg":"更改成功"}));
-    sign_out(&app, &original).await;
+    app.get(CENTER).with_cookies_from(&original).await.assert_redirect();
+    sign_out(&app, &changed).await;
 
     let rejected = sign_in(&app, old, "previous-password").await;
     rejected.assert_json(json!({"success":false,"msg":"用户名或密码错误"}));
@@ -105,7 +108,7 @@ async fn assert_guest(app: &Application, response: &TestResponse) {
 }
 
 #[laravel::test]
-async fn disabled_account_cannot_start_a_new_session(app: Application) {
+async fn legacy_route_cannot_disable_initial_owner(app: Application) {
     let login = sign_in(&app, "123456", "before-disable").await;
     login.assert_json_path("success", true);
     let id = laravel::db::query!("SELECT id FROM admin_user WHERE username='admin'")
@@ -118,11 +121,10 @@ async fn disabled_account_cannot_start_a_new_session(app: Application) {
         .json(json!({"userId":id}))
         .await
         .assert_ok()
-        .assert_json(json!({"success":true,"msg":"禁用成功"}));
+        .assert_json_path("success", false);
     sign_out(&app, &login).await;
-    let denied = sign_in(&app, "123456", "after-disable").await;
-    denied.assert_json(json!({"success":false,"msg":"用户被暂停使用"}));
-    assert_guest(&app, &denied).await;
+    let owner = sign_in(&app, "123456", "after-disable").await;
+    owner.assert_json_path("success", true);
 }
 
 #[laravel::test]
@@ -193,7 +195,7 @@ async fn public_seed_can_sign_in_and_revoke_its_remembered_device(app: Applicati
     login
         .assert_ok()
         .assert_json(json!({"success":true,"msg":"登录成功"}))
-        .assert_cookie_present("pear_remember");
+        .assert_cookie_present("remember_web");
 
     let menu = app.get("/system/rights/menu").with_cookies_from(&login).await;
     menu.assert_ok();
@@ -204,9 +206,9 @@ async fn public_seed_can_sign_in_and_revoke_its_remembered_device(app: Applicati
         .assert_ok()
         .assert_json_path("tab.max", 30);
 
-    let remembered = login.cookie("pear_remember").expect("remembered device");
+    let remembered = login.cookie("remember_web").expect("remembered device");
     app.get("/")
-        .cookie("pear_remember", &remembered)
+        .cookie("remember_web", &remembered)
         .await
         .assert_ok()
         .assert_see("pear-admin");
@@ -215,30 +217,28 @@ async fn public_seed_can_sign_in_and_revoke_its_remembered_device(app: Applicati
         .await
         .assert_ok()
         .assert_json(json!({"success":true,"msg":"注销成功"}))
-        .assert_cookie_expired("pear_remember");
-    app.get("/")
-        .cookie("pear_remember", &remembered)
-        .await
-        .assert_redirect();
+        .assert_cookie_expired("remember_web");
+    app.get("/").cookie("remember_web", &remembered).await.assert_redirect();
 }
 
 #[laravel::test]
-async fn restricted_users_receive_the_original_permission_responses(app: Application) {
-    let restricted = json!({"pear":{"user_id":2,"permissions":[]}});
+async fn legacy_keys_never_authenticate_and_ordinary_users_are_forbidden(app: Application) {
+    let forged = json!({"pear":{"user_id":1,"permissions":["*"]}});
     app.get("/system/user/")
-        .with_session(restricted.clone())
+        .with_session(forged.clone())
         .await
-        .assert_status(403);
+        .assert_redirect();
     app.put("/system/user/update")
-        .with_session(restricted.clone())
+        .with_session(forged)
         .json(json!({}))
         .await
-        .assert_ok()
-        .assert_json(json!({"success":false,"msg":"权限不足!"}));
+        .assert_redirect();
+    let ordinary = app::models::User::factory().create().await.unwrap();
     app.get("/system/rights/menu")
-        .with_session(json!({"pear":{"user_id":3,"permissions":[]}}))
+        .acting_as(&ordinary)
         .await
-        .assert_status(500);
+        .assert_forbidden();
+    app.get("/account").acting_as(&ordinary).await.assert_ok();
 }
 
 #[laravel::test]
@@ -250,7 +250,10 @@ async fn login_failures_report_the_reason(app: Application) {
             ("captcha", "abcd".into()),
         ]
     };
-    for (username, message) in [("absent-fixture-user", "不存在的用户"), ("admin", "用户名或密码错误")] {
+    for (username, message) in [
+        ("absent-fixture-user", "用户名或密码错误"),
+        ("admin", "用户名或密码错误"),
+    ] {
         app.post(LOGIN)
             .with_session(json!({"pear":{"challenge":[username,"abcd"]}}))
             .form(credentials(username, "wrong-fixture-password"))
@@ -281,16 +284,29 @@ async fn prepare_authenticated_browser_fixture() {
     assert_eq!(std::env::var("SESSION_COOKIE").unwrap(), "pear_visual_fixture");
     let app = app::create();
     let mut sessions = serde_json::Map::new();
-    for (name, id) in [("admin", 1i64), ("test", 2), ("wind", 3)] {
-        let rights: Vec<String> = app.scope(async || {
-            laravel::db::query!("SELECT p.code FROM admin_user_role ur JOIN admin_role r ON r.id=ur.role_id JOIN admin_role_power rp ON rp.role_id=r.id JOIN admin_power p ON p.id=rp.power_id WHERE ur.user_id={id} AND r.enable=1 AND p.enable=1 AND p.code IS NOT NULL")
-                .select().await.unwrap().iter().map(|row| row.try_get("code").unwrap()).collect()
-        }).await;
+    let owner = sign_in(&app, "123456", "fixture-owner").await;
+    owner.assert_json_path("success", true);
+    for (name, label, roles) in [("test", "测试", "2"), ("wind", "风", "")] {
+        app.post("/system/user/save")
+            .with_cookies_from(&owner)
+            .json(json!({"username":name,"realName":label,"roleIds":roles,"password":"fixture-only"}))
+            .await
+            .assert_json_path("success", true);
+    }
+    for name in ["admin", "test", "wind"] {
+        let password = if name == "admin" { "123456" } else { "fixture-only" };
         let res = app
-            .get("/system/rights/configs")
-            .with_session(json!({"pear":{"user_id":id,"permissions":rights}}))
+            .post(LOGIN)
+            .with_session(json!({"pear":{"challenge":[name,"demo"]}}))
+            .form([("username", name), ("password", password), ("captcha", "demo")])
             .await;
-        res.assert_ok().assert_json_path("tab.max", 30);
+        res.assert_ok().assert_json_path("success", true);
+        let configs = app.get("/system/rights/configs").with_cookies_from(&res).await;
+        if name == "wind" {
+            configs.assert_forbidden();
+        } else {
+            configs.assert_ok().assert_json_path("tab.max", 30);
+        }
         let raw = res
             .headers()
             .get_all("set-cookie")

@@ -35,12 +35,12 @@
     border-radius: var(--radius);
     overflow-wrap: anywhere;
 }
-.theme-manager :is(header,footer,.actions,.tabs,.summary,#notice,.swatch,label,label > span) {
+.theme-manager :is(header,footer,.actions,.toolbar,.tabs,.summary,#notice,.swatch,label,label > span) {
     display: flex;
     align-items: center;
     gap: 10px;
 }
-.theme-manager :is(header,footer,.actions,.summary,#notice) { flex-wrap: wrap; }
+.theme-manager :is(header,footer,.actions,.toolbar,.summary,#notice) { flex-wrap: wrap; }
 .theme-manager :is(h1,h2,h3) { font-weight: 620; line-height: 1.4; }
 .theme-manager h1 { font-size: 20px; }
 .theme-manager h2 { font-size: 17px; }
@@ -76,7 +76,13 @@
 }
 .theme-manager button.primary:enabled:hover { filter: brightness(0.94); }
 .theme-manager button:disabled { opacity: .5; cursor: default; }
-.theme-manager #library .tabs { gap: 22px; margin: 9px 0 14px; border-bottom: 1px solid var(--line); }
+.theme-manager .toolbar {
+    justify-content: space-between;
+    margin: 10px 0 14px;
+    border-bottom: 1px solid var(--line);
+}
+.theme-manager #library .tabs { gap: 22px; }
+.theme-manager #marketFilter { width: auto; margin-bottom: 5px; }
 .theme-manager .tabs button {
     color: var(--muted);
     padding: 10px 1px;
@@ -86,6 +92,7 @@
 }
 .theme-manager .tabs [aria-pressed=true] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .theme-manager #choices {
+    position: relative;
     display: grid;
     gap: 12px;
     grid-template-columns: repeat(auto-fill,minmax(min(250px,100%),1fr));
@@ -108,6 +115,7 @@
     background: color-mix(in srgb, var(--action) 5%, var(--surface));
 }
 .theme-manager .choice :is(strong,small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-manager .choice small { white-space: normal; }
 .theme-manager .choice strong { font-size: 15px; font-weight: 620; margin-bottom: 4px; }
 .theme-manager .thumb {
     display: grid;
@@ -129,6 +137,16 @@
         linear-gradient(white 0 0) 88% 73%/64% 68% no-repeat,
         #f0f3f4;
 }
+.theme-manager #library[data-scope=frontend] .choice .thumb:empty,
+.theme-manager .choice[data-target=frontend] .thumb:empty {
+    background:
+        linear-gradient(#5fb878 0 0) 12% 12%/20% 7% no-repeat,
+        linear-gradient(#28333e 0 0) 50% 37%/82% 32% no-repeat,
+        linear-gradient(#d1dbdf 0 0) 12% 85%/24% 24% no-repeat,
+        linear-gradient(#d1dbdf 0 0) 50% 85%/24% 24% no-repeat,
+        linear-gradient(#d1dbdf 0 0) 88% 85%/24% 24% no-repeat,
+        white;
+}
 .theme-manager .thumb img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 .theme-manager #selection { margin-top: 18px; }
 .theme-manager #description { margin-top: 4px; }
@@ -148,6 +166,8 @@
 .theme-manager input[type=checkbox] { width: 18px; height: 18px; }
 .theme-manager input[type=range] { width: 90px; }
 .theme-manager output { font-size: 13px; width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+.theme-manager #width { width: 74px; }
+.theme-manager #widthPx { width: 54px; }
 .theme-manager input[type=color] { width: 48px; padding: 2px; }
 .theme-manager :is(#clearColor,#defaults) { padding: 5px; color: var(--accent); font-size: 13px; border: 0; }
 .theme-manager footer { margin-top: 16px; }
@@ -172,10 +192,20 @@
 @media (max-width: 650px) {
     .theme-manager main { margin: 0; width: 100%; padding: 16px 12px; }
     .theme-manager aside { grid-template-columns: 1fr; gap: 6px; }
-    .theme-manager #choices { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
-    .theme-manager .choice { grid-template-columns: 1fr; gap: 6px; }
+    .theme-manager #choices {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(132px,44%);
+        gap: 8px;
+        scroll-snap-type: x proximity;
+        scroll-padding: 4px;
+    }
+    .theme-manager .choice { grid-template-columns: 1fr; gap: 6px; scroll-snap-align: start; }
     .theme-manager .thumb { max-height: 94px; }
     .theme-manager .actions { gap: 6px; }
+    .theme-manager #library .tabs { gap: 16px; }
+    .theme-manager footer .actions { width: 100%; }
+    .theme-manager footer button { flex: 1; padding-inline: 6px; }
 }
 @media (pointer: coarse) {
     .theme-manager :is(select,button) { min-height: 44px; }

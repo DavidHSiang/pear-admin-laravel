@@ -16,7 +16,7 @@ mod theme_catalog;
 #[cfg_attr(windows, allow(dead_code))]
 mod theme_package;
 #[cfg(unix)]
-mod theme_store;
+pub mod theme_store;
 
 #[cfg(unix)]
 use anyhow::Context;
@@ -80,7 +80,7 @@ enum Action {
     },
     /// 开发、打包和发布功能插件或主题
     Plugin(plugins::PluginArgs),
-    /// 管理当前后台的主题，切换外观无需重启
+    /// 管理当前项目的前后台主题，切换外观无需重启
     #[cfg(unix)]
     Theme(plugins::ThemeArgs),
     /// 复制当前原生命令到指定目录

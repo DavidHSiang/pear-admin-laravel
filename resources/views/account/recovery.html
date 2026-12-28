@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>找回密码 · Pear</title>
+    <link rel="stylesheet" href="/static/system/admin/css/account.css">
+</head>
+<body>
+<main>
+    <a href="/system/passport/login">‹ 返回登录页</a>
+    <section>
+        {% for field in ['email','password','token'] %}
+        {% if error(field) %}<p role="alert">{{ error(field) }}</p>{% endif %}
+        {% endfor %}
+        {% if expired %}
+        <h2>重置链接无效或已过期</h2>
+        <a href="/account/forgot">重新发送</a>
+        {% elif token %}
+        <h2>设置新密码</h2>
+        <form method="post" action="/account/reset">
+            {{ csrf_field() }}
+            <input name="token" type="hidden" value="{{ token }}">
+            <input name="email" type="hidden" value="{{ email }}">
+            <label>新密码<input type="password" required name="password" autocomplete="new-password" minlength="8"></label>
+            <label>再次输入新密码<input type="password" required name="password_confirmation" autocomplete="new-password" minlength="8"></label>
+            <button>更新密码</button>
+        </form>
+        {% else %}
+        <h1>找回密码</h1>
+        <p>请填写在本站验证过的邮箱。只使用第三方登录的用户，请先通过原方式登录，在账号中心设置密码。</p>
+        {% if sent %}<p role="status">如果账号可以重置密码，你会收到一封邮件。</p>{% endif %}
+        <form method="post" action="/account/forgot">
+            {{ csrf_field() }}
+            <label>邮箱<input type="email" name="email" autocomplete="email" required></label>
+            <button>发送重置链接</button>
+        </form>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>

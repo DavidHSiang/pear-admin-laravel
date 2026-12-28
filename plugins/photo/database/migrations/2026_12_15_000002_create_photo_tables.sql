@@ -1,8 +1,0 @@
-CREATE TABLE IF NOT EXISTS admin_photo (
-    id BIGSERIAL PRIMARY KEY,
-    name TEXT NOT NULL,
-    href TEXT,
-    mime TEXT NOT NULL,
-    size TEXT NOT NULL,
-    create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
