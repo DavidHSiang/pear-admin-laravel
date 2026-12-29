@@ -1,0 +1,18 @@
+{
+  "powers": [
+    {
+      "id": 784010,
+      "code": "system:appstore:main",
+      "name": "应用市场",
+      "type": "1",
+      "url": "/system/app-store/",
+      "open_type": "_iframe",
+      "parent_id": 1,
+      "sort": 6,
+      "icon": "layui-icon layui-icon-app",
+      "requires_login": true,
+      "enable": 1
+    }
+  ],
+  "roles": [{"code": "admin", "power_ids": [784010]}]
+}

@@ -21,7 +21,7 @@ pub(super) fn lock(directory: &Path) -> Result<File> {
     Ok(file)
 }
 
-pub(super) fn private(root: &Path) -> Result<PathBuf> {
+pub(crate) fn private(root: &Path) -> Result<PathBuf> {
     let storage = root.join("storage");
     let private = storage.join("pear-local");
     for path in [&storage, &private] {
@@ -146,6 +146,15 @@ fn managed(root: &Path, name: &str) -> Result<Option<Record>> {
 
 pub(super) fn owns_port(root: &Path, port: u16) -> Result<bool> {
     Ok(managed(root, "application")?.is_some_and(|rec| rec.port.unwrap_or(18082) == port))
+}
+
+pub(crate) fn lock_application(root: &Path, pid: i32) -> Result<File> {
+    let guard = lock(root)?;
+    ensure!(
+        managed(root, "application")?.is_some_and(|record| record.pid == pid),
+        "运行进程已变化，请刷新后重试。"
+    );
+    Ok(guard)
 }
 
 fn service_names(root: &Path) -> Result<Vec<String>> {

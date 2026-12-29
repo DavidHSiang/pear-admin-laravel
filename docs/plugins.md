@@ -46,11 +46,19 @@ pear-admin-laravel plugin publish
 
 在同一台电脑上，同一系统用户的所有项目和终端共用该市场的登录状态。首次运行 `login` 时输入邮箱和密码，密码不回显。切换项目后可直接运行 `plugin publish`，也可再次运行 `login` 验证登录。Windows 原生支持 `login`、`logout`、`plugin init`、`plugin build`、`plugin publish` 和 `plugin download`。WSL 有独立的用户目录。
 
-- CLI 默认请求长期登录。市场 v1.0.1 签发的长期凭据有效期为 400 天，短会话过期后自动恢复。凭据过期、被撤销或密码变更后需重新认证。升级前的短会话可继续使用，执行一次 `login --force` 可立即获取长期凭据。
+- CLI 默认请求长期登录。市场 v1.0.1 签发的长期凭据有效期为 400 天，短会话过期后自动恢复。短会话被拒绝时，CLI 只在长期登录凭据仍有效时用它再读一次工作台。长期凭据过期、被撤销或密码变更后需重新认证。升级前的短会话可继续使用，执行一次 `login --force` 可立即获取长期凭据。
 - macOS 和 Linux 将会话保存到 `~/.config/pear-admin-laravel/`，目录权限为 `0700`，文件权限为 `0600`。Windows 使用当前用户的 DPAPI 加密后保存到 `%LOCALAPPDATA%\pear-admin-laravel`。请勿分享登录文件。
 - `login --force` 可切换账号。`pear-admin-laravel logout` 清除本机对该市场的登录，不影响其他设备。网络错误不会触发重新登录，上传请求不会自动重发。
 - 自动化运行时可用 `login --email developer@example.com --password-stdin` 从标准输入读取一行密码。显式指定邮箱会重新登录。
-- 默认不保存密码。旧市场未签发长期凭据时，macOS 可显式选择 `login --keychain`，将密码存入系统钥匙串以便过期后自动登录。该兼容选项只支持 HTTPS，可在「钥匙串访问」中按 `pear-admin-laravel` 和市场网址移除对应记录。
+- CLI 默认不保存密码。旧市场未签发长期凭据时，macOS 可显式选择 `login --keychain`，将密码存入系统钥匙串以便过期后自动登录。该兼容选项只支持 HTTPS，可在「钥匙串访问」中按 `pear-admin-laravel` 和市场网址移除对应记录。
+
+在 macOS 或 Linux 已有 Pear 官网开发者凭据文件时，可按需启用自动重新认证。文件须由当前用户持有、仅本人可读写，包含 `email` 和 `password` 字段。请勿把文件放在项目或版本库内。
+
+```sh
+pear-admin-laravel login --marketplace-url https://pear.davidhsiang.top --credentials-file "$HOME/.config/pear-admin-marketplace/developer.json"
+```
+
+仅在首次读取工作台发现登录失效且无法续期时，CLI 才会重新读取该文件并向官网登录一次。它会核对邮箱和用户 ID。会话只额外记录文件路径。使用其他市场、账号变化、网络异常或权限不足时会停止。执行 `pear-admin-laravel logout` 会删除本机登录及自动恢复设置，保留原始凭据文件。
 
 `plugin publish` 默认按独立开发后台使用的 SQLite 送审。若同一源码已通过多个数据库的测试，可以一次声明多个数据库并附上更新说明。
 
@@ -93,7 +101,7 @@ pear-admin-laravel plugin download article --driver sqlite --output-dir ../downl
 在含 `pear-project.json` 的目标后台根目录，任选以下一种方式。已有同 ID 插件时会中止，避免覆盖本地改动。
 
 ```sh
-# 开发版脚手架，按项目数据库下载市场中已上架的免费插件
+# v2.2.4 起，按项目数据库下载市场中已上架的免费插件
 pear-admin-laravel plugin install article --market --enable
 
 # 本地源码包
@@ -103,7 +111,7 @@ pear-admin-laravel plugin install --path ../article/dist/article-0.1.0.zip --ena
 pear-admin-laravel plugin install --git https://github.com/OWNER/article.git --rev v0.1.0 --enable
 
 # 多插件仓库中的一个子目录
-pear-admin-laravel plugin install --git https://github.com/DavidHSiang/pear-admin-laravel.git --rev v2.2.3 --subdir plugins/replacePage --enable
+pear-admin-laravel plugin install --git https://github.com/DavidHSiang/pear-admin-laravel.git --rev v2.2.4 --subdir plugins/replacePage --enable
 ```
 
 `--market` 使用官方市场或配置的默认市场。`--marketplace-url` 可直接指定可信的市场目录，优先于环境变量 `PEAR_MARKETPLACE_URL`。安装前会校验大小、SHA-256 和插件清单。没有匹配包时会停止。独立图库的安装和旧版迁移见[安装独立图库](../README.md#安装独立图库)。
@@ -114,7 +122,7 @@ pear-admin-laravel plugin install --git https://github.com/DavidHSiang/pear-admi
 
 ## 在后台中创建插件
 
-请按[安装说明](../README.md#项目脚手架)下载 v2.2.3，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
+请按[安装说明](../README.md#项目脚手架)下载 v2.2.4，或执行 `cargo install pear-admin-laravel`。使用 `pear-admin-laravel --version` 确认当前命令版本。
 
 从 v2.1.1 起，新工程支持 PostgreSQL、SQLite 和 MySQL。安装内置插件时，脚手架会根据工程的数据库类型生成相应代码和迁移。仓库根目录的演示后台使用 PostgreSQL。
 

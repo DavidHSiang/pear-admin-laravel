@@ -50,6 +50,11 @@ pub struct LoginArgs {
     #[cfg(target_os = "macos")]
     #[arg(long)]
     keychain: bool,
+    /// 仅为 Pear 官网使用已有的私有 JSON 文件，长期登录失效时自动重新认证
+    #[cfg(unix)]
+    #[arg(long, value_name = "PATH", conflicts_with_all = ["email", "force"])]
+    #[cfg_attr(target_os = "macos", arg(conflicts_with = "keychain"))]
+    credentials_file: Option<std::path::PathBuf>,
     /// 从标准输入读取一行密码，适合自动化登录
     #[arg(long, requires = "email")]
     password_stdin: bool,
@@ -100,6 +105,15 @@ impl MarketArgs {
 
 pub fn login(args: LoginArgs) -> Result<()> {
     let mut client = args.market.connect()?;
+    #[cfg(unix)]
+    if let Some(path) = args.credentials_file {
+        client.sign_in_from_file::<serde::de::IgnoredAny>(path)?;
+        println!(
+            "已登录 Pear 官网，已启用开发者凭据自动恢复。\n{}/developer",
+            client.origin
+        );
+        return Ok(());
+    }
     #[cfg(target_os = "macos")]
     let use_keychain = args.keychain;
     #[cfg(not(target_os = "macos"))]
@@ -206,13 +220,47 @@ impl Client {
         self.workspace("/developer")
     }
 
+    #[cfg(unix)]
+    fn sign_in_from_file<T: DeserializeOwned>(&mut self, path: std::path::PathBuf) -> Result<T> {
+        let credentials = session::Credentials::read(&path, &self.origin)?;
+        let user_id = self.session.user_id;
+        if user_id.is_some() {
+            ensure!(
+                credentials.email == self.session.email,
+                "开发者账号已变化，请重新登录。"
+            );
+        }
+        let workspace = self.sign_in(credentials.email, &credentials.password)?;
+        ensure!(
+            user_id.is_none() || user_id == self.session.user_id,
+            "开发者账号已变化，请重新登录。"
+        );
+        self.session.credentials_file = Some(path);
+        self.store.save(&self.session)?;
+        Ok(workspace)
+    }
+
     // Only the initial read can trigger reauthentication. Never replay a publish request.
     fn resume<T: DeserializeOwned>(&mut self) -> Result<Option<T>> {
         let Some(saved) = self.store.load(&self.origin)? else {
             return Ok(None);
         };
+        let can_refresh = saved.remembered() && saved.has_short_session();
         self.session = saved;
-        match self.workspace("/developer") {
+        let mut result = self.workspace("/developer");
+        // A stale session can mask a valid remember cookie. Respect any server-side removal.
+        if can_refresh && result.as_ref().is_err_and(|err| err.is::<Expired>()) && self.session.remembered() {
+            self.session.keep_remember_cookie();
+            self.version = None;
+            result = self.workspace("/developer");
+        }
+        #[cfg(unix)]
+        if result.as_ref().is_err_and(|err| err.is::<Expired>()) {
+            if let Some(path) = self.session.credentials_file.clone() {
+                return self.sign_in_from_file(path).map(Some);
+            }
+        }
+        match result {
             #[cfg(target_os = "macos")]
             Err(err) if err.is::<Expired>() && self.session.keychain => {
                 let user_id = self.session.user_id;
@@ -250,7 +298,8 @@ impl Client {
                 }
             }
             401 | 403 | 422 if login => bail!("登录失败，请检查市场邮箱和密码。"),
-            401 | 419 => bail!(Expired),
+            401 => bail!(Expired),
+            419 => bail!("市场登录会话校验失败（HTTP 419）。请核对工作台后重试。"),
             403 => bail!("市场拒绝了请求，请检查邮箱验证及账号权限，或重新运行 pear-admin-laravel login。"),
             413 => bail!("上传内容超过市场大小限制。"),
             422 => {

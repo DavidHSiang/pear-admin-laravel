@@ -6,4 +6,5 @@ pub async fn database() -> laravel::Result<()> {
 }
 
 pub mod pear;
+pub(crate) mod plugin_permissions;
 pub(crate) mod themes;

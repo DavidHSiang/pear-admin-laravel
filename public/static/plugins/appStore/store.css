@@ -1,0 +1,10 @@
+#market-source, #market-error {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 14px 18px 0; color: var(--record-muted);
+}
+#market-source { font-size: 13px; justify-content: space-between }
+#market-source a { display: inline-flex; align-items: center; gap: 6px; color: inherit }
+#market-source a:hover { color: var(--accent); text-decoration: underline }
+#market-error { justify-content: center; color: var(--danger); padding-block: 42px; overflow-wrap: anywhere }
+@media (max-width: 760px) {
+    #market-source { padding: 12px 12px 0; font-size: 12px }
+}

@@ -23,6 +23,9 @@ pub(super) struct Session {
     pub user_id: Option<u64>,
     #[serde(default)]
     pub keychain: bool,
+    #[cfg(unix)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credentials_file: Option<PathBuf>,
     cookies: BTreeMap<String, String>,
     #[serde(default)]
     expires: BTreeMap<String, u64>,
@@ -35,6 +38,8 @@ impl Session {
             email,
             user_id: None,
             keychain: false,
+            #[cfg(unix)]
+            credentials_file: None,
             cookies: BTreeMap::new(),
             expires: BTreeMap::new(),
         }
@@ -46,6 +51,15 @@ impl Session {
 
     pub fn remembered(&self) -> bool {
         self.cookies.contains_key("remember_web")
+    }
+
+    pub fn has_short_session(&self) -> bool {
+        self.cookies.contains_key("XSRF-TOKEN") || self.cookies.contains_key("laravel_session")
+    }
+
+    pub fn keep_remember_cookie(&mut self) {
+        self.cookies.retain(|key, _| key == "remember_web");
+        self.expires.retain(|key, _| key == "remember_web");
     }
 
     pub fn header(&self) -> String {
@@ -62,6 +76,47 @@ impl Session {
             .get("XSRF-TOKEN")
             .context("缺少市场会话，请检查网址并重新运行 pear-admin-laravel login。")?;
         Ok(urlencoding::decode(token)?.into_owned())
+    }
+}
+
+#[cfg(unix)]
+#[derive(Deserialize)]
+pub(super) struct Credentials {
+    pub email: String,
+    pub password: String,
+}
+
+#[cfg(unix)]
+impl Credentials {
+    pub fn read(path: &std::path::Path, origin: &str) -> Result<Self> {
+        ensure!(
+            origin == "https://pear.davidhsiang.top",
+            "开发者凭据文件仅用于 Pear 官网，不能用于其他市场。"
+        );
+        ensure!(path.is_absolute(), "请指定开发者凭据文件的绝对路径。");
+        let file = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(path)
+            .context("无法打开开发者凭据文件。")?;
+        let meta = file.metadata()?;
+        ensure!(
+            meta.is_file()
+                && meta.uid() == unsafe { libc::geteuid() }
+                && meta.mode() & 0o077 == 0
+                && meta.len() <= 65536,
+            "开发者凭据须为本人私有的普通文件（0600），最大 64 KiB。"
+        );
+        let mut data: Self = serde_json::from_reader(file.take(65537))
+            .map_err(|_| anyhow::anyhow!("开发者凭据格式无效，需包含 email 和 password。"))?;
+        data.email = data.email.trim().to_lowercase();
+        ensure!(
+            data.email.contains('@')
+                && !data.email.chars().any(|c| c.is_control() || c.is_whitespace())
+                && !data.password.is_empty(),
+            "请检查开发者凭据中的邮箱和密码。"
+        );
+        Ok(data)
     }
 }
 
@@ -157,6 +212,48 @@ impl Store {
         ensure!(bytes.len() <= 65536, "市场登录文件过大。");
         temp.write_all(&bytes)?;
         temp.persist(&self.path)?;
+        Ok(())
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::fs::Permissions;
+    use std::os::unix::fs::{symlink, PermissionsExt};
+
+    #[test]
+    fn developer_login_retains_a_reference_only_to_a_private_regular_file() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("developer.json");
+        fs::write(
+            &path,
+            br#"{"email":"User@Example.org","password":"test-only-passphrase"}"#,
+        )?;
+        fs::set_permissions(&path, Permissions::from_mode(0o600))?;
+        let origin = "https://pear.davidhsiang.top";
+        let credentials = Credentials::read(&path, origin)?;
+        assert_eq!(credentials.email, "user@example.org");
+        let mut saved = Session::new(origin.into(), credentials.email);
+        saved.credentials_file = Some(path.clone());
+        let json = serde_json::to_string(&saved)?;
+        assert!(!json.contains("test-only-passphrase"));
+        assert_eq!(
+            serde_json::from_str::<Session>(&json)?.credentials_file.as_ref(),
+            Some(&path)
+        );
+        for other in [
+            "http://pear.davidhsiang.top",
+            "https://pear.davidhsiang.top.example.org",
+            "https://pear.davidhsiang.top:444",
+        ] {
+            assert!(Credentials::read(&path, other).is_err());
+        }
+        let link = dir.path().join("link");
+        symlink(&path, &link)?;
+        assert!(Credentials::read(&link, origin).is_err());
+        fs::set_permissions(&path, Permissions::from_mode(0o644))?;
+        assert!(Credentials::read(&path, origin).is_err());
         Ok(())
     }
 }

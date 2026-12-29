@@ -10,7 +10,7 @@
 
 在 macOS 或 Linux 上准备 Rust 1.99+、Cargo、npm 和 Node.js（22.x ≥ 22.18、24.x ≥ 24.11 或 26 及以上）。脚手架和本机服务无需 Python。启动前请根据[项目的数据库类型](#数据库与-redis)准备相应服务。
 
-在本项目根目录检查脚手架版本并启动项目。建议使用 v2.2.0 或更新版本，以支持独立插件开发和直接安装 ZIP。
+在本项目根目录检查脚手架版本并启动项目。请使用 v2.2.4 或更新版本，以支持后台插件管理和应用市场。
 
 ```sh
 pear-admin-laravel --version
@@ -108,6 +108,10 @@ pear-admin-laravel theme list
 `pear-admin-laravel theme rollback` 恢复后台上一版，添加 `--target frontend` 可单独回退前台，`pear-admin-laravel theme reset` 切回梨青。当前和上一版受卸载保护。确认无需回退时，可在管理页选择上一版并放弃回退。市场不可用时仍可操作本地主题。
 
 ## 测试与插件
+
+使用生成本项目的 Pear CLI 启动后，可从「系统管理 → 插件」浏览本地插件、上传 ZIP、安装、启用、停用和卸载。变更需要「插件」「管理插件」权限及当前账号密码。安装会编译并运行代码，请先确认插件来源。
+
+在创建向导中勾选「应用市场」后即可在线安装和更新插件。若未勾选，可在「插件 → 上传安装」中选择独立插件 `appStore` 的 ZIP，安装并启用。拥有「应用市场」权限的用户可浏览市场。重新打开「插件」页即可检查版本，选择单个更新或全部更新。停用市场后本地管理仍然可用。
 
 运行 `pear-admin-laravel update --check` 只检查版本。从 v2.1.1 起，`pear-admin-laravel update` 会按安装方式升级。Cargo 安装的命令通过 Cargo 从 crates.io 升级到原目录，独立版通过 GitHub Release 校验、备份并替换。两种方式均保留本项目的源码、插件和数据。
 

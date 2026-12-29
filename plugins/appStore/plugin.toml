@@ -1,0 +1,17 @@
+[plugin]
+id = "appStore"
+name = "应用市场"
+version = "1.2.1"
+description = "在后台浏览、安装和批量更新 Pear 官网插件。需要带「插件」管理的 Pear 项目和支持 plugin console 的 CLI。"
+category = "extension"
+default_enabled = true
+standalone = true
+
+[dependencies]
+required = []
+optional = []
+
+[cargo.dependencies]
+semver = "1"
+tempfile = "3"
+ureq = { version = "3.6", default-features = false, features = ["rustls"] }

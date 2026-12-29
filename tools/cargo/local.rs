@@ -3,6 +3,7 @@ mod mail;
 mod postgres;
 mod remove;
 mod service;
+pub(crate) use service::{lock_application, private};
 
 pub use remove::destroy;
 
@@ -119,6 +120,18 @@ fn uses_local_marketplace(root: &Path, get: impl Fn(&str) -> Option<OsString>) -
             .or_else(|| vars.iter().find(|(k, _)| k == key).map(|(_, v)| OsString::from(v)))
             .filter(|url| !url.is_empty())
     };
+    let selected =
+        |name| setting(name).is_some_and(|v| v.to_string_lossy().split(',').any(|id| id.trim() == "marketplace"));
+    let enabled = root.join("plugins/enabled.json");
+    if selected("PEAR_DISABLED_PLUGINS")
+        || (enabled.try_exists()?
+            && !selected("PEAR_PLUGINS")
+            && !serde_json::from_slice::<Vec<String>>(&fs::read(enabled)?)?
+                .iter()
+                .any(|id| id == "marketplace"))
+    {
+        return Ok(false);
+    }
     let manifest = root.join("plugins/marketplace/plugin.toml");
     let shared = setting("PEAR_MARKETPLACE_URL");
     if !manifest.try_exists()? {
@@ -143,6 +156,9 @@ fn uses_local_marketplace(root: &Path, get: impl Fn(&str) -> Option<OsString>) -
 impl Runtime<'_> {
     fn command(&self, program: impl AsRef<OsStr>) -> Command {
         let mut command = Command::new(program);
+        if let Ok(exe) = env::current_exe() {
+            command.env("PEAR_ADMIN_CLI", exe);
+        }
         command
             .current_dir(self.root)
             .env("DATABASE_URL", &self.database)
@@ -442,6 +458,12 @@ mod tests {
         assert!(!uses_local_marketplace(root, |_| None)?);
         fs::write(root.join(".env"), format!("PEAR_DEFAULT_MARKETPLACE_URL={remote}\n"))?;
         assert!(uses_local_marketplace(root, |_| None)?);
+        fs::write(root.join("plugins/enabled.json"), r#"["appStore"]"#)?;
+        assert!(!uses_local_marketplace(root, |_| None)?);
+        assert!(uses_local_marketplace(root, |key| (key == "PEAR_PLUGINS").then(|| "marketplace".into()))?);
+        fs::write(root.join("plugins/enabled.json"), r#"["marketplace"]"#)?;
+        assert!(!uses_local_marketplace(root, |key| (key == "PEAR_DISABLED_PLUGINS")
+            .then(|| "marketplace".into()))?);
         Ok(())
     }
 

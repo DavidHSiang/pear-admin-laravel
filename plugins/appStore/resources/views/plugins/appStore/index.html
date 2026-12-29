@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <title>应用市场</title>
+    {% include 'system.common.header' %}
+    <link rel="stylesheet" href="/static/system/admin/plugins/manager.css?v=7">
+    <link rel="stylesheet" href="/static/plugins/appStore/store.css?v=1">
+</head>
+<body class="pear-container plugin-manager">
+<main class="layui-card" aria-label="应用市场">
+    <header class="plugin-bar">
+        <h1 class="plugin-title" id="market">应用市场 <span></span></h1>
+        {% include 'system.plugins.filter' %}
+    </header>
+    <div id="market-source">
+        <a href="https://pear.davidhsiang.top/store" target="_blank" rel="noopener noreferrer">
+            <i class="layui-icon layui-icon-website" aria-hidden="true"></i>pear.davidhsiang.top
+        </a>
+        <span id="market-driver"></span>
+    </div>
+    <div id="market-error" hidden role="alert">
+        <span></span>
+        <button id="market-retry" type="button" class="layui-btn layui-btn-primary layui-btn-sm">重试</button>
+    </div>
+    {% include 'system.plugins.results' %}
+</main>
+{% if can_manage %}
+{% include 'system.plugins.confirmation' %}
+{% endif %}
+{% include 'system.common.footer' %}
+<script src="/static/system/admin/plugins/operations.js?v=4"></script>
+<script src="/static/plugins/appStore/store.js?v=1"></script>
+</body>
+</html>

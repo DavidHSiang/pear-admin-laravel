@@ -70,11 +70,51 @@ fn remember_cookie_restores_short_sessions_before_login_or_publish() -> Result<(
 }
 
 #[test]
+fn rejected_short_session_is_retried_with_only_the_remember_cookie() -> Result<()> {
+    let mut market = Market::new()?;
+    market.cli(".", LOGIN, true)?;
+    market.cli(".", &["plugin", "init", "demo"], true)?;
+    market.requests.clear();
+    market.reject_short_session = true;
+    market.cli("demo", PUBLISH, true)?;
+    assert_eq!(&market.requests[..2], ["GET /developer", "GET /developer"]);
+    assert!(!market.requests.iter().any(|request| request.ends_with(" /login")));
+    assert_eq!(
+        market
+            .requests
+            .iter()
+            .filter(|req| *req == "POST /developer/plugins")
+            .count(),
+        1
+    );
+    market.requests.clear();
+    market.cli(".", &["login"], true)?;
+    assert_eq!(market.requests, ["GET /developer"]);
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn developer_credentials_cannot_be_sent_to_a_different_market() -> Result<()> {
+    let mut market = Market::new()?;
+    let log = market.cli(".", &["login", "--credentials-file", "/nonexistent"], false)?;
+    assert!(log.contains("仅用于 Pear 官网"));
+    assert!(market.requests.is_empty());
+    Ok(())
+}
+
+#[test]
 fn login_distinguishes_expired_sessions_from_market_outages() -> Result<()> {
     for (response, message) in [
-        ("302 Found\r\nLocation: /login", "登录"),
-        ("401 Unauthorized", "登录"),
-        ("419 Authentication Timeout", "登录"),
+        (
+            "302 Found\r\nLocation: /login\r\nSet-Cookie: remember_web=; Max-Age=0",
+            "登录",
+        ),
+        (
+            "401 Unauthorized\r\nSet-Cookie: remember_web=removed; Max-Age=0",
+            "登录",
+        ),
+        ("419 Authentication Timeout", "HTTP 419"),
         ("403 Forbidden", "拒绝"),
         ("503 Service Unavailable", "HTTP 503"),
     ] {
@@ -116,7 +156,7 @@ fn login_and_publish_submit_once_and_require_a_valid_session() -> Result<()> {
     assert!(market.cli("demo", PUBLISH, false)?.contains("已送审"));
     market.versions[0]["published_revision_id"] = json!(18);
     assert!(market.cli("demo", PUBLISH, false)?.contains("已发布"));
-    market.redirect = Some("302 Found\r\nLocation: /login");
+    market.redirect = Some("302 Found\r\nLocation: /login\r\nSet-Cookie: remember_web=; Max-Age=0");
     assert!(market.cli("demo", PUBLISH, false)?.contains("login"));
     Ok(())
 }
@@ -562,6 +602,7 @@ struct Market {
     versions: Value,
     fail_validation: bool,
     expire_session: bool,
+    reject_short_session: bool,
     restore_session: bool,
     redirect: Option<&'static str>,
     requests: Vec<String>,
@@ -588,6 +629,7 @@ impl Market {
             versions: json!([]),
             fail_validation: false,
             expire_session: false,
+            reject_short_session: false,
             restore_session: false,
             redirect: None,
             requests: Vec::new(),
@@ -719,6 +761,10 @@ impl Market {
                     "Set-Cookie: laravel_session=private-cookie; Path=/; HttpOnly\r\n",
                     "Set-Cookie: XSRF-TOKEN=second%3D; Path=/"
                 )
+            }
+            "GET /developer" if std::mem::take(&mut self.reject_short_session) => {
+                self.restore_session = true;
+                "302 Found\r\nLocation: /login"
             }
             "GET /developer" if self.redirect.is_some() => self.redirect.unwrap(),
             "GET /developer/library" => {

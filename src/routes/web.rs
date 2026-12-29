@@ -7,6 +7,7 @@ pub fn routes(route: &mut Router, plugins: &crate::config::services::Pear) {
         pear_access::routes(route);
         crate::http::handlers::account_access::routes(route);
         crate::accounts::routes(route);
+        crate::http::handlers::plugin_console::routes(route);
         crate::http::handlers::themes::routes(route);
         for register in plugins.active.iter().filter_map(|p| p.hooks.routes) {
             register(route);

@@ -17,7 +17,7 @@ v2.2 的脚手架和本机测试邮箱均使用 Rust，无需安装 Python 或 c
 2. 设置后台管理员账号并确认密码。首次初始化只创建该管理员。
 3. 在「插件市场」中按名称、功能或 ID 搜索插件。默认仅保留基础功能。点击「创建项目」时按所选数据库获取并校验插件，未选插件的源码不会写入项目。展开「选择主题」，可分别设置前台、后台，或在「全站」一次设置两端。默认保留原前台，后台使用内置「梨青」。
 
-使用 `pear-admin-laravel init --marketplace-url https://plugins.example.org/index.html` 可连接自己部署的可信市场，请先替换示例地址。也可以设置 `PEAR_MARKETPLACE_URL` 后直接运行 `pear-admin-laravel init`。没有配置市场时可用内置插件。加上 `--no-marketplace` 可跳过市场。
+使用 `pear-admin-laravel init --marketplace-url https://plugins.example.org/index.html` 可连接自己部署的可信市场，请先替换示例地址。也可以设置 `PEAR_MARKETPLACE_URL` 后直接运行 `pear-admin-laravel init`。未配置地址时，交互向导默认连接 [Pear 官网](https://pear.davidhsiang.top/store)。在第三步勾选[应用市场](https://pear.davidhsiang.top/store/plugins/appStore)即可在项目后台浏览、安装和更新插件。`--no-marketplace` 仅使用内置插件。
 
 目录名用于项目文件夹和 Cargo 包名。显示名称用于登录页、后台页眉和浏览器标签，留空时使用目录名。也可跳过向导，在终端设置管理员。
 
@@ -34,6 +34,8 @@ pear-admin-laravel init test-admin --display-name "Test Admin 1.0" --minimal --d
 从 v2.1.1 起，`pear-admin-laravel update --check` 只查询当前安装方式对应的最新版本。`pear-admin-laravel update` 会调用 Cargo 从 crates.io 升级到原安装目录并同步安装记录。独立安装的命令则从 GitHub Release 下载并校验预编译文件。详见[项目文档](https://github.com/DavidHSiang/pear-admin-laravel#更新脚手架)。
 
 ### 从插件市场安装
+
+使用 v2.2.4 或更新版 CLI 创建并启动项目后，可在「系统管理 → 插件」上传可信的 ZIP、安装、启停和卸载插件。安装并启用独立插件 `appStore` 后，「应用市场」提供在线安装，「插件」页支持检查版本、单项更新和全部更新。
 
 在项目根目录执行 `pear-admin-laravel plugin install <插件ID> --market --enable`，再运行 `pear-admin-laravel start`。脚手架按当前数据库下载并校验已上架的免费插件。可用 `--marketplace-url` 指定可信市场。独立图库 `pear-gallery` 沿用 ID `photo`，不再随 `--all` 安装。
 
@@ -108,7 +110,7 @@ pear-admin-laravel login
 pear-admin-laravel plugin publish --driver sqlite --changelog "首次发布"
 ```
 
-v2.2.2 起，`login` 默认记住登录。切换插件项目后可直接执行 `plugin publish`。再次运行 `login` 会验证已有会话。用 `login --force` 切换账号，`logout` 清除本机在该市场的登录。
+v2.2.2 起，`login` 默认记住登录。切换插件项目后可直接执行 `plugin publish`。再次运行 `login` 会验证已有会话。用 `login --force` 切换账号，`logout` 清除本机在该市场的登录和自动恢复设置。macOS 和 Linux 用户已有私有开发者凭据文件时，可用 `login --credentials-file <绝对路径>` 为 Pear 官网启用自动重新认证。
 
 `plugin publish` 首次创建默认为公开免费，重新打包并等待市场校验后提交人工审核。默认数据库为 SQLite。若同一源码支持多个数据库，可指定 `--driver sqlite,postgres,mysql`。审核进度见[开发者工作台](https://pear.davidhsiang.top/developer)。
 

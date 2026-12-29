@@ -297,6 +297,32 @@
       "enable": 1
     },
     {
+      "id": 784001,
+      "name": "插件",
+      "type": "1",
+      "code": "system:plugin:main",
+      "url": "/system/plugins/",
+      "open_type": "_iframe",
+      "parent_id": "1",
+      "icon": "layui-icon layui-icon-component",
+      "sort": 5,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    },
+    {
+      "id": 784002,
+      "name": "管理插件",
+      "type": "2",
+      "code": "system:plugin:manage",
+      "url": "",
+      "open_type": "",
+      "parent_id": "784001",
+      "icon": "",
+      "sort": 1,
+      "create_time": "2023-01-01 10:00:00",
+      "enable": 1
+    },
+    {
       "id": 160,
       "name": "主题管理",
       "type": "1",

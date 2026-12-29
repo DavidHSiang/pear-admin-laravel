@@ -11,8 +11,16 @@ use std::fs;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
+#[path = "console.rs"]
+mod console;
+
 #[derive(Subcommand)]
 pub(super) enum Action {
+    #[command(hide = true)]
+    Console {
+        #[arg(long, hide = true)]
+        work: bool,
+    },
     /// 查看内置插件和当前项目的安装、启用状态
     List {
         /// 以 JSON 数组输出
@@ -79,6 +87,9 @@ impl Action {
 }
 
 pub(super) fn run(action: Action, root: &Path, available: &Path) -> Result<()> {
+    if let Action::Console { work } = action {
+        return console::run(root, work);
+    }
     let marker = root.join("pear-project.json");
     if let Action::List { json } = action {
         if !marker.try_exists()? && !marker.is_symlink() {
@@ -118,6 +129,7 @@ pub(super) fn with_lock<T>(root: &Path, operation: impl FnOnce(&Path) -> Result<
 
 fn apply(action: Action, root: &Path, folder: &Path, available: &Path) -> Result<()> {
     match action {
+        Action::Console { .. } => unreachable!(),
         Action::List { json } => {
             let installed = discover(folder)?;
             let mut library = discover(available)?;

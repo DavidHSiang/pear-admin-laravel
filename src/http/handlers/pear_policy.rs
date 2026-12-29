@@ -17,6 +17,66 @@ const fn theme(login: bool, permission: Option<&'static str>) -> Policy {
 
 // Route policies follow the decorators of the pinned Pear Admin release.
 pub const ROUTES: &[(&str, &str, Policy)] = &[
+    (
+        "GET",
+        "/system/plugins/",
+        Policy {
+            login: true,
+            permission: Some("system:plugin:main"),
+            audit: false,
+            limit: None,
+        },
+    ),
+    (
+        "GET",
+        "/system/plugins/data",
+        Policy {
+            login: true,
+            permission: Some("system:plugin:main"),
+            audit: false,
+            limit: None,
+        },
+    ),
+    (
+        "GET",
+        "/system/plugins/status",
+        Policy {
+            login: true,
+            permission: Some("system:plugin:main"),
+            audit: false,
+            limit: None,
+        },
+    ),
+    (
+        "POST",
+        "/system/plugins/upload",
+        Policy {
+            login: true,
+            permission: Some("system:plugin:manage"),
+            audit: false,
+            limit: Some("10 per minute"),
+        },
+    ),
+    (
+        "POST",
+        "/system/plugins/upload/discard",
+        Policy {
+            login: true,
+            permission: Some("system:plugin:manage"),
+            audit: false,
+            limit: Some("20 per minute"),
+        },
+    ),
+    (
+        "POST",
+        "/system/plugins/change",
+        Policy {
+            login: true,
+            permission: Some("system:plugin:manage"),
+            audit: false,
+            limit: Some("5 per minute"),
+        },
+    ),
     ("GET", "/system/dashboard", theme(true, None)),
     ("GET", "/frontend/theme/current.js", theme(false, None)),
     ("GET", "/frontend/theme/current.json", theme(false, None)),

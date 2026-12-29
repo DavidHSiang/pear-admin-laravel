@@ -28,18 +28,17 @@ pub async fn initialize(tx: &mut Transaction<'_>, force: bool) -> laravel::Resul
     pear::lock(tx).await?;
     if !force {
         // Upgraded sites can have operator-assigned IDs at the starter's positions.
-        if tx
-            .query("SELECT id FROM admin_power WHERE code='system:theme:main' LIMIT 1")
-            .scalar::<i64>()
-            .await?
-            .is_some()
-            && let Some(powers) = core["powers"].as_array_mut()
-        {
-            powers.retain(|row| {
-                !row["code"]
-                    .as_str()
-                    .is_some_and(|code| code.starts_with("system:theme:"))
-            });
+        if let Some(powers) = core["powers"].as_array_mut() {
+            for prefix in ["system:theme:", "system:plugin:"] {
+                let code = format!("{prefix}main");
+                if db::query!(tx, "SELECT id FROM admin_power WHERE code={code} LIMIT 1")
+                    .select_one()
+                    .await?
+                    .is_some()
+                {
+                    powers.retain(|row| !row["code"].as_str().is_some_and(|code| code.starts_with(prefix)));
+                }
+            }
         }
         // Repeating init must not reinstate a grant that an operator revoked.
         for (group, field, sql) in [
@@ -73,8 +72,25 @@ pub async fn install(tx: &mut Transaction<'_>, plugin: &str, source: &str) -> la
     seed(tx, plugin, source).await.map(|_| ())
 }
 
+// An upgrade can introduce new menu entries after the plugin's menu migration already ran.
+pub(super) async fn refresh_menus(ids: &str) -> laravel::Result<()> {
+    let mut tx = db::begin().await?;
+    for plugin in super::INSTALLED {
+        if ids.split(',').any(|id| id == plugin.id)
+            && let Some(menu) = plugin.menu
+        {
+            seed(&mut tx, plugin.id, menu).await?;
+        }
+    }
+    tx.commit().await
+}
+
 async fn seed(tx: &mut Transaction<'_>, plugin: &str, source: &str) -> laravel::Result<u64> {
     let mut menu: Menu = serde_json::from_str(source).map_err(|error| laravel::Error::new(422, error))?;
+    // A console install must not grant the package's suggested permissions to existing roles.
+    if std::env::var("PEAR_PANEL_INSTALL").is_ok_and(|ids| ids.split(',').any(|id| id == plugin)) {
+        menu.roles.clear();
+    }
     pear::lock(tx).await?;
     let reserved = reserved_keys()?;
     let mut seen = HashSet::new();

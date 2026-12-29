@@ -1,0 +1,192 @@
+.plugin-manager {
+    --record-line: var(--pear-border, #e0e5eb);
+    --record-ink: var(--pear-text, #213042);
+    --record-muted: var(--pear-muted, #596778);
+    --record-ok: var(--pear-success, #188452);
+    --record-warn: var(--pear-warning, #9c5204);
+    --record-hover: var(--pear-hover, #f2f5f8);
+    --surface: var(--pear-surface, white);
+    --danger: var(--pear-danger, #b52a35);
+    --accent: var(--pear-link, var(--global-primary-color));
+    --radius: var(--global-border-radius, 4px);
+    background-color: var(--pear-background, #f2f5f8);
+    color: var(--record-ink);
+}
+.plugin-manager.pear-admin-dark { color-scheme: dark }
+.plugin-manager.pear-admin-dark .layui-input {
+    background-color: var(--surface); color: var(--record-ink); border-color: var(--record-line) !important;
+}
+.plugin-manager, .plugin-manager * { box-sizing: border-box }
+.plugin-manager [hidden] { display: none !important }
+.plugin-manager :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.plugin-manager :is(button, summary) { cursor: pointer }
+.plugin-manager button:disabled { opacity: .46; cursor: not-allowed }
+.plugin-bar, .plugin-filter, #notice, .identity, .plugin-actions {
+    display: flex; align-items: center; gap: 10px;
+}
+.plugin-bar {
+    flex-wrap: wrap; justify-content: space-between; padding-inline: 18px; border-bottom: 1px solid var(--record-line);
+}
+.plugin-title {
+    display: flex; gap: 8px; align-items: baseline; height: 60px; line-height: 60px;
+    color: var(--record-ink); font-size: 20px; font-weight: 600;
+}
+.plugin-title span { color: var(--record-muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums }
+.plugin-bar .layui-btn { margin: 0 }
+.plugin-filter { min-width: 0; margin-left: auto }
+.plugin-search { position: relative; width: 240px; min-width: 0 }
+.plugin-search i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--record-muted) }
+.plugin-search input { padding-inline: 32px 8px }
+.plugin-filter select.layui-input { width: 116px; flex: none; display: block; cursor: pointer; appearance: auto }
+.plugin-manager.pear-admin-dark select option { background: var(--surface) }
+.plugin-manager.pear-admin-dark .layui-btn-primary { color: var(--record-ink) !important; border-color: var(--record-line) }
+#refresh { padding: 0; width: 38px; flex: none }
+#refresh i { margin-right: 0 }
+#update-bar {
+    display: flex; align-items: center; gap: 8px; padding: 12px 18px 0; color: var(--record-muted);
+    font-size: 13px; line-height: 20px; overflow-wrap: anywhere;
+}
+#update-bar.failed { color: var(--danger) }
+#update-all { margin-left: auto; flex: none }
+.new-version { color: var(--record-ok); font-size: 12px }
+.update-blocked { color: var(--record-warn); font-size: 13px }
+#empty { text-align: center; color: var(--record-muted); padding: 56px 12px }
+#plugins {
+    display: grid; gap: 14px; padding: 18px;
+    grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+}
+#plugins:empty { display: none }
+.plugin {
+    display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 12px;
+    min-width: 0; overflow-wrap: anywhere; border-radius: var(--radius); border: 1px solid var(--record-line);
+}
+.identity .icon {
+    background: #16baaa16; background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent); flex: none; font-size: 21px; line-height: 40px; width: 40px; border-radius: 8px; text-align: center;
+}
+.identity .layui-icon-component { color: #5788d8; background: #5289ef16 }
+.identity .layui-icon-code-circle { color: #9071c1; background: #9071c116 }
+.plugin-name { flex: 1; min-width: 0 }
+.plugin-name h2 { font-size: 15px; font-weight: 600; line-height: 22px; color: var(--record-ink) }
+.plugin-name span { color: var(--record-muted); font-size: 12px; line-height: 18px }
+.identity .record-state {
+    flex: none; padding: 0 7px; line-height: 22px; font-size: 12px;
+    border-radius: var(--radius); color: var(--record-muted); background: var(--record-hover);
+}
+.record-state.active { color: var(--record-ok); background: #52b6791f }
+.record-state.warning { color: var(--record-warn); background: #e788231a }
+.plugin .description { font-size: 14px; line-height: 22px; flex: 1 }
+.plugin .blocker { margin-top: 4px; color: var(--record-ink) }
+.plugin-actions {
+    flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--record-line);
+}
+.plugin-actions .layui-btn { margin: 0; min-width: 54px; border-radius: 4px }
+.plugin-actions [data-action="uninstall"]:enabled:hover { color: var(--danger) !important; border-color: currentColor }
+.plugin-actions details { margin-right: auto; font-size: 13px; line-height: 22px }
+.plugin-actions details[open] { width: 100% }
+.plugin-actions details[open] + button { margin-left: auto }
+.plugin-actions summary { width: max-content; padding-block: 4px; color: var(--record-muted) }
+.plugin-actions summary:hover { color: var(--accent) }
+.plugin-details { padding: 7px 10px; border-radius: 4px; background: var(--record-hover) }
+
+#notice {
+    position: sticky; top: 0; z-index: 1; flex-wrap: wrap; padding: 10px 18px;
+    background: #ecf8f4; color: var(--record-ok); line-height: 22px;
+}
+#notice[data-status="failed"] { color: var(--danger); background: #fff1ef }
+#notice[data-status="running"] { color: #3567af; background: #edf5ff }
+.pear-admin-dark #notice { background: #222e29 }
+.pear-admin-dark #notice[data-status="failed"] { background: #3c2626 }
+.pear-admin-dark #notice[data-status="running"] { color: #a6c7ff; background: #1b2b40 }
+#message { flex: 1; min-width: min(135px, 100%); overflow-wrap: anywhere }
+#notice button { color: inherit; border: none; background: none; padding: 0 4px }
+#reload-panel { text-decoration: underline; text-underline-offset: 3px }
+#dismiss { font-size: 20px }
+@media (prefers-reduced-motion: no-preference) {
+    #notice .layui-icon-loading, #refresh:disabled i, #drop-zone:disabled i {
+        display: inline-block; animation: spin 1.3s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg) } }
+}
+html:has(dialog.record-dialog[open]) { overflow: hidden }
+dialog.record-dialog {
+    position: fixed; inset: 0; margin: auto; padding: 0; border: 0; border-radius: var(--radius);
+    width: min(430px, 100% - 24px); max-width: none;
+    max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+    background: var(--surface); color: var(--record-ink); font-size: 14px; line-height: 20px;
+    box-shadow: 0 8px 42px rgb(0 0 0 / 24%); overflow: hidden; overflow-wrap: anywhere;
+}
+.record-dialog::backdrop { background: rgb(0 0 0 / 28%) }
+.record-dialog[open], .record-form { display: flex; flex-direction: column; min-height: 0 }
+.record-head, .record-foot { display: flex; align-items: center; gap: 10px; flex: none }
+.record-head {
+    justify-content: space-between; padding: 0 4px 0 20px; min-height: 50px;
+    border-bottom: 1px solid var(--record-line);
+}
+.record-head h2 { font-size: 15px; font-weight: 600 }
+.record-close { width: 40px; height: 40px; border: 0; background: none; color: inherit; font-size: 20px }
+.record-close:hover { color: var(--accent) }
+.record-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 20px }
+.record-body > :not([hidden]) ~ :not([hidden]) { margin-top: 15px }
+.record-foot {
+    justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--record-line);
+}
+.record-foot .layui-btn { margin: 0 }
+#confirmation #selection { font-size: 15px; white-space: pre-line; line-height: 24px }
+#impact { margin-top: 6px; color: var(--record-muted); line-height: 22px }
+#password { margin-top: 6px }
+#error, #upload-error { color: var(--danger) }
+#drop-zone {
+    display: grid; gap: 7px; justify-items: center; width: 100%; border-radius: 6px;
+    border: 1px dashed #8887; padding: 24px 10px; background: var(--record-hover); color: var(--record-ink);
+    font: inherit; line-height: 20px;
+}
+#drop-zone i { color: var(--accent); font-size: 35px; line-height: 40px }
+#drop-zone > * { pointer-events: none }
+#drop-zone span, #upload-progress, .upload-note { color: var(--record-muted); font-size: 13px }
+#drop-zone:is(:enabled:hover, .dragging) {
+    border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+#upload-preview { margin: 8px 0 12px; line-height: 20px; color: var(--record-muted) }
+#upload-preview dl {
+    display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px;
+    font-size: 13px; margin-top: 10px; padding: 10px 12px; background: var(--record-hover); border-radius: 4px;
+}
+#upload-preview dd { color: var(--record-ink); margin: 0 }
+#sha256 { background: none; padding: 0; font: 12px/1.5 ui-monospace, monospace; user-select: all }
+#upload-preview:not([hidden]) + #impact { font-size: 13px; color: var(--record-warn) }
+@media (max-width: 950px) {
+    .plugin-bar { padding: 0 14px 12px; gap: 8px }
+    .plugin-title { height: 48px; line-height: 48px }
+    #available { margin-left: auto }
+    .plugin-filter { width: 100%; gap: 8px; order: 1 }
+    #available, #upload-install { height: 34px; line-height: 32px; padding-inline: 12px }
+}
+@media (max-width: 760px) {
+    #update-bar { padding: 12px 12px 0; font-size: 12px }
+    #update-all { height: 34px; line-height: 34px; font-size: 14px }
+    .plugin-search { flex: 1 }
+    .plugin-filter select.layui-input { width: 104px; padding-left: 6px }
+    #plugins { gap: 12px; padding: 12px }
+    .plugin { padding: 14px 14px 10px; gap: 10px }
+    .plugin-actions:has(summary) { column-gap: 6px }
+    .plugin-actions .layui-btn, #confirmation .record-foot .layui-btn {
+        height: 36px; line-height: 34px; min-width: 62px; font-size: 14px;
+    }
+    .plugin-actions summary { padding: 7px 0 }
+    .plugin-actions:has([data-action="update"]) .layui-btn { min-width: 50px; padding-inline: 8px }
+    #notice { padding: 8px 12px; gap: 6px }
+    #password { font-size: 16px }
+}
+@media (max-width: 450px) {
+    #upload-install i { display: none }
+    #available, #upload-install { padding-inline: 8px }
+}
+@media (max-width: 389px) {
+    .plugin-bar { padding-inline: 10px }
+    #confirmation .record-body, #upload-dialog .record-body { padding: 14px }
+    .identity .icon, .plugin-search i { display: none }
+    .plugin-search input { padding-left: 8px }
+    .plugin-actions { gap: 6px }
+    .plugin-actions .layui-btn { min-width: 50px }
+}

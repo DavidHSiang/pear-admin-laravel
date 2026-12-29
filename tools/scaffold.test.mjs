@@ -28,7 +28,10 @@ test(
             rmSync(parent, { recursive: true, force: true });
         });
         if (!process.env.PEAR_WIZARD_CLI) execFileSync(launcher, ['install', '--bin-dir', bin], { cwd: parent });
-        child = spawn(app, ['init', '--no-open'], { cwd: parent, stdio: ['ignore', 'pipe', 'inherit'] });
+        child = spawn(app, ['init', '--no-open', '--no-marketplace'], {
+            cwd: parent,
+            stdio: ['ignore', 'pipe', 'inherit'],
+        });
         const exited = once(child, 'exit');
         browser = await chromium.launch({ headless: true });
         let url;

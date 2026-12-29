@@ -84,6 +84,7 @@ async fn import(source: Option<&str>, force: bool, console: &mut Console) -> lar
             None => crate::plugins::data::initialize(&mut tx, force).await?,
         };
         crate::seeders::themes::ensure_permissions(&mut tx).await?;
+        crate::seeders::plugin_permissions::ensure_permissions(&mut tx).await?;
         crate::accounts::restore(&mut tx, source, force).await?;
         Ok(counts)
     }

@@ -231,6 +231,39 @@ fn formerly_reserved_sample_names_can_be_configured_as_the_only_owner() -> Resul
 }
 
 #[test]
+fn minimal_project_keeps_plugin_management_when_the_store_is_removed() -> Result<()> {
+    let work = workspace()?;
+    let result = init(work.path()).args(["--minimal", "--no-marketplace"]).output()?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let project = work.path().join("demo");
+    let plugin = |args: &[&str]| -> Result<()> {
+        let output = Command::new(env!("CARGO_BIN_EXE_pear-admin-laravel"))
+            .current_dir(&project)
+            .env_clear()
+            .env("PATH", work.path())
+            .env("HOME", work.path())
+            .arg("plugin")
+            .args(args)
+            .output()?;
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        Ok(())
+    };
+    let page = project.join("resources/views/system/plugins/main.html");
+    let manager = fs::read(&page)?;
+    let store = project.join("resources/views/plugins/appStore/index.html");
+    assert!(project.join("src/http/handlers/plugin_console.rs").is_file());
+    assert!(!project.join("plugins/appStore").exists() && !store.exists());
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugins/appStore");
+    plugin(&["install", "appStore", "--path", source.to_str().unwrap(), "--enable"])?;
+    assert!(store.is_file() && fs::read_to_string(project.join("plugins/enabled.json"))?.contains("appStore"));
+    plugin(&["disable", "appStore"])?;
+    plugin(&["uninstall", "appStore", "--backup-dir", "../backups"])?;
+    assert!(!project.join("plugins/appStore").exists() && !store.exists());
+    assert_eq!(fs::read(page)?, manager);
+    Ok(())
+}
+
+#[test]
 fn sqlite_creates_a_file_only_at_runtime_and_installs_portable_plugins() -> Result<()> {
     let work = workspace()?;
     let display_name = r#"运营 & "销售" {{ 123 }}"#;

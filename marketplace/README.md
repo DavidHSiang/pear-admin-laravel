@@ -4,7 +4,7 @@
 
 ## 独立市场接入与回退
 
-先启动独立的 `pear-admin-marketplace`，按其 `docs/OPERATIONS.md` 核验初始目录、31 份 ZIP 和嵌入权限。上新前核对后端实际可达的地址。创建向导和后台入口默认使用内置资源。v2.2.3 的[登录与送审](../docs/plugins.md#登录与送审)默认使用 [Pear 官网](https://pear.davidhsiang.top/store)。下例地址仅用于演示，请换成已验证的完整首页地址。
+先启动独立的 `pear-admin-marketplace`，按其 `docs/OPERATIONS.md` 核验初始目录、31 份 ZIP 和嵌入权限。上新前核对后端实际可达的地址。v2.2.4 创建向导默认使用 Pear 官网，旧版后台入口默认使用内置资源。v2.2.4 的[登录与送审](../docs/plugins.md#登录与送审)默认使用 [Pear 官网](https://pear.davidhsiang.top/store)。下例地址仅用于演示，请换成已验证的完整首页地址。
 
 | 入口 | 地址优先级，从高到低 | 单独回退 |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ node marketplace/build.mjs
 
 构建脚本从本仓库的脚手架读取插件清单，在临时目录生成三种数据库的工程，逐个打包并计算 SHA-256。构建无需启动数据库。生成的 `public/marketplace/` 包含网页、`catalog.json`、各数据库的 ZIP 以及通用的后台接入包。页面内嵌同一份目录，解压后也可直接打开 `index.html`。
 
-运行 `./pear-admin-laravel start` 时，若本地市场首页不存在且未设置远程地址，源码仓库会自动构建一次。修改插件或网页后，请重新运行构建命令。构建会整体替换生成目录，手动维护的文件请放在别处。
+仅当启用了旧版 `marketplace` 入口并使用本地市场时，`./pear-admin-laravel start` 才会在缺少市场首页时自动构建。修改插件或网页后，请重新运行构建命令。构建会整体替换生成目录，手动维护的文件请放在别处。
 
 ## 部署独立网站
 
@@ -81,13 +81,13 @@ pear-admin-laravel init sales-admin --db-driver sqlite --plugins dict,mail
 
 地址可指向市场目录、`index.html` 或 `catalog.json`。与后台共用变量时请使用完整首页地址。本机调试允许 `http://127.0.0.1` 和 `http://localhost`，其他站点要求 HTTPS，下载地址须与目录同站且不经过跳转。
 
-- 没有显式地址和编译默认地址时，发行版使用内置插件。源码调试版向导会优先查找仓库已构建的市场。`--no-marketplace` 可手动跳过市场。首次使用 Cargo 发行包仍可能需要联网准备核心模板和依赖。
+- 未指定市场也未配置编译默认地址时，v2.2.4 交互向导读取 `https://pear.davidhsiang.top/marketplace/`。非交互的 `--plugins` 仍只使用内置插件，安装在线插件时需要指定市场地址。`--no-marketplace` 可手动跳过市场。首次使用 Cargo 发行包仍可能需要联网准备核心模板和依赖。
 - 市场和内置插件同名时，以市场中的 ID 和版本为准。不支持当前数据库的插件不可选。清单中的 `default_enabled` 决定安装后是否默认启用，旧目录中的同名内置插件沿用原启用规则。
 - 无界面创建时，`--plugins` 在指定市场地址后会按需下载。`--all` 和 `--minimal` 始终沿用原有模板生成逻辑。后台接入插件仍可在项目建成后单独安装。
 
 ## 接入已有项目
 
-仓库演示后台已启用市场。其他项目从独立站的「接入后台」下载通用入口插件。在目标工程根目录运行以下命令，文件名和路径按实际下载结果调整。
+v2.2.4 的仓库演示后台使用独立插件 [应用市场](https://pear.davidhsiang.top/store/plugins/appStore)，从 Pear 官网获取安装包。创建新项目时，在第三步勾选「应用市场」即可随项目启用。静态 ZIP 保留旧版网页入口 `marketplace`。如需该入口，请从独立站的「接入后台」下载通用入口插件。在目标工程根目录运行以下命令，文件名和路径按实际下载结果调整。
 
 ```sh
 pear-admin-laravel plugin install --path "$HOME/Downloads/marketplace-1.0.0.zip" --enable

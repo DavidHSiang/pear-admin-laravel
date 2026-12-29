@@ -413,7 +413,9 @@ fn existing_department_routes_prevent_duplicate_installation() -> Result<()> {
 fn checkout_matches_v2_registration() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let catalog = discover(&root.join("plugins"))?;
-    assert_eq!(catalog.len(), 9);
+    // The checkout also installs the standalone app store, outside the built-in set.
+    assert_eq!(catalog.len(), 10);
+    assert!(catalog.contains_key("appStore"));
     assert!(!catalog.contains_key("photo"));
     assert!(catalog.contains_key("marketplace"));
     let original = fs::read_to_string(root.join("Cargo.toml"))?;
@@ -439,6 +441,7 @@ fn all_512_selections_match_generated_sources() -> Result<()> {
     let library = crate::templates::load(true)?;
     let catalog = discover(&library.path().join("plugins"))?;
     assert_eq!(catalog.len(), 9);
+    assert!(!catalog.contains_key("appStore"));
     assert!(!catalog.contains_key("photo"));
     let original = fs::read_to_string(library.path().join("core/Cargo.toml"))?;
     let mut assets = BTreeMap::new();

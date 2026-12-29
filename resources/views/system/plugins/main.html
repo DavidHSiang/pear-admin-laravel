@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <title>插件</title>
+    {% include 'system.common.header' %}
+    <link rel="stylesheet" href="/static/system/admin/plugins/manager.css?v=7">
+</head>
+<body class="pear-container plugin-manager">
+<main class="layui-card" aria-label="插件">
+    <header class="plugin-bar">
+        <h1 class="plugin-title" id="installed">已安装 <span></span></h1>
+        {% include 'system.plugins.filter' %}
+        <button type="button" id="available" class="layui-btn layui-btn-primary" aria-pressed="false">本地包</button>
+        {% if can_manage %}
+        <button id="upload-install" type="button" class="layui-btn" aria-haspopup="dialog" disabled>
+            <i class="layui-icon layui-icon-upload" aria-hidden="true"></i>上传安装
+        </button>
+        {% endif %}
+    </header>
+    {% if can_update %}
+    <div id="update-bar" hidden>
+        <span id="update-status" role="status"></span>
+        {% if can_manage %}
+        <button id="update-all" type="button" class="layui-btn layui-btn-sm" aria-haspopup="dialog" hidden>全部更新</button>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% include 'system.plugins.results' %}
+</main>
+{% if can_manage %}
+<dialog id="upload-dialog" class="record-dialog" aria-labelledby="upload-title">
+    <header class="record-head">
+        <h2 id="upload-title">上传安装</h2>
+        <button type="button" id="upload-cancel" class="record-close" aria-label="关闭">×</button>
+    </header>
+    <div class="record-body">
+        <input id="archive" type="file" name="archive" accept=".zip,application/zip" hidden>
+        <button id="drop-zone" type="button" autofocus>
+            <i class="layui-icon layui-icon-upload-drag" aria-hidden="true"></i>
+            <strong>选择 ZIP 插件包</strong>
+            <span>或拖放到这里 · 最大 64 MiB</span>
+        </button>
+        <p class="upload-note">预览保留 15 分钟。</p>
+        <p id="upload-progress" role="status" hidden></p>
+        <p id="upload-error" role="alert" hidden></p>
+    </div>
+</dialog>
+{% include 'system.plugins.confirmation' %}
+{% endif %}
+{% include 'system.common.footer' %}
+<script src="/static/system/admin/plugins/operations.js?v=4"></script>
+<script src="/static/system/admin/plugins/manager.js?v=7"></script>
+</body>
+</html>

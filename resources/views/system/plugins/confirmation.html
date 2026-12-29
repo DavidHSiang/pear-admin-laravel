@@ -1,0 +1,34 @@
+<dialog id="confirmation" class="record-dialog" aria-labelledby="operation-title">
+    <form class="record-form" id="operation" method="dialog">
+        <header class="record-head">
+            <h2 id="operation-title"></h2>
+            <button type="button" class="record-close" aria-label="关闭">×</button>
+        </header>
+        <div class="record-body">
+            <div>
+                <strong id="selection"></strong>
+                <section id="upload-preview" hidden aria-label="插件包信息">
+                    <p id="upload-description"></p>
+                    <dl>
+                        <dt>来源</dt><dd id="preview-source"></dd>
+                        <dt>插件 ID</dt><dd id="upload-id"></dd>
+                        <dt>文件大小</dt><dd id="upload-size"></dd>
+                        <dt>必需依赖</dt><dd id="upload-required"></dd>
+                        <dt>可选依赖</dt><dd id="upload-optional"></dd>
+                        <dt>SHA-256</dt><dd><code id="sha256"></code></dd>
+                    </dl>
+                </section>
+                <p id="impact"></p>
+            </div>
+            <div>
+                <label for="password">当前登录密码</label>
+                <input class="layui-input" id="password" type="password" required autocomplete="current-password" autofocus>
+            </div>
+            <p role="alert" id="error" hidden></p>
+        </div>
+        <div class="record-foot">
+            <button type="button" id="cancel" class="layui-btn layui-btn-primary">取消</button>
+            <button type="submit" id="confirm" class="layui-btn"></button>
+        </div>
+    </form>
+</dialog>

@@ -135,4 +135,22 @@ pub async fn booted() {
     for hook in active().filter_map(|p| p.hooks.booted) {
         hook().await.expect("Failed to boot a Pear plugin");
     }
+    if std::env::args().nth(1).as_deref() == Some("serve")
+        && let Ok(challenge) = std::env::var("PEAR_PANEL_VERIFY")
+    {
+        if let Ok(ids) = std::env::var("PEAR_PANEL_INSTALL") {
+            data::refresh_menus(&ids).await.expect("Failed to refresh plugin menus");
+        }
+        let runtime = serde_json::json!({
+            "challenge": challenge, "pid": std::process::id(),
+            "active": active().map(|p|p.id).collect::<Vec<_>>(),
+            "installed": INSTALLED.iter().map(|p|p.id).collect::<Vec<_>>(),
+        });
+        if tokio::fs::write("storage/pear-local/plugin-manager/started.json", runtime.to_string())
+            .await
+            .is_err()
+        {
+            tracing::error!("无法写入 Pear 插件启动校验结果");
+        }
+    }
 }

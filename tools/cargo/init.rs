@@ -62,10 +62,11 @@ pub struct InitArgs {
     connection: Connection,
 }
 
+const OFFICIAL_MARKET: &str = "https://pear.davidhsiang.top/marketplace/";
+
 #[derive(Debug, PartialEq)]
 enum Marketplace {
     Offline,
-    Checkout,
     Explicit(String),
     Default(&'static str),
 }
@@ -92,7 +93,7 @@ impl InitArgs {
         if self.modules.is_some() {
             return Ok(Marketplace::Offline);
         }
-        Ok(Marketplace::Checkout)
+        Ok(Marketplace::Default(OFFICIAL_MARKET))
     }
 }
 
@@ -251,7 +252,7 @@ fn public_market_url(explicit: Option<String>) -> Result<String> {
     }
     Ok(option_env!("PEAR_DEFAULT_MARKETPLACE_URL")
         .filter(|url| !url.is_empty())
-        .unwrap_or("https://pear.davidhsiang.top/marketplace/")
+        .unwrap_or(OFFICIAL_MARKET)
         .to_owned())
 }
 
@@ -303,9 +304,6 @@ pub fn run(args: InitArgs, templates: &Path) -> Result<()> {
     let mut confirm_builtin = false;
     let market = match source {
         Marketplace::Offline => None,
-        Marketplace::Checkout => {
-            Market::load(None, &mut packages).context("无法读取本地市场，请检查目录或添加 --no-marketplace。")?
-        }
         Marketplace::Explicit(url) => {
             Market::load(Some(&url), &mut packages).context("无法读取指定的插件市场，请检查市场地址后重试。")?
         }
@@ -579,9 +577,14 @@ mod tests {
         );
         assert_eq!(args.marketplace(None, default)?, Marketplace::Default("default"));
         assert_eq!(args.marketplace(None, None)?, Marketplace::Offline);
-        let wizard = Command::try_parse_from(["init"])?.args;
-        assert_eq!(wizard.marketplace(None, default)?, Marketplace::Default("default"));
-        assert_eq!(wizard.marketplace(None, None)?, Marketplace::Checkout);
+        for command in [vec!["init"], vec!["init", "demo", "--no-open"]] {
+            let wizard = Command::try_parse_from(command)?.args;
+            assert_eq!(wizard.marketplace(None, default)?, Marketplace::Default("default"));
+            assert_eq!(
+                wizard.marketplace(None, None)?,
+                Marketplace::Default("https://pear.davidhsiang.top/marketplace/")
+            );
+        }
         Ok(())
     }
 
